@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import type { Mood } from '../components/Friend';
 import { GameShell } from '../components/GameShell';
 import { HeartWord } from '../components/HeartWord';
 import { LetterPad } from '../components/LetterPad';
@@ -6,6 +7,7 @@ import { PATTERNS } from '../data/patterns';
 import { sayWord, sfx, speak, stopSpeech } from '../engine/audio';
 import { recordResult } from '../engine/progress';
 import type { GameProps, WordEntry } from '../types';
+import { GAME_META } from './meta';
 import './SpellIt.css';
 
 /**
@@ -326,107 +328,126 @@ export function SpellIt({ words, onFinish, onExit }: GameProps) {
     setTyped((t) => t.slice(0, -1));
   }, [phase]);
 
+  const meta = GAME_META[GAME_ID];
+
   if (!entry) {
     return (
-      <GameShell title="Spell It" emoji="🧪" onExit={onExit}>
-        <div className="coach">No words to spell yet!</div>
-        <button className="big-btn primary" onClick={onExit}>
-          Back
-        </button>
+      <GameShell title={meta.title} color={meta.color} friend={meta.friend} prompt="No words to spell yet!" onExit={onExit}>
+        <div className="play-panel si-empty">
+          <div className="coach">Ask a grown-up to add this week's words.</div>
+          <button className="big-button si-back" onClick={onExit}>
+            Back
+          </button>
+        </div>
       </GameShell>
     );
   }
 
   const padEnabled = phase === 'typing' || phase === 'copy';
   const showWin = phase === 'correct' || phase === 'copied';
+  const showBowl = phase === 'typing' || phase === 'copy';
+
+  // The white prompt pill carries the instruction / coaching line (Numberblocks quiz-prompt).
+  let prompt: string;
+  if (phase === 'copy') prompt = coach ? coach.show : 'Copy it, letter by letter.';
+  else if (coach) prompt = coach.show;
+  else prompt = 'Listen, then spell the whole word.';
+  const mood: Mood = showWin ? 'cheer' : tries > 0 ? 'think' : 'happy';
 
   return (
     <GameShell
-      title="Spell It"
-      emoji="🧪"
+      title={meta.title}
+      color={meta.color}
+      friend={meta.friend}
+      friendMood={mood}
+      prompt={
+        <span className="si-prompt anim-pop" key={`${round}-${phase}-${tries}`}>
+          {prompt}
+        </span>
+      }
       progress={{ current: round, total: words.length }}
       onExit={onExit}
       onReplay={() => sayWord(entry.word, entry.sentence)}
     >
       <div className="spell-it">
-        <div className="si-stage">
-          <div className="si-hint-row">
-            <div className="si-picture" aria-hidden>
-              {entry.emoji}
-            </div>
-            <button className="big-btn si-slow" onClick={() => speak(entry.word, { rate: 0.5 })} aria-label="Say it slowly">
-              🐢 Slow
-            </button>
+        <section className={`play-panel si-panel is-${phase}`} aria-label="Potion kitchen">
+          <div className="si-picture" aria-hidden key={round}>
+            {entry.emoji}
           </div>
+          <button className="big-button si-slow" onClick={() => speak(entry.word, { rate: 0.5 })} aria-label="Say it slowly">
+            <span aria-hidden>🐢</span>
+            <span className="si-slow-label">Slow</span>
+          </button>
 
-          {phase === 'typing' &&
-            (coach ? (
-              <div className="coach anim-pop">{coach.show}</div>
-            ) : (
-              <div className="si-instruction">Listen, then spell the whole word.</div>
-            ))}
-
-          {phase === 'look' && coach && (
-            <>
-              <div className="coach anim-pop">{coach.show}</div>
-              <div className="si-peek anim-pop">
+          <div className="si-stage" style={{ '--len': Math.max(entry.word.length, 4) } as CSSProperties}>
+            {phase === 'look' && (
+              <div className="si-word-card si-peek anim-pop">
+                <span className="si-card-tag">👀 Look!</span>
                 <HeartWord entry={entry} size="xl" />
-                <div className="si-countdown" aria-live="polite">
-                  👀 {peekLeft === null ? 'Look!' : peekLeft}
+                <span className="si-countdown" key={peekLeft ?? 'look'} aria-live="polite">
+                  {peekLeft ?? '👀'}
+                </span>
+              </div>
+            )}
+
+            {phase === 'copy' && (
+              <div className="si-word-card si-copy anim-pop">
+                <span className="si-card-tag">✍️ Copy it!</span>
+                <HeartWord entry={entry} size="xl" />
+              </div>
+            )}
+
+            {showWin && (
+              <div className="si-win">
+                <div className="si-word-card si-done anim-pop">
+                  <div className="si-sparkles" aria-hidden>
+                    {Array.from({ length: 8 }, (_, i) => (
+                      <span key={i} className="si-sparkle" style={{ '--i': i } as CSSProperties}>
+                        ✨
+                      </span>
+                    ))}
+                  </div>
+                  <span className="si-card-tag good">{phase === 'correct' ? '⭐ Yes!' : '👏 Well done!'}</span>
+                  <HeartWord entry={entry} size="xl" />
+                </div>
+                <button className="big-button next si-next anim-bounce" onClick={() => goNext(round)}>
+                  Next ➜
+                </button>
+              </div>
+            )}
+
+            {showBowl && (
+              <div
+                className={`si-bowl${wobble ? ' anim-wobble' : ''}`}
+                onAnimationEnd={(ev) => {
+                  if (ev.target === ev.currentTarget) setWobble(false);
+                }}
+                style={{ '--n': Math.max(typed.length + 1, 5) } as CSSProperties}
+                aria-label={typed ? `Your letters: ${letters(typed)}` : 'Empty potion bowl'}
+              >
+                <div className="si-rim" aria-hidden />
+                <div className="si-pot">
+                  <span className="si-bubble b1" aria-hidden />
+                  <span className="si-bubble b2" aria-hidden />
+                  <span className="si-bubble b3" aria-hidden />
+                  <div className="si-letters">
+                    {typed.split('').map((ch, i) => (
+                      <span key={i} className="si-block">
+                        {ch}
+                      </span>
+                    ))}
+                    <i className="si-cursor" aria-hidden />
+                  </div>
+                </div>
+                <div className="si-flames" aria-hidden>
+                  <span />
+                  <span />
+                  <span />
                 </div>
               </div>
-            </>
-          )}
-
-          {phase === 'copy' && (
-            <>
-              {coach && <div className="coach">{coach.show}</div>}
-              <div className="si-copy-label">Copy it, letter by letter:</div>
-              <HeartWord entry={entry} size="xl" />
-            </>
-          )}
-
-          {showWin && (
-            <div className="si-win">
-              <div className="si-sparkles" aria-hidden>
-                {Array.from({ length: 8 }, (_, i) => (
-                  <span key={i} className="si-sparkle" style={{ '--i': i } as CSSProperties}>
-                    ✨
-                  </span>
-                ))}
-              </div>
-              <div className="anim-pop">
-                <HeartWord entry={entry} size="xl" />
-              </div>
-              {coach && <div className="coach good anim-bounce">{coach.show}</div>}
-              <button className="big-btn primary" onClick={() => goNext(round)}>
-                Next ➜
-              </button>
-            </div>
-          )}
-
-          {(phase === 'typing' || phase === 'copy') && (
-            <div
-              className={`si-bowl${wobble ? ' anim-wobble' : ''}`}
-              onAnimationEnd={(ev) => {
-                if (ev.target === ev.currentTarget) setWobble(false);
-              }}
-              aria-label={typed ? `Your letters: ${letters(typed)}` : 'Empty potion bowl'}
-            >
-              <div className="si-liquid">
-                {typed.split('').map((ch, i) => (
-                  <span key={i} className="si-letter">
-                    {ch}
-                  </span>
-                ))}
-                <span className="si-cursor" aria-hidden />
-              </div>
-              <div className="si-bowl-feet" aria-hidden>
-                🔥
-              </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        </section>
 
         <LetterPad onLetter={onLetter} onBackspace={onBackspace} onEnter={submit} disabled={!padEnabled} />
       </div>

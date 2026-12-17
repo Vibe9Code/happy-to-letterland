@@ -55,6 +55,16 @@ body,
   min-height: 100%;
 }
 
+/* Never join letters (Andika draws "fl"/"fi" as one glyph): a child learning to spell must see every letter. */
+body,
+.choice,
+.heart-word,
+.pad-key,
+.logo-letter {
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'clig' 0;
+}
+
 body {
   background: var(--sky-top);
   overscroll-behavior: none;
@@ -331,6 +341,7 @@ h3 {
 }
 .prompt-text {
   min-width: 0;
+  text-wrap: balance;
 }
 
 .game-body {

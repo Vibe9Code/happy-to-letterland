@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type PointerEvent } from 'react';
+import { Friend } from '../components/Friend';
+import { TopBar } from '../components/TopBar';
+import { FRIEND_ORDER, FRIENDS, friendName, setFriendName, type FriendId } from '../data/friends';
 import { PATTERN_ORDER, PATTERNS } from '../data/patterns';
 import { WORD_BANK, WORDS_BY_ID } from '../data/words';
 import { stopSpeech } from '../engine/audio';
@@ -64,24 +67,39 @@ function ParentGate({ onUnlock, onExit }: { onUnlock: () => void; onExit: () => 
   };
 
   return (
-    <div className="parent-gate">
-      <button className="icon-btn parent-gate-home" aria-label="Back to home" onClick={onExit}>
-        🏠
-      </button>
-      <h1>Grown-ups only</h1>
-      <p>Press and hold the button for 2 seconds.</p>
-      <button
-        className={`parent-hold ${holding ? 'holding' : ''}`}
-        style={{ '--hold-ms': `${HOLD_MS}ms` } as CSSProperties}
-        onPointerDown={start}
-        onPointerUp={stop}
-        onPointerLeave={stop}
-        onPointerCancel={stop}
-        onContextMenu={(e) => e.preventDefault()}
-      >
-        <span className="parent-hold-fill" aria-hidden />
-        <span className="parent-hold-label">{holding ? 'Keep holding…' : 'Press and hold'}</span>
-      </button>
+    <div className="parent-screen">
+      <TopBar title="Grown-ups" onHome={onExit} />
+      <main className="parent-gate">
+        <div className="parent-gate-card">
+          <div className="parent-gate-friend" aria-hidden>
+            <Friend id="pip" mood={holding ? 'think' : 'happy'} />
+          </div>
+          <h1>Grown-ups only</h1>
+          <p>Press and hold the button for 2 seconds.</p>
+          <button
+            className={`parent-hold ${holding ? 'holding' : ''}`}
+            style={{ '--hold-ms': `${HOLD_MS}ms` } as CSSProperties}
+            onPointerDown={start}
+            onPointerUp={stop}
+            onPointerLeave={stop}
+            onPointerCancel={stop}
+            onContextMenu={(e) => e.preventDefault()}
+            aria-label="Press and hold for 2 seconds to open the grown-ups area"
+          >
+            <svg className="parent-hold-ring" viewBox="0 0 120 120" aria-hidden>
+              <circle className="parent-hold-track" cx="60" cy="60" r="52" pathLength={100} />
+              <circle className="parent-hold-fill" cx="60" cy="60" r="52" pathLength={100} />
+            </svg>
+            <span className="parent-hold-icon" aria-hidden>
+              {holding ? '🔓' : '🔒'}
+            </span>
+            <span className="parent-hold-label">{holding ? 'Keep holding…' : 'Hold'}</span>
+          </button>
+          <button className="parent-gate-back" onClick={onExit}>
+            Back to the game
+          </button>
+        </div>
+      </main>
     </div>
   );
 }
@@ -92,18 +110,21 @@ function ParentGate({ onUnlock, onExit }: { onUnlock: () => void; onExit: () => 
 
 function ParentArea({ onExit }: { onExit: () => void }) {
   return (
-    <div className="parent">
-      <header className="parent-header">
-        <button className="parent-back" onClick={onExit}>
-          ← Back to the game
-        </button>
-        <h1>Grown-ups</h1>
-      </header>
-      <SettingsSection />
-      <ListSection />
-      <ProgressSection />
-      <BackupSection />
-      <p className="parent-foot">All progress is stored only on this device. Nothing is sent anywhere.</p>
+    <div className="parent-screen">
+      <TopBar title="Grown-ups" onHome={onExit} />
+      <main className="parent">
+        <SettingsSection />
+        <FriendsSection />
+        <ListSection />
+        <ProgressSection />
+        <BackupSection />
+        <p className="parent-foot">All progress is stored only on this device. Nothing is sent anywhere.</p>
+        <div className="parent-actions center">
+          <button className="parent-btn" onClick={onExit}>
+            ← Back to the game
+          </button>
+        </div>
+      </main>
     </div>
   );
 }
@@ -114,7 +135,7 @@ function SettingsSection() {
   const { settings } = useProgress();
   return (
     <section className="parent-card">
-      <h2>Child</h2>
+      <h2>🧒 Child</h2>
       <label className="parent-field">
         <span>Child's first name (shown on the home screen, stored only on this device)</span>
         <input
@@ -143,6 +164,54 @@ function SettingsSection() {
           ))}
         </div>
       </div>
+    </section>
+  );
+}
+
+/* 1b. Friends' names ------------------------------------------------ */
+
+function FriendsSection() {
+  const [names, setNames] = useState<Record<FriendId, string>>(
+    () => Object.fromEntries(FRIEND_ORDER.map((id) => [id, friendName(id)])) as Record<FriendId, string>,
+  );
+  const [saved, setSaved] = useState(false);
+
+  const change = (id: FriendId, value: string) => {
+    setNames((n) => ({ ...n, [id]: value }));
+    setFriendName(id, value);
+    setSaved(true);
+  };
+
+  return (
+    <section className="parent-card">
+      <h2>🐶 Friends' names</h2>
+      <p className="parent-note">Shared with the Numberblocks game on this device. Leave a box empty to use the original name.</p>
+      <div className="parent-friends">
+        {FRIEND_ORDER.map((id) => (
+          <label key={id} className="parent-friend">
+            <span className="parent-friend-art" aria-hidden>
+              <Friend id={id} />
+            </span>
+            <span className="parent-friend-text">
+              <span className="parent-friend-who">
+                {FRIENDS[id].name}, {FRIENDS[id].who}
+              </span>
+              <input
+                type="text"
+                value={names[id]}
+                maxLength={16}
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder={FRIENDS[id].name}
+                onChange={(e) => change(id, e.target.value)}
+                onBlur={() => setNames((n) => ({ ...n, [id]: friendName(id) }))}
+              />
+            </span>
+          </label>
+        ))}
+      </div>
+      {saved && <p className="parent-msg ok">Saved ✓</p>}
     </section>
   );
 }
@@ -189,7 +258,7 @@ function ListSection() {
 
   return (
     <section className="parent-card">
-      <h2>This week's words</h2>
+      <h2>📚 This week's words</h2>
       {loading ? (
         <p>Loading…</p>
       ) : (
@@ -385,7 +454,7 @@ function ProgressSection() {
 
   return (
     <section className="parent-card">
-      <h2>Progress &amp; mistakes</h2>
+      <h2>📈 Progress &amp; mistakes</h2>
       <p className="parent-note">
         A word is <strong>mastered</strong> after it is spelled correctly from memory (Spell It or Pencil Test) on 2 different
         days. A miss sends it back to box 1. Stars: {state.stars} · Garden friends: {state.critters.join(' ') || 'none yet'}
@@ -487,7 +556,7 @@ function BackupSection() {
 
   return (
     <section className="parent-card">
-      <h2>Backup</h2>
+      <h2>💾 Backup</h2>
       <p className="parent-note">
         Safari may clear website data that has not been used for a while. Download a backup now and then (or add the app to
         the Home Screen).

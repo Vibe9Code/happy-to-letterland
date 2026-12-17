@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Friend } from '../components/Friend';
 import { RewardScreen } from '../components/RewardScreen';
+import { TopBar } from '../components/TopBar';
 import { sfx, speak, stopSpeech } from '../engine/audio';
 import { daysUntil, useActiveList } from '../engine/lists';
 import { pickWords } from '../engine/scheduler';
@@ -59,28 +61,39 @@ export function QuestRunner({ onExit }: { onExit: () => void }) {
   if (phase === 'done') return <RewardScreen correct={total.correct} total={total.total} gameId="quest" friend="biscuit" doneLabel="Home" onDone={onExit} />;
 
   if (phase === 'between' && nextGame) {
+    const exit = () => {
+      stopSpeech();
+      sfx('tap');
+      onExit();
+    };
     return (
-      <div className="quest-between">
-        <button
-          className="icon-btn quest-home"
-          aria-label="Back to home"
-          onClick={() => {
-            stopSpeech();
-            onExit();
-          }}
-        >
-          🏠
-        </button>
-        <QuestStars done={index + 1} />
-        <h1 className="quest-great anim-pop">Great!</h1>
-        <p className="quest-seeds">{total.correct} of {total.total} right so far</p>
-        <button className="quest-next anim-bounce" style={{ background: nextGame.color }} onClick={goNext}>
-          <span className="quest-next-label">Next:</span>
-          <span className="quest-next-game">
-            <span aria-hidden>{nextGame.emoji}</span> {nextGame.title}
-          </span>
-          <span className="quest-next-go">Tap to go! ▶</span>
-        </button>
+      <div className="quest-between" style={{ '--game-color': nextGame.color } as CSSProperties}>
+        <TopBar title="Today's Star Quest" color="#ffd84f" onHome={exit} />
+        <div className="overlay is-open" role="dialog" aria-modal="true" aria-labelledby="quest-great">
+          <div className="overlay-card quest-card">
+            <div className="quest-card-art" aria-hidden>
+              <span className="quest-card-emoji">{nextGame.emoji}</span>
+              <span className="quest-card-friend">
+                <Friend id={nextGame.friend} mood="cheer" />
+              </span>
+            </div>
+            <QuestStars done={index + 1} />
+            <h2 id="quest-great" className="quest-great">
+              Great!
+            </h2>
+            <p className="overlay-sub">
+              {total.correct} of {total.total} right so far
+            </p>
+            <div className="result-actions">
+              <button className="big-button next quest-next" onClick={goNext}>
+                Next: <span aria-hidden>{nextGame.emoji}</span> {nextGame.title} ▶
+              </button>
+              <button className="big-button quest-exit" onClick={exit}>
+                All games
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -94,8 +107,12 @@ function QuestStars({ done }: { done: number }) {
   return (
     <div className="quest-stars" aria-label={`${done} of ${QUEST_SEQUENCE.length} games done`}>
       {QUEST_SEQUENCE.map((id, i) => (
-        <span key={id} className={i < done ? 'quest-star filled' : 'quest-star'} aria-hidden>
-          {i < done ? '⭐' : '☆'}
+        <span
+          key={id}
+          className={i < done ? `quest-star is-on${i === done - 1 ? ' is-new' : ''}` : 'quest-star'}
+          aria-hidden
+        >
+          ★
         </span>
       ))}
     </div>

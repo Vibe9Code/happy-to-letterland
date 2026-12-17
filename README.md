@@ -10,7 +10,8 @@ Design notes and reasoning live in [PLAN.md](PLAN.md) and [PLAN_REVIEW.md](PLAN_
 
 - **⭐ Today's Star Quest** (about 5 minutes): 🚂 Sound Train → 🔍 Missing Chunk → 🧪 Spell It. Spell It always comes last, so every session ends with spelling words from memory.
 - Each game can also be played on its own from the home screen. **✏️ Pencil Test** is a Look → Say → Cover → Write → Check routine on real paper.
-- Games earn seeds 🌱. Every word grows in **🌻 My Garden**: a seed while new, a sprout while practising, and a flower once learned. Every 10 seeds a new garden friend arrives.
+- Every game ends with 1–3 stars ⭐, like the Numberblocks game. Every word grows in **🌻 My Garden**: a seed while new, a sprout while practising, and a flower once learned. Every 5 stars a new garden friend arrives.
+- The helper friends (Biscuit, Pepper, Mochi and Pip) are the same characters as in the family's Numberblocks Play Lab, and the look matches it. Names given to the friends in either game are shared on the same device.
 - A word counts as **learned** only after it is spelled correctly from memory (Spell It or Pencil Test) on **2 different days**. A miss sends it back to the start.
 - The app never shows a misspelled word to the child.
 
@@ -50,4 +51,4 @@ One-time setup: **Settings → Pages → Build and deployment → Source: GitHub
 ## Privacy
 
 - The child's name is typed in on the device and never stored in the repo.
-- All progress (scores, mistakes, seeds, garden) stays in the browser's local storage on that device. Nothing is sent anywhere. Use **Download backup** in the Grown-ups area to keep a copy.
+- All progress (scores, mistakes, stars, garden) stays in the browser's local storage on that device. Nothing is sent anywhere. Use **Download backup** in the Grown-ups area to keep a copy.

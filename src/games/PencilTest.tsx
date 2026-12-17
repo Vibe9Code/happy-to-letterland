@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Friend, type Mood } from '../components/Friend';
 import { GameShell } from '../components/GameShell';
 import { HeartWord } from '../components/HeartWord';
 import { sayWord, sfx, speak, spellOut, stopSpeech } from '../engine/audio';
 import { recordResult } from '../engine/progress';
+import { friendName } from '../data/friends';
 import type { GameProps, WordEntry } from '../types';
+import { GAME_META } from './meta';
 import './PencilTest.css';
 
 /**
- * Pencil Test (Owl Teacher) — real paper + pencil, like her class dictation.
+ * Pencil Test (with Pip the piglet) — real paper + pencil, like her class dictation.
  * Practice mode: Look → Say → Cover & Write for each word, then Check.
  * Test mode:     "Write number N" (dictation only), then Check.
  * A grown-up marks each word ⭐ / 🌱 against the book. Only Test mode counts as unaided recall.
@@ -58,17 +61,6 @@ function playStep(epoch: { current: number }, entry: WordEntry, step: Step, n: n
       speakThen(epoch, `Number ${n}.`, () => sayWord(entry.word, entry.sentence));
       break;
   }
-}
-
-function Owl({ children }: { children: ReactNode }) {
-  return (
-    <div className="pt-owl-row">
-      <div className="pt-owl" aria-hidden>
-        🦉
-      </div>
-      <div className="pt-bubble">{children}</div>
-    </div>
-  );
 }
 
 export function PencilTest({ words, onFinish, onExit }: GameProps) {
@@ -173,141 +165,203 @@ export function PencilTest({ words, onFinish, onExit }: GameProps) {
   const progress =
     stage === 'word' ? { current: index, total: list.length } : stage === 'check' ? { current: list.length, total: list.length } : undefined;
 
+  const meta = GAME_META[GAME_ID];
+  const pip = friendName(meta.friend);
+  const markedCount = list.filter((w) => marks[w.id] !== undefined).length;
+
+  let prompt: string;
+  let mood: Mood = 'happy';
+  if (stage === 'intro') prompt = list.length === 0 ? 'No words this week yet!' : INTRO_LINE;
+  else if (stage === 'check') {
+    prompt = CHECK_LINE;
+    if (allMarked) mood = 'cheer';
+  } else if (step === 'look') prompt = 'Look at the word. See the heart letters?';
+  else if (step === 'say') prompt = 'Say the letters out loud!';
+  else if (step === 'cover') prompt = 'Now write it in your book!';
+  else prompt = `Listen, and write number ${index + 1}.`;
+
+  const steps: { id: Step; icon: string; label: string }[] = [
+    { id: 'look', icon: '👀', label: 'Look' },
+    { id: 'say', icon: '🗣️', label: 'Say' },
+    { id: 'cover', icon: '🙈', label: 'Cover & write' },
+  ];
+  const stepIdx = steps.findIndex((x) => x.id === step);
+
   return (
-    <GameShell title="Pencil Test" emoji="✏️" progress={progress} onExit={onExit} onReplay={replay}>
-      <div className="pencil-test">
+    <GameShell
+      title={meta.title}
+      color={meta.color}
+      friend={meta.friend}
+      friendMood={mood}
+      prompt={
+        <span className="pt-prompt" key={`${stage}-${step}-${index}`}>
+          {prompt}
+        </span>
+      }
+      progress={progress}
+      onExit={onExit}
+      onReplay={replay}
+    >
+      <div className={`pencil-test is-${stage}`}>
         {stage === 'intro' && (
-          <div className="pt-intro">
-            <Owl>
-              <strong>{INTRO_LINE}</strong>
-              <div className="pt-sub">✏️ 📒</div>
-            </Owl>
-            {list.length === 0 ? (
-              <>
-                <div className="coach">No words this week yet. Ask a grown-up to add some!</div>
-                <button className="big-btn" onClick={onExit}>
-                  Back
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="pt-mode" role="radiogroup" aria-label="Mode">
-                  <button
-                    role="radio"
-                    aria-checked={mode === 'practice'}
-                    className={`big-btn pt-mode-btn${mode === 'practice' ? ' primary' : ''}`}
-                    onClick={() => {
-                      sfx('tap');
-                      setMode('practice');
-                    }}
-                  >
-                    👀 Practice
-                    <span className="pt-mode-note">look first</span>
+          <div className="pt-card-wrap">
+            <div className="pt-level-card">
+              <div className="pt-level-art" aria-hidden>
+                <span className="pt-art-item pencil">✏️</span>
+                <span className="pt-art-pip">
+                  <Friend id="pip" mood="happy" />
+                </span>
+                <span className="pt-art-item book">📒</span>
+              </div>
+              {list.length === 0 ? (
+                <>
+                  <h2>No words yet</h2>
+                  <p className="pt-card-sub">Ask a grown-up to add this week's words.</p>
+                  <button className="big-button pt-soft" onClick={onExit}>
+                    Back
                   </button>
-                  <button
-                    role="radio"
-                    aria-checked={mode === 'test'}
-                    className={`big-btn pt-mode-btn${mode === 'test' ? ' primary' : ''}`}
-                    onClick={() => {
-                      sfx('tap');
-                      setMode('test');
-                    }}
-                  >
-                    🏫 Test
-                    <span className="pt-mode-note">like school</span>
+                </>
+              ) : (
+                <>
+                  <h2>Pencil Test</h2>
+                  <p className="pt-card-sub">
+                    Write {list.length} {list.length === 1 ? 'word' : 'words'} in your book with {pip}.
+                  </p>
+                  <div className="pt-mode" role="radiogroup" aria-label="Mode">
+                    <button
+                      role="radio"
+                      aria-checked={mode === 'practice'}
+                      className={`pt-mode-card practice${mode === 'practice' ? ' is-on' : ''}`}
+                      onClick={() => {
+                        sfx('tap');
+                        setMode('practice');
+                      }}
+                    >
+                      <span className="pt-mode-icon" aria-hidden>
+                        👀
+                      </span>
+                      <span className="pt-mode-name">Practice</span>
+                      <span className="pt-mode-sub">Look, say, cover, write</span>
+                      <span className="pt-mode-tick" aria-hidden>
+                        ✓
+                      </span>
+                    </button>
+                    <button
+                      role="radio"
+                      aria-checked={mode === 'test'}
+                      className={`pt-mode-card test${mode === 'test' ? ' is-on' : ''}`}
+                      onClick={() => {
+                        sfx('tap');
+                        setMode('test');
+                      }}
+                    >
+                      <span className="pt-mode-icon" aria-hidden>
+                        🏫
+                      </span>
+                      <span className="pt-mode-name">Test</span>
+                      <span className="pt-mode-sub">Just listen, like school</span>
+                      <span className="pt-mode-tick" aria-hidden>
+                        ✓
+                      </span>
+                    </button>
+                  </div>
+                  <button className="big-button next pt-start" onClick={start}>
+                    Start ➜
                   </button>
-                </div>
-                <button className="big-btn good pt-start" onClick={start}>
-                  Start ➜
-                </button>
-              </>
-            )}
+                </>
+              )}
+            </div>
           </div>
         )}
 
         {stage === 'word' && entry && (
-          <div className="pt-word">
+          <>
             {mode === 'practice' && (
               <ol className="pt-steps" aria-label="Steps">
-                <li className={step === 'look' ? 'now' : 'done'}>👀 Look</li>
-                <li className={step === 'say' ? 'now' : step === 'look' ? '' : 'done'}>🗣️ Say</li>
-                <li className={step === 'cover' ? 'now' : ''}>🙈 Cover &amp; write</li>
+                {steps.map((x, i) => (
+                  <li key={x.id} className={i === stepIdx ? 'now' : i < stepIdx ? 'done' : ''} aria-current={i === stepIdx ? 'step' : undefined}>
+                    <span className="pt-step-dot" aria-hidden>
+                      {i < stepIdx ? '✓' : x.icon}
+                    </span>
+                    <span className="pt-step-label">{x.label}</span>
+                  </li>
+                ))}
               </ol>
             )}
 
-            {(step === 'look' || step === 'say') && (
-              <>
-                <Owl>{step === 'look' ? 'Look at the word. See the heart letters?' : 'Say the letters out loud!'}</Owl>
-                <div className="pt-card anim-pop" key={`${index}-show`}>
-                  <span className="pt-emoji" aria-hidden>
+            <section className={`play-panel pt-scene step-${step}`} aria-label="Word">
+              {(step === 'look' || step === 'say') && (
+                <div className="pt-word-card anim-pop" key={`${index}-show`}>
+                  <span className="pt-word-emoji" aria-hidden>
                     {entry.emoji}
                   </span>
                   <HeartWord entry={entry} size="xl" />
-                </div>
-                {step === 'look' ? (
-                  <button className="big-btn primary pt-go" onClick={advance}>
-                    I looked 👀
-                  </button>
-                ) : (
-                  <div className="pt-row">
-                    <button
-                      className="big-btn"
-                      onClick={() => {
-                        epoch.current++;
-                        spellOut(entry.word);
-                      }}
-                    >
-                      🔊 Letters
-                    </button>
-                    <button className="big-btn primary pt-go" onClick={advance}>
-                      I said it 🗣️
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-
-            {step === 'cover' && (
-              <>
-                <Owl>Now write it in your book!</Owl>
-                <div className="pt-card pt-covered" key={`${index}-cover`}>
-                  <div className="pt-cover-flap">
-                    <span className="pt-cover-owl" aria-hidden>
-                      🦉
+                  {step === 'say' && (
+                    <span className="pt-say-badge" aria-hidden>
+                      🗣️
                     </span>
-                    <span className="pt-cover-text">Shh… it’s hidden!</span>
+                  )}
+                </div>
+              )}
+
+              {step === 'cover' && (
+                <div className="pt-word-card pt-covered" key={`${index}-cover`}>
+                  <span className="pt-word-emoji" aria-hidden>
+                    {entry.emoji}
+                  </span>
+                  <div className="pt-flap">
+                    <span className="pt-flap-pip" aria-hidden>
+                      <Friend id="pip" mood="cheer" />
+                    </span>
+                    <span className="pt-flap-text">Shh… {pip} is hiding it!</span>
                   </div>
                 </div>
-                <div className="pt-row">
-                  <button
-                    className="big-btn"
-                    onClick={() => {
-                      epoch.current++;
-                      speak(entry.word, { rate: 0.5 });
-                    }}
-                  >
-                    🐢 Slow
-                  </button>
-                  <button className="big-btn good pt-go" onClick={advance}>
-                    I wrote it ✏️
-                  </button>
-                </div>
-              </>
-            )}
+              )}
 
-            {step === 'write' && (
-              <>
-                <Owl>Listen, and write number {index + 1}.</Owl>
+              {step === 'write' && (
                 <div className="pt-notebook anim-pop" key={`${index}-write`} aria-label={`Write number ${index + 1}`}>
-                  <span className="pt-number">{index + 1}.</span>
-                  <span className="pt-line" />
-                  <span className="pt-pencil" aria-hidden>
-                    ✏️
+                  <span className="pt-rings" aria-hidden>
+                    {Array.from({ length: 7 }, (_, i) => (
+                      <i key={i} />
+                    ))}
+                  </span>
+                  <span className="pt-page">
+                    <span className="pt-number">{index + 1}.</span>
+                    <span className="pt-line" />
+                    <span className="pt-pencil" aria-hidden>
+                      ✏️
+                    </span>
                   </span>
                 </div>
-                <div className="pt-row">
+              )}
+            </section>
+
+            <div className="answer-row pt-actions">
+              {step === 'look' && (
+                <button className="big-button next pt-go" onClick={advance}>
+                  I looked 👀
+                </button>
+              )}
+              {step === 'say' && (
+                <>
                   <button
-                    className="big-btn"
+                    className="big-button pt-soft"
+                    onClick={() => {
+                      epoch.current++;
+                      spellOut(entry.word);
+                    }}
+                  >
+                    🔊 Letters
+                  </button>
+                  <button className="big-button next pt-go" onClick={advance}>
+                    I said it 🗣️
+                  </button>
+                </>
+              )}
+              {(step === 'cover' || step === 'write') && (
+                <>
+                  <button
+                    className="big-button pt-soft"
                     onClick={() => {
                       epoch.current++;
                       speak(entry.word, { rate: 0.5 });
@@ -315,26 +369,29 @@ export function PencilTest({ words, onFinish, onExit }: GameProps) {
                   >
                     🐢 Slow
                   </button>
-                  <button className="big-btn good pt-go" onClick={advance}>
+                  <button className="big-button again pt-go" onClick={advance}>
                     I wrote it ✏️
                   </button>
-                </div>
-              </>
-            )}
-          </div>
+                </>
+              )}
+            </div>
+          </>
         )}
 
         {stage === 'check' && (
           <div className="pt-check">
-            <Owl>
-              <strong>Grown-up check:</strong> compare with the book.
-              <div className="pt-sub">Tap ⭐ if it’s spelled right, 🌱 if it needs more practice.</div>
-            </Owl>
+            <div className="pt-check-head">
+              <strong>Grown-up check</strong>
+              <span>
+                Tap ⭐ if it's spelled right in the book, 🌱 if it needs more practice. ({markedCount}/{list.length})
+              </span>
+            </div>
             <ul className="pt-check-list">
-              {list.map((w) => {
+              {list.map((w, i) => {
                 const m = marks[w.id];
                 return (
                   <li key={w.id} className={`pt-check-row${m === true ? ' got' : m === false ? ' more' : ''}`}>
+                    <span className="pt-check-num">{i + 1}</span>
                     <span className="pt-check-emoji" aria-hidden>
                       {w.emoji}
                     </span>
@@ -342,15 +399,11 @@ export function PencilTest({ words, onFinish, onExit }: GameProps) {
                       <HeartWord entry={w} size="lg" />
                     </span>
                     <span className="pt-check-btns">
-                      <button
-                        className={`big-btn pt-mark${m === true ? ' good' : ''}`}
-                        aria-pressed={m === true}
-                        onClick={() => mark(w.id, true)}
-                      >
+                      <button className={`big-button pt-mark got${m === true ? ' is-on' : ''}`} aria-pressed={m === true} onClick={() => mark(w.id, true)}>
                         ⭐ Got it
                       </button>
                       <button
-                        className={`big-btn pt-mark${m === false ? ' practise' : ''}`}
+                        className={`big-button pt-mark more${m === false ? ' is-on' : ''}`}
                         aria-pressed={m === false}
                         onClick={() => mark(w.id, false)}
                       >
@@ -361,7 +414,7 @@ export function PencilTest({ words, onFinish, onExit }: GameProps) {
                 );
               })}
             </ul>
-            <button className="big-btn primary pt-finish" disabled={!allMarked} onClick={finish}>
+            <button className="big-button next pt-finish" disabled={!allMarked} onClick={finish}>
               {allMarked ? 'Finish 🎉' : 'Mark every word'}
             </button>
           </div>

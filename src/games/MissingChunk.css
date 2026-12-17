@@ -1,103 +1,233 @@
-/* Missing Chunk Detective */
+/* Missing Chunk Detective — Numberblocks quiz layout:
+   prompt pill (in GameShell) → scene card (.play-panel) → answer tiles (.answer-row). */
 .mc-round {
+  flex: 1;
+  /* No joined letters (Andika draws "fl"/"fi" as ligatures): every letter must be seen. */
+  font-variant-ligatures: none;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
   width: 100%;
-  max-width: 900px;
+  max-width: 1000px;
+  min-height: 0;
 }
 
-.mc-emoji {
-  font-size: clamp(4.5rem, 14vmin, 8rem);
-  line-height: 1;
+.mc-panel {
+  flex: 1;
+  justify-content: space-evenly;
+  gap: 6px;
+  padding: 14px 18px 12px;
 }
 
-.mc-prompt {
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: var(--ink-soft);
-  text-align: center;
+.mc-picture {
+  font-size: clamp(4.2rem, max(16vmin, 11vh), 9rem);
+  line-height: 1.1;
+  filter: drop-shadow(0 8px 10px rgba(39, 64, 94, 0.18));
+}
+
+/* Fixed-height zone: blocks → big HeartWord swap without the page jumping. */
+.mc-word-zone {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: clamp(110px, 19vmin, 150px);
 }
 
 .mc-word {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.08em;
-  font-size: clamp(3.2rem, 10vmin, 5rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  min-height: 1.6em;
-}
-.mc-chunk.heart {
-  color: var(--heart);
+  justify-content: center;
+  gap: clamp(6px, 1.4vw, 12px);
+  max-width: 100%;
+  font-size: clamp(2.6rem, 9vmin, 4.4rem);
 }
 
-.mc-slot {
+/* Chunky white letter block (Numberblocks block style), letters in Andika. */
+.mc-block {
+  position: relative;
   display: inline-grid;
   place-items: center;
-  min-width: 2.2em;
-  height: 1.35em;
-  padding: 0 0.15em;
-  border: 0.07em dashed var(--heart);
-  border-radius: 0.25em;
-  background: var(--bg-2);
-  color: var(--ink-soft);
+  min-width: 1.55em;
+  height: 1.75em;
+  padding: 0 0.22em;
+  border: 4px solid rgba(23, 32, 51, 0.2);
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-letters);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 7px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -7px 0 rgba(23, 32, 51, 0.07),
+    0 6px 0 rgba(18, 21, 28, 0.13);
+}
+.mc-block.heart {
+  border-color: #e0a800;
+  background: var(--heart-bg);
+  color: var(--heart);
+  box-shadow:
+    inset 0 7px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -7px 0 rgba(224, 123, 0, 0.12),
+    0 6px 0 rgba(160, 110, 0, 0.22);
+}
+.mc-heart-mark {
+  position: absolute;
+  top: -0.32em;
+  right: -0.22em;
+  display: grid;
+  place-items: center;
+  width: 0.62em;
+  height: 0.62em;
+  border-radius: 50%;
+  background: #fff;
+  color: #e2363c;
+  font-family: var(--font);
+  font-size: 0.5em;
+  line-height: 1;
+  box-shadow: 0 2px 0 rgba(18, 21, 28, 0.15);
+}
+
+/* The missing slot: dashed, glowing gold, waiting for the chunk. */
+.mc-slot {
+  min-width: 2.1em;
+  border: 4px dashed var(--heart);
+  background: rgba(255, 249, 225, 0.9);
+  color: rgba(224, 123, 0, 0.55);
+  box-shadow: none;
   animation: mc-glow 1.6s ease-in-out infinite;
+}
+.mc-q {
+  font-family: var(--font);
 }
 .mc-slot.filled {
   border-style: solid;
-  border-color: var(--good);
-  background: var(--good-bg);
+  border-color: #e0a800;
+  background: var(--heart-bg);
   color: var(--heart);
-  animation: pop-in 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  box-shadow:
+    inset 0 7px 0 rgba(255, 255, 255, 0.55),
+    0 6px 0 rgba(160, 110, 0, 0.22),
+    0 0 0 8px rgba(31, 174, 75, 0.25);
+  animation: correct-jump 600ms 420ms ease;
+}
+/* Chunk flies from the tapped tile into the slot. */
+.mc-fly {
+  display: inline-block;
+  animation: mc-fly 480ms cubic-bezier(0.3, 0.9, 0.35, 1.15) both;
+}
+@keyframes mc-fly {
+  from {
+    transform: translate(var(--fx, 0), var(--fy, 0.6em)) scale(0.75);
+  }
+  to {
+    transform: none;
+  }
 }
 @keyframes mc-glow {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.15);
+    box-shadow: 0 0 0 0 rgba(255, 190, 40, 0.15);
   }
   50% {
-    box-shadow: 0 0 22px 6px rgba(217, 119, 6, 0.45);
+    box-shadow: 0 0 22px 7px rgba(255, 190, 40, 0.6);
   }
 }
 
-.mc-choices {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 18px;
+.mc-heartword {
+  max-width: 100%;
+}
+
+/* Coach bubble space is always reserved so nothing moves when it appears. */
+.mc-coach-zone {
+  display: grid;
+  place-items: center;
   width: 100%;
+  min-height: 62px;
+}
+.mc-coach-zone .coach {
+  padding: 8px 18px;
+  font-size: 1.15rem;
+}
+
+/* Answer tiles: shared .choice; the row keeps its height when Next replaces the tiles. */
+.mc-answers {
+  flex: none;
+  align-items: center;
+  width: 100%;
+  min-height: clamp(76px, 18vw, 108px);
 }
 .mc-choice {
-  min-width: 120px;
-  min-height: 100px;
-  font-size: 2.8rem;
-}
-.mc-choice:active:not(:disabled) {
-  transform: translateY(4px);
+  color: var(--ink);
 }
 .mc-choice:disabled {
-  cursor: default;
-  color: inherit;
+  color: var(--ink);
+}
+.mc-flown {
+  border-style: dashed;
+  border-bottom-width: 3px;
+  background: rgba(255, 255, 255, 0.45);
+  color: transparent !important;
+  box-shadow: none;
 }
 .mc-hint {
-  border-color: var(--heart);
+  border-color: #f0b400;
   animation: mc-hint-pulse 1s ease-in-out infinite;
 }
 @keyframes mc-hint-pulse {
   0%,
   100% {
-    box-shadow: var(--shadow), 0 0 0 0 rgba(217, 119, 6, 0.2);
+    box-shadow: 0 8px 18px rgba(39, 64, 94, 0.12), 0 0 0 0 rgba(255, 190, 40, 0.2);
     transform: scale(1);
   }
   50% {
-    box-shadow: var(--shadow), 0 0 24px 8px rgba(217, 119, 6, 0.55);
+    box-shadow: 0 8px 18px rgba(39, 64, 94, 0.12), 0 0 24px 8px rgba(255, 190, 40, 0.65);
     transform: scale(1.06);
   }
 }
 
 .mc-next {
-  min-width: 200px;
+  min-width: 220px;
   font-size: 1.6rem;
+}
+
+@media (max-width: 520px) {
+  .mc-round {
+    gap: 10px;
+  }
+  .mc-panel {
+    padding: 10px 8px;
+  }
+  .mc-block {
+    border-width: 3px;
+    border-radius: 14px;
+  }
+  .mc-slot {
+    border-width: 3px;
+  }
+  .mc-coach-zone {
+    min-height: 56px;
+  }
+  .mc-coach-zone .coach {
+    padding: 6px 14px;
+    font-size: 1rem;
+  }
+  .mc-answers {
+    gap: 10px;
+  }
+  .mc-choice {
+    min-width: 72px;
+  }
+}
+
+/* Tall iPad portrait: use the extra height. */
+@media (min-width: 700px) and (min-height: 1000px) {
+  .mc-picture {
+    font-size: 10rem;
+  }
+  .mc-word {
+    font-size: 5rem;
+  }
 }

@@ -25,7 +25,8 @@
 4. **Plan around the dictation date.** Words not yet mastered get priority as the test approaches.
 5. **Use the school's stories.** Rule texts are short and plain so they don't clash with the stories her teacher uses.
 6. **Privacy.** The child's name is typed on the device and stored only in `localStorage`. Nothing personal goes in the repo.
-7. **One reward currency** (seeds 🌱) and **one collection** (the Garden).
+7. **One reward currency** (stars ⭐, 1–3 per game, as in the Numberblocks game) and **one collection** (the Garden).
+8. **Same family look as Numberblocks Play Lab**: sky backdrop, top bar with star counter, block-letter logo, chunky tiles, and the shared friends Biscuit, Pepper, Mochi and Pip.
 
 ## 3. Games
 
@@ -45,7 +46,7 @@
 - Vite + React + TypeScript (plain CSS), Andika font (single-story `a`/`g`), deployed to GitHub Pages by GitHub Actions.
 - **Word bank** of 28 words in 5 patterns: `ew`, `all`, `ild/ind`, short `ea`, `oi`.
 - **Weekly list** loaded from `public/lists/current.json` (`title`, `dictationDate`, `words`). The parent screen can override it on the device. Words not in the bank are split into letter groups automatically.
-- **Progress engine:** Leitner boxes 1–5 (0/1/3/7/14 days), dates of correct recalls, mistake log, seeds, garden.
+- **Progress engine:** Leitner boxes 1–5 (0/1/3/7/14 days), dates of correct recalls, mistake log, stars, garden.
 - **Screens:** Home (Star Quest, games, Pencil Test, Garden, countdown to dictation), Garden, Parent area behind a 2-second hold gate (name, keyboard layout, weekly words and date, mistake log, backup and restore).
 - **Audio:** `speechSynthesis` en-GB, unlocked on the first tap; sound effects from the Web Audio API; optional sound clips in `public/audio/sounds/<key>.mp3` (the parent can record these later).
 
@@ -61,7 +62,7 @@ src/
   data/patterns.ts         5 patterns: rule text, coaching, chunk distractors
   data/words.ts            word bank (28 words)
   engine/audio.ts          speak(), sfx, unlock
-  engine/progress.ts       localStorage store, recordResult, mastery, seeds
+  engine/progress.ts       localStorage store, recordResult, mastery, stars
   engine/scheduler.ts      pickWords(): due + dictation-date priority
   engine/chunker.ts        autoChunk() for custom words
   engine/lists.ts          load weekly list

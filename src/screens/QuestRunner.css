@@ -1,75 +1,93 @@
+/* Star Quest "between games" card: a Numberblocks overlay card over the sky. */
+
 .quest-between {
-  position: relative;
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom))
-    max(20px, env(safe-area-inset-left));
-  text-align: center;
+  min-height: 100dvh;
 }
-.quest-home {
-  position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  left: max(16px, env(safe-area-inset-left));
+
+.quest-card {
+  width: min(480px, 100%);
+  padding: 0 20px 20px;
+  overflow: hidden;
+}
+.quest-card-art {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+  height: 128px;
+  margin: 0 -20px 4px;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.6), transparent 45%),
+    var(--game-color);
+  border-bottom: 3px solid rgba(18, 21, 28, 0.08);
+}
+.quest-card-emoji {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: 3px solid rgba(255, 255, 255, 0.95);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 2.6rem;
+  box-shadow: 0 4px 0 rgba(18, 21, 28, 0.1);
+  animation: bob 2.4s ease-in-out infinite;
+}
+.quest-card-friend {
+  width: 118px;
+  height: 118px;
+  margin-bottom: -8px;
+  animation: cheer-hop 700ms 250ms ease 2;
 }
 
 .quest-stars {
   display: flex;
-  gap: 18px;
-  padding: 10px 26px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.7);
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
 }
 .quest-star {
-  font-size: 3.4rem;
+  color: #dfe5ee;
+  font-size: clamp(3rem, 13vw, 4.2rem);
   line-height: 1;
-  color: #e5c07b;
+  text-shadow: 0 4px 0 rgba(18, 21, 28, 0.12);
 }
-.quest-star.filled {
-  animation: pop-in 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+.quest-star.is-on {
+  color: #ffc61a;
+  text-shadow: 0 4px 0 #d89400, 0 0 20px rgba(255, 200, 30, 0.55);
+}
+.quest-star.is-new {
+  animation: star-pop 520ms 350ms backwards cubic-bezier(0.2, 0.9, 0.3, 1.6);
 }
 
 .quest-great {
-  font-size: 4rem;
-  color: var(--primary);
-}
-.quest-seeds {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #166534;
 }
 
 .quest-next {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  width: min(100%, 560px);
-  min-height: 160px;
-  padding: 18px 24px;
-  border: none;
-  border-radius: 32px;
-  color: #fff;
-  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.18);
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+  min-height: 68px;
+  line-height: 1.2;
+  font-size: clamp(1.15rem, 4.4vw, 1.45rem);
+  animation: quest-nudge 1.8s 1.2s ease-in-out infinite;
+}
+.quest-exit {
+  min-height: 56px;
+  background: #fff;
+  color: var(--ink-soft);
+  font-size: 1.1rem;
+}
+
+@keyframes quest-nudge {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
 }
 .quest-next:active {
-  transform: translateY(5px);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
-}
-.quest-next-label {
-  font-size: 1.4rem;
-  opacity: 0.9;
-}
-.quest-next-game {
-  font-size: 2.6rem;
-  font-weight: 700;
-}
-.quest-next-go {
-  font-size: 1.2rem;
-  font-weight: 700;
+  animation: none;
 }
