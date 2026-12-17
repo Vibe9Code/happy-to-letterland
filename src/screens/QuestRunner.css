@@ -1,0 +1,93 @@
+/* Star Quest "between games" card: a Numberblocks overlay card over the sky. */
+
+.quest-between {
+  min-height: 100dvh;
+}
+
+.quest-card {
+  width: min(480px, 100%);
+  padding: 0 20px 20px;
+  overflow: hidden;
+}
+.quest-card-art {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+  height: 128px;
+  margin: 0 -20px 4px;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.6), transparent 45%),
+    var(--game-color);
+  border-bottom: 3px solid rgba(18, 21, 28, 0.08);
+}
+.quest-card-emoji {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: 3px solid rgba(255, 255, 255, 0.95);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 2.6rem;
+  box-shadow: 0 4px 0 rgba(18, 21, 28, 0.1);
+  animation: bob 2.4s ease-in-out infinite;
+}
+.quest-card-friend {
+  width: 118px;
+  height: 118px;
+  margin-bottom: -8px;
+  animation: cheer-hop 700ms 250ms ease 2;
+}
+
+.quest-stars {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.quest-star {
+  color: #dfe5ee;
+  font-size: clamp(3rem, 13vw, 4.2rem);
+  line-height: 1;
+  text-shadow: 0 4px 0 rgba(18, 21, 28, 0.12);
+}
+.quest-star.is-on {
+  color: #ffc61a;
+  text-shadow: 0 4px 0 #d89400, 0 0 20px rgba(255, 200, 30, 0.55);
+}
+.quest-star.is-new {
+  animation: star-pop 520ms 350ms backwards cubic-bezier(0.2, 0.9, 0.3, 1.6);
+}
+
+.quest-great {
+  margin: 0;
+}
+
+.quest-next {
+  min-height: 68px;
+  line-height: 1.2;
+  font-size: clamp(1.15rem, 4.4vw, 1.45rem);
+  animation: quest-nudge 1.8s 1.2s ease-in-out infinite;
+}
+.quest-exit {
+  min-height: 56px;
+  background: #fff;
+  color: var(--ink-soft);
+  font-size: 1.1rem;
+}
+
+@keyframes quest-nudge {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+}
+.quest-next:active {
+  animation: none;
+}
