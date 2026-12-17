@@ -315,6 +315,91 @@ h3 {
   vertical-align: middle;
 }
 
+/* ---------- Phones ---------- */
+/* Narrow portrait (iPhone): compact header so the 🔊 replay button always stays on screen. */
+@media (max-width: 520px) {
+  :root {
+    --tap: 52px;
+  }
+  .game-shell {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+  }
+  .game-header {
+    gap: 8px;
+  }
+  .game-title {
+    font-size: 1.05rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .icon-btn {
+    font-size: 1.5rem;
+  }
+  .progress-dots {
+    min-width: 0;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-width: 2px;
+  }
+  .heart-word.size-xl {
+    font-size: 3.6rem;
+  }
+  .heart-word.size-lg {
+    font-size: 2.8rem;
+  }
+  .choice {
+    min-width: 76px;
+    font-size: 2.2rem;
+  }
+  .pad-row {
+    gap: 5px;
+  }
+  .pad-key {
+    font-size: 1.7rem;
+  }
+}
+
+/* Phone held sideways: too short for word + full keyboard at child-sized keys → ask to rotate. */
+#rotate-hint {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #rotate-hint {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: var(--bg);
+    font-size: 1.6rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  #rotate-hint .rotate-phone {
+    font-size: 4rem;
+    animation: rotate-me 2s ease-in-out infinite;
+  }
+}
+@keyframes rotate-me {
+  0%,
+  20% {
+    transform: rotate(-90deg);
+  }
+  60%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
 .loading {
   display: grid;
   place-items: center;

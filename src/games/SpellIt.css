@@ -197,3 +197,42 @@
     font-size: 1.75rem;
   }
 }
+
+/* ---------- Small phones (iPhone SE / mini, portrait) ---------- */
+@media (max-width: 520px) and (max-height: 760px) {
+  .spell-it,
+  .si-stage {
+    gap: 6px;
+  }
+  .si-picture {
+    width: 64px;
+    height: 64px;
+    font-size: 2.4rem;
+  }
+  .si-instruction {
+    font-size: 1.05rem;
+  }
+  .si-liquid {
+    min-height: 72px;
+    padding: 4px 18px 12px;
+  }
+  .si-letter {
+    font-size: 2.8rem;
+  }
+  .si-cursor {
+    height: 2.2rem;
+  }
+  .spell-it .heart-word.size-xl {
+    font-size: 3rem;
+  }
+  .spell-it .coach {
+    font-size: 1rem;
+    padding: 8px 12px;
+  }
+  .spell-it .pad-key {
+    min-height: 50px;
+  }
+  .spell-it .letter-pad {
+    gap: 5px;
+  }
+}
