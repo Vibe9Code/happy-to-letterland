@@ -34,8 +34,8 @@ export function Home({ navigate }: { navigate: (r: Route) => void }) {
         <h1 className="home-hi">{name ? `Hi, ${name}!` : 'Hi!'}</h1>
         <div className="home-chips">
           {countdown && <span className="home-chip countdown">📝 {countdown}</span>}
-          <span className="home-chip seeds" aria-label={`${state.seeds} seeds`}>
-            🌱 {state.seeds}
+          <span className="home-chip seeds" aria-label={`${state.stars} stars`}>
+            ⭐ {state.stars}
           </span>
         </div>
       </header>

@@ -388,7 +388,7 @@ function ProgressSection() {
       <h2>Progress &amp; mistakes</h2>
       <p className="parent-note">
         A word is <strong>mastered</strong> after it is spelled correctly from memory (Spell It or Pencil Test) on 2 different
-        days. A miss sends it back to box 1. Seeds: {state.seeds} · Garden friends: {state.critters.join(' ') || 'none yet'}
+        days. A miss sends it back to box 1. Stars: {state.stars} · Garden friends: {state.critters.join(' ') || 'none yet'}
       </p>
       {ids.length === 0 ? (
         <p>No words played yet.</p>
@@ -479,7 +479,7 @@ function BackupSection() {
   };
 
   const reset = () => {
-    if (window.confirm('Reset all progress, seeds and garden? The name, keyboard and word list are kept. This cannot be undone.')) {
+    if (window.confirm('Reset all progress, stars and garden? The name, keyboard and word list are kept. This cannot be undone.')) {
       resetProgress();
       setMsg({ ok: true, text: 'Progress reset.' });
     }

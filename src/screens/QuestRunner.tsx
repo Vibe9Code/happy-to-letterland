@@ -19,7 +19,7 @@ export function QuestRunner({ onExit }: { onExit: () => void }) {
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('game');
   const [words, setWords] = useState<WordEntry[] | null>(null);
-  const [total, setTotal] = useState(0);
+  const [total, setTotal] = useState({ correct: 0, total: 0 });
   /** Games already finished — guards against a game calling onFinish twice. */
   const finished = useRef(new Set<number>());
 
@@ -43,7 +43,7 @@ export function QuestRunner({ onExit }: { onExit: () => void }) {
   const onFinish = (r: GameResult) => {
     if (finished.current.has(index)) return;
     finished.current.add(index);
-    setTotal((t) => t + Math.max(0, r.seeds));
+    setTotal((t) => ({ correct: t.correct + r.correct, total: t.total + r.total }));
     setWords(null);
     setPhase(index + 1 >= QUEST_SEQUENCE.length ? 'done' : 'between');
   };
@@ -56,7 +56,7 @@ export function QuestRunner({ onExit }: { onExit: () => void }) {
     setPhase('game');
   };
 
-  if (phase === 'done') return <RewardScreen seeds={total} doneLabel="Home" onDone={onExit} />;
+  if (phase === 'done') return <RewardScreen correct={total.correct} total={total.total} gameId="quest" friend="biscuit" doneLabel="Home" onDone={onExit} />;
 
   if (phase === 'between' && nextGame) {
     return (
@@ -73,7 +73,7 @@ export function QuestRunner({ onExit }: { onExit: () => void }) {
         </button>
         <QuestStars done={index + 1} />
         <h1 className="quest-great anim-pop">Great!</h1>
-        <p className="quest-seeds">🌱 {total} seeds so far</p>
+        <p className="quest-seeds">{total.correct} of {total.total} right so far</p>
         <button className="quest-next anim-bounce" style={{ background: nextGame.color }} onClick={goNext}>
           <span className="quest-next-label">Next:</span>
           <span className="quest-next-game">

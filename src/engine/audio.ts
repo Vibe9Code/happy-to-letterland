@@ -6,6 +6,13 @@
 let ctx: AudioContext | null = null;
 let voice: SpeechSynthesisVoice | null = null;
 let unlocked = false;
+let muted = false;
+
+/** Top-bar speaker toggle. Muting also stops anything speaking now. */
+export function setMuted(m: boolean): void {
+  muted = m;
+  if (m && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+}
 
 const PREFERRED_VOICES = ['Daniel', 'Kate', 'Serena', 'Arthur', 'Martha', 'Stephanie', 'Google UK English Female', 'Google UK English Male'];
 
@@ -53,7 +60,7 @@ export interface SpeakOptions {
 
 /** Speak text in British English. Cancels anything already speaking. */
 export function speak(text: string, opts: SpeakOptions = {}): void {
-  if (typeof speechSynthesis === 'undefined') {
+  if (muted || typeof speechSynthesis === 'undefined') {
     opts.onEnd?.();
     return;
   }
@@ -89,6 +96,7 @@ export function stopSpeech(): void {
 /** Play an optional recorded clip (e.g. public/audio/sounds/oi.mp3). Resolves false if missing. */
 export function playClip(path: string): Promise<boolean> {
   return new Promise((resolve) => {
+    if (muted) return resolve(false);
     const a = new Audio(`${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`);
     a.onended = () => resolve(true);
     a.onerror = () => resolve(false);
@@ -114,7 +122,7 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
 
 /** Cheerful synthesized sound effects (no files needed). The "wrong" sound is soft, never harsh. */
 export function sfx(kind: Sfx): void {
-  if (!ctx) return;
+  if (!ctx || muted) return;
   switch (kind) {
     case 'correct':
       tone(660, 0, 0.15);

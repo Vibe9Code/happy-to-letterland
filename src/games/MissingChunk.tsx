@@ -109,7 +109,7 @@ export function MissingChunk({ words, onFinish, onExit }: GameProps) {
     if (firstTry) firstTryCount.current += 1;
     if (current + 1 >= words.length) {
       finished.current = true;
-      onFinish({ seeds: firstTryCount.current + 2 });
+      onFinish({ correct: firstTryCount.current, total: words.length });
     } else {
       setIdx(current + 1);
     }

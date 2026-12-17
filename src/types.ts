@@ -46,8 +46,12 @@ export interface Pattern {
 }
 
 export interface GameResult {
-  /** Seeds to award */
-  seeds: number;
+  /** Rounds answered right first time */
+  correct: number;
+  /** Rounds played */
+  total: number;
+  /** Extra stars (e.g. Pencil Test uses a real pencil). Total stars are still capped at 3. */
+  bonus?: number;
 }
 
 /** Every game receives the words to play and reports when done. Games record per-word results themselves via engine/progress. */

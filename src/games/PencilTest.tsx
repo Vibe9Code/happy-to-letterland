@@ -14,7 +14,8 @@ import './PencilTest.css';
  */
 
 const GAME_ID = 'pencil-test';
-const PENCIL_BONUS = 3;
+/** One extra star for writing with a real pencil. */
+const PENCIL_BONUS = 1;
 
 type Mode = 'practice' | 'test';
 type Stage = 'intro' | 'word' | 'check';
@@ -166,7 +167,7 @@ export function PencilTest({ words, onFinish, onExit }: GameProps) {
     for (const w of list) {
       recordResult({ wordId: w.id, game: GAME_ID, kind: mode === 'test' ? 'recall' : 'practice', correct: marks[w.id] === true });
     }
-    onFinish({ seeds: 2 * stars + PENCIL_BONUS });
+    onFinish({ correct: stars, total: list.length, bonus: PENCIL_BONUS });
   };
 
   const progress =

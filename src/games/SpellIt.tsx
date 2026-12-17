@@ -192,8 +192,8 @@ export function SpellIt({ words, onFinish, onExit }: GameProps) {
     finished.current = true;
     seq.next();
     stopSpeech();
-    onFinish({ seeds: 2 * stats.current.firstTry + stats.current.completed });
-  }, [seq, onFinish]);
+    onFinish({ correct: stats.current.firstTry, total: words.length });
+  }, [seq, onFinish, words.length]);
 
   const goNext = useCallback(
     (fromRound: number) => {

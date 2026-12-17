@@ -37,13 +37,18 @@ export interface WordProgress {
 export interface Settings {
   childName: string;
   keyboard: 'abc' | 'qwerty';
+  /** Voice + sound effects on/off (top-bar speaker toggle) */
+  sound: boolean;
 }
 
 export interface AppState {
   version: 1;
   settings: Settings;
   words: Record<string, WordProgress>;
-  seeds: number;
+  /** The one reward currency: stars ⭐ (up to 3 per game played) */
+  stars: number;
+  /** Best stars (0–3) per game id, shown on the home cards */
+  best: Record<string, number>;
   /** Garden critters unlocked, in order */
   critters: string[];
   /** Parent's on-device override of public/lists/current.json */
@@ -51,14 +56,15 @@ export interface AppState {
 }
 
 export const CRITTERS = ['🐝', '🦋', '🐞', '🐌', '🐰', '🐱', '🐦', '🐢', '🦔', '🐿️', '🦄', '🐸', '🦊', '🐼', '🐨', '🦉', '🐥', '🐠', '🐶', '🐉'];
-export const SEEDS_PER_CRITTER = 10;
+export const STARS_PER_CRITTER = 5;
 
 function initialState(): AppState {
   return {
     version: 1,
-    settings: { childName: '', keyboard: 'abc' },
+    settings: { childName: '', keyboard: 'abc', sound: true },
     words: {},
-    seeds: 0,
+    stars: 0,
+    best: {},
     critters: [],
     listOverride: null,
   };
@@ -183,13 +189,21 @@ export function recordResult(r: ResultInput): void {
   commit({ ...state, words: { ...state.words, [r.wordId]: p } });
 }
 
-/** Add seeds; returns any newly unlocked garden critters. */
-export function addSeeds(n: number): string[] {
+/** Stars for one finished game: 3 = (almost) all right first time, never less than 1 for finishing. */
+export function starsFor(correct: number, total: number, bonus = 0): number {
+  const ratio = total > 0 ? correct / total : 0;
+  const base = ratio >= 0.85 ? 3 : ratio >= 0.5 ? 2 : 1;
+  return Math.min(3, base + bonus);
+}
+
+/** Add stars for a finished game; records the game's best; returns any newly unlocked garden critters. */
+export function addStars(n: number, gameId?: string): string[] {
   if (n <= 0) return [];
-  const seeds = state.seeds + n;
-  const shouldHave = Math.min(CRITTERS.length, Math.floor(seeds / SEEDS_PER_CRITTER));
+  const stars = state.stars + n;
+  const shouldHave = Math.min(CRITTERS.length, Math.floor(stars / STARS_PER_CRITTER));
   const unlocked = CRITTERS.slice(state.critters.length, shouldHave);
-  commit({ ...state, seeds, critters: [...state.critters, ...unlocked] });
+  const best = gameId ? { ...state.best, [gameId]: Math.max(state.best[gameId] ?? 0, Math.min(3, n)) } : state.best;
+  commit({ ...state, stars, best, critters: [...state.critters, ...unlocked] });
   return unlocked;
 }
 

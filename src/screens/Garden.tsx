@@ -3,7 +3,7 @@ import { GameShell } from '../components/GameShell';
 import { sfx, speak } from '../engine/audio';
 import { resolveWord } from '../engine/chunker';
 import { useActiveList } from '../engine/lists';
-import { CRITTERS, SEEDS_PER_CRITTER, useProgress, wordStatus, type WordProgress } from '../engine/progress';
+import { CRITTERS, STARS_PER_CRITTER, useProgress, wordStatus, type WordProgress } from '../engine/progress';
 import './Garden.css';
 
 const BLOOMS = ['🌸', '🌻', '🌷', '🌼', '🌺'];
@@ -38,7 +38,7 @@ export function Garden({ onExit }: { onExit: () => void }) {
   });
 
   const allFound = state.critters.length >= CRITTERS.length;
-  const nextIn = Math.max(1, (state.critters.length + 1) * SEEDS_PER_CRITTER - state.seeds);
+  const nextIn = Math.max(1, (state.critters.length + 1) * STARS_PER_CRITTER - state.stars);
 
   return (
     <GameShell title="My Garden" emoji="🌻" onExit={onExit}>
@@ -48,7 +48,7 @@ export function Garden({ onExit }: { onExit: () => void }) {
             ☀️
           </span>
           <div className="garden-stats">
-            <span className="garden-chip">🌱 {state.seeds} seeds</span>
+            <span className="garden-chip">⭐ {state.stars} stars</span>
             <span className="garden-chip">{allFound ? 'You found every friend! 🎉' : `Next friend in ${nextIn} 🌱`}</span>
           </div>
           {state.critters.map((c, i) => {
