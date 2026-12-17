@@ -1,0 +1,159 @@
+.garden {
+  flex: 1;
+  width: 100%;
+  max-width: 1100px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  align-self: stretch;
+  margin: 0 auto;
+}
+
+.garden-sky {
+  position: relative;
+  min-height: 240px;
+  flex: 0 0 34%;
+  background: linear-gradient(#bae6fd, #e0f2fe 70%, #dcfce7);
+}
+.garden-sun {
+  position: absolute;
+  top: 12px;
+  right: 20px;
+  font-size: 3.4rem;
+  animation: spin-slow 30s linear infinite;
+}
+.garden-stats {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  z-index: 2;
+}
+.garden-chip {
+  padding: 0.3em 0.9em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.garden-critter {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 2.8rem;
+  line-height: 1;
+  animation: garden-wander var(--dur) ease-in-out var(--delay) infinite alternate;
+}
+.garden-critter.alt {
+  animation-name: garden-wander-alt;
+}
+@keyframes garden-wander {
+  0% {
+    transform: translate(-30px, 0) scaleX(1);
+  }
+  25% {
+    transform: translate(-10px, -12px) scaleX(1);
+  }
+  50% {
+    transform: translate(10px, 0) scaleX(1);
+  }
+  75% {
+    transform: translate(25px, -10px) scaleX(-1);
+  }
+  100% {
+    transform: translate(40px, 0) scaleX(-1);
+  }
+}
+@keyframes garden-wander-alt {
+  0% {
+    transform: translate(30px, -6px);
+  }
+  33% {
+    transform: translate(5px, 8px);
+  }
+  66% {
+    transform: translate(-20px, -10px);
+  }
+  100% {
+    transform: translate(-35px, 4px);
+  }
+}
+
+.garden-bed {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 14px 10px;
+  padding: 24px 16px 28px;
+  background:
+    radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.08) 0 6px, transparent 7px) 0 0 / 60px 60px,
+    linear-gradient(#a16207, #854d0e);
+  border-top: 10px solid #4ade80;
+}
+.garden-empty {
+  color: #fef3c7;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.garden-plant {
+  width: 112px;
+  min-height: 128px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.garden-plant:active {
+  background: rgba(255, 255, 255, 0.2);
+}
+.garden-plant-emoji {
+  display: inline-block;
+  font-size: 3.4rem;
+  line-height: 1.1;
+  transform-origin: bottom center;
+}
+.garden-plant.bloom .garden-plant-emoji {
+  animation: garden-sway 3s ease-in-out infinite;
+}
+@keyframes garden-sway {
+  0%,
+  100% {
+    rotate: -4deg;
+  }
+  50% {
+    rotate: 4deg;
+  }
+}
+.garden-plant-word {
+  padding: 0.05em 0.5em;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.55);
+  color: #422006;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.garden-plant.seed .garden-plant-word {
+  opacity: 0.75;
+}
+.garden-plant.bloom .garden-plant-word {
+  background: #fff;
+  font-size: 1.35rem;
+}

@@ -1,0 +1,103 @@
+/* Missing Chunk Detective */
+.mc-round {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  max-width: 900px;
+}
+
+.mc-emoji {
+  font-size: clamp(4.5rem, 14vmin, 8rem);
+  line-height: 1;
+}
+
+.mc-prompt {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.mc-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
+  font-size: clamp(3.2rem, 10vmin, 5rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  min-height: 1.6em;
+}
+.mc-chunk.heart {
+  color: var(--heart);
+}
+
+.mc-slot {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.2em;
+  height: 1.35em;
+  padding: 0 0.15em;
+  border: 0.07em dashed var(--heart);
+  border-radius: 0.25em;
+  background: var(--bg-2);
+  color: var(--ink-soft);
+  animation: mc-glow 1.6s ease-in-out infinite;
+}
+.mc-slot.filled {
+  border-style: solid;
+  border-color: var(--good);
+  background: var(--good-bg);
+  color: var(--heart);
+  animation: pop-in 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes mc-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 22px 6px rgba(217, 119, 6, 0.45);
+  }
+}
+
+.mc-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  width: 100%;
+}
+.mc-choice {
+  min-width: 120px;
+  min-height: 100px;
+  font-size: 2.8rem;
+}
+.mc-choice:active:not(:disabled) {
+  transform: translateY(4px);
+}
+.mc-choice:disabled {
+  cursor: default;
+  color: inherit;
+}
+.mc-hint {
+  border-color: var(--heart);
+  animation: mc-hint-pulse 1s ease-in-out infinite;
+}
+@keyframes mc-hint-pulse {
+  0%,
+  100% {
+    box-shadow: var(--shadow), 0 0 0 0 rgba(217, 119, 6, 0.2);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: var(--shadow), 0 0 24px 8px rgba(217, 119, 6, 0.55);
+    transform: scale(1.06);
+  }
+}
+
+.mc-next {
+  min-width: 200px;
+  font-size: 1.6rem;
+}

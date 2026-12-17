@@ -1,0 +1,75 @@
+.quest-between {
+  position: relative;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  text-align: center;
+}
+.quest-home {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+}
+
+.quest-stars {
+  display: flex;
+  gap: 18px;
+  padding: 10px 26px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+}
+.quest-star {
+  font-size: 3.4rem;
+  line-height: 1;
+  color: #e5c07b;
+}
+.quest-star.filled {
+  animation: pop-in 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.quest-great {
+  font-size: 4rem;
+  color: var(--primary);
+}
+.quest-seeds {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #166534;
+}
+
+.quest-next {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(100%, 560px);
+  min-height: 160px;
+  padding: 18px 24px;
+  border: none;
+  border-radius: 32px;
+  color: #fff;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.18);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+}
+.quest-next:active {
+  transform: translateY(5px);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
+}
+.quest-next-label {
+  font-size: 1.4rem;
+  opacity: 0.9;
+}
+.quest-next-game {
+  font-size: 2.6rem;
+  font-weight: 700;
+}
+.quest-next-go {
+  font-size: 1.2rem;
+  font-weight: 700;
+}

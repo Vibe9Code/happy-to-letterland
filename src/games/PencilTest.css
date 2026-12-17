@@ -1,0 +1,305 @@
+/* Pencil Test — Owl Teacher. Scoped under .pencil-test. */
+
+.pencil-test {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.pt-intro,
+.pt-word,
+.pt-check {
+  width: 100%;
+  max-width: 900px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+/* ---------- Owl teacher ---------- */
+.pt-owl-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 720px;
+}
+.pt-owl {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  display: grid;
+  place-items: center;
+  font-size: 4.2rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #fef9c3, #d6b98c);
+  border: 5px solid #92400e;
+  box-shadow: var(--shadow);
+  animation: pt-bob 2.4s ease-in-out infinite;
+}
+.pt-bubble {
+  position: relative;
+  padding: 14px 22px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  font-size: 1.45rem;
+  text-align: left;
+}
+.pt-bubble::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 10px solid transparent;
+  border-right: 14px solid var(--card);
+  border-left: 0;
+}
+.pt-sub {
+  margin-top: 4px;
+  font-size: 1.1rem;
+  color: var(--ink-soft);
+}
+@keyframes pt-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(3deg);
+  }
+}
+
+/* ---------- Intro ---------- */
+.pt-mode {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pt-mode-btn {
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 4px solid transparent;
+}
+.pt-mode-btn[aria-checked='true'] {
+  border-color: #4c1d95;
+}
+.pt-mode-note {
+  font-size: 1rem;
+  font-weight: 400;
+  opacity: 0.85;
+}
+.pt-start {
+  min-width: 260px;
+  font-size: 1.7rem;
+}
+
+/* ---------- Steps ---------- */
+.pt-steps {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pt-steps li {
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 3px solid #e5c07b;
+  font-size: 1.05rem;
+  opacity: 0.6;
+}
+.pt-steps li.done {
+  opacity: 0.85;
+  border-color: var(--good);
+}
+.pt-steps li.now {
+  opacity: 1;
+  border-color: var(--primary);
+  background: #ede9fe;
+  font-weight: 700;
+}
+
+.pt-card {
+  min-width: min(92%, 520px);
+  min-height: 160px;
+  padding: 18px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.pt-emoji {
+  font-size: 3.6rem;
+}
+.pt-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pt-go {
+  min-width: 240px;
+  font-size: 1.6rem;
+}
+
+/* Cover flap: slides down over the word */
+.pt-covered {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+}
+.pt-cover-flap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: repeating-linear-gradient(135deg, #a16207 0 18px, #ca8a04 18px 36px);
+  color: #fff;
+  animation: pt-flap 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.pt-cover-owl {
+  font-size: 4rem;
+  animation: pt-bob 2.4s ease-in-out infinite;
+}
+.pt-cover-text {
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+@keyframes pt-flap {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Test mode: a single-ruled notebook line, like her dictation book */
+.pt-notebook {
+  width: min(92%, 560px);
+  min-height: 150px;
+  padding: 24px 28px;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  border-radius: 12px;
+  background: #fff repeating-linear-gradient(180deg, transparent 0 46px, #93c5fd 46px 48px);
+  border-left: 8px solid #fca5a5;
+  box-shadow: var(--shadow);
+}
+.pt-number {
+  font-size: 3.4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.pt-line {
+  flex: 1;
+  border-bottom: 4px dashed var(--ink-soft);
+  margin-bottom: 8px;
+}
+.pt-pencil {
+  font-size: 2.6rem;
+  animation: pt-scribble 1.2s ease-in-out infinite;
+}
+@keyframes pt-scribble {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+  50% {
+    transform: translateX(-10px) rotate(-8deg);
+  }
+}
+
+/* ---------- Check ---------- */
+.pt-check-list {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pt-check-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 4px solid transparent;
+  box-shadow: var(--shadow);
+}
+.pt-check-row.got {
+  border-color: var(--good);
+  background: var(--good-bg);
+}
+.pt-check-row.more {
+  border-color: var(--try);
+  background: var(--try-bg);
+}
+.pt-check-emoji {
+  font-size: 2.6rem;
+}
+.pt-check-word {
+  flex: 1;
+  min-width: 160px;
+  text-align: left;
+  padding-top: 0.3em; /* room for the ♥ marks */
+}
+.pt-check-btns {
+  display: flex;
+  gap: 10px;
+}
+.pt-mark {
+  font-size: 1.15rem;
+  padding: 0.4em 0.9em;
+}
+.pt-mark.practise {
+  background: var(--try);
+  color: #fff;
+}
+.pt-finish {
+  min-width: 260px;
+  font-size: 1.6rem;
+}
+
+/* Short screens (iPad landscape): tighten */
+@media (max-height: 820px) {
+  .pt-intro,
+  .pt-word,
+  .pt-check {
+    gap: 14px;
+  }
+  .pt-owl {
+    width: 80px;
+    height: 80px;
+    font-size: 3.2rem;
+  }
+  .pt-card {
+    min-height: 130px;
+  }
+  .pt-check-row {
+    padding: 6px 14px;
+  }
+}

@@ -1,0 +1,232 @@
+.home {
+  position: relative;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.home-grownups {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  min-height: 44px;
+  padding: 0.3em 0.9em;
+  border: 2px solid rgba(0, 0, 0, 0.08);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  opacity: 0.55;
+  font-size: 0.85rem;
+}
+
+.home-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 18px;
+}
+.home-hi {
+  font-size: 3rem;
+  text-align: center;
+}
+.home-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.home-chip {
+  padding: 0.35em 1em;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.1);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.home-chip.countdown {
+  background: var(--try-bg);
+  color: #9a3412;
+}
+.home-chip.seeds {
+  background: var(--good-bg);
+  color: #166534;
+}
+
+.home-setup {
+  min-height: var(--tap);
+  padding: 0.4em 1.2em;
+  border: 3px dashed #c4b5fd;
+  border-radius: var(--radius);
+  background: #f5f3ff;
+  color: #5b21b6;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* Big pulsing Star Quest */
+.home-quest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  width: min(100%, 640px);
+  min-height: 120px;
+  padding: 0.4em 1em;
+  border: none;
+  border-radius: 36px;
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed 55%, #6d28d9);
+  color: #fff;
+  box-shadow: 0 8px 0 #4c1d95, 0 14px 30px rgba(124, 58, 237, 0.35);
+  font-size: 2.3rem;
+  font-weight: 700;
+  animation: home-pulse 1.8s ease-in-out infinite;
+}
+.home-quest:active {
+  transform: translateY(6px);
+  box-shadow: 0 2px 0 #4c1d95;
+  animation: none;
+}
+.home-quest-star {
+  font-size: 1.4em;
+  display: inline-block;
+  animation: spin-slow 8s linear infinite;
+}
+@keyframes home-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+/* Game tiles */
+.home-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+.home-tile {
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  border-radius: var(--radius);
+  color: #fff;
+  box-shadow: var(--shadow);
+  font-weight: 700;
+  transition: transform 0.08s;
+}
+.home-tile:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+}
+.home-tile.garden {
+  background: linear-gradient(160deg, #86efac, #22c55e);
+}
+.home-tile-emoji {
+  font-size: 3.2rem;
+  line-height: 1;
+}
+.home-tile-title {
+  font-size: 1.3rem;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+}
+
+/* This week's words */
+.home-words {
+  width: 100%;
+  padding: 16px 18px 12px;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.6);
+  text-align: center;
+}
+.home-words h2 {
+  font-size: 1.3rem;
+  color: var(--ink-soft);
+}
+.home-word-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 8px;
+}
+.home-word {
+  position: relative;
+  min-height: var(--tap);
+  padding: 0.5em 0.7em 0.1em;
+  border: 3px solid #e5e7eb;
+  border-radius: 18px;
+  background: var(--card);
+}
+.home-word .heart-word.size-md {
+  font-size: 1.7rem;
+}
+.home-word.growing {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+.home-word.mastered {
+  border-color: var(--good);
+  background: var(--good-bg);
+}
+.home-word-tick {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--good);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.home-legend {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  padding-top: 10px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.home-legend-item::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 5px;
+  border-radius: 4px;
+  border: 2px solid #e5e7eb;
+  background: #fff;
+  vertical-align: -1px;
+}
+.home-legend-item.growing::before {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+.home-legend-item.mastered::before {
+  border-color: var(--good);
+  background: var(--good-bg);
+}
+
+@media (orientation: landscape) and (min-width: 900px) {
+  .home-tiles {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
