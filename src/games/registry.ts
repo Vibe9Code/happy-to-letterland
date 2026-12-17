@@ -2,9 +2,9 @@ import type { ComponentType } from 'react';
 import type { GameProps } from '../types';
 import { GAME_META, type GameId, type GameMeta } from './meta';
 import { MissingChunk } from './MissingChunk';
-import { PencilTest } from './PencilTest';
-import { SoundTrain } from './SoundTrain';
 import { SpellIt } from './SpellIt';
+import { WordBuilder } from './WordBuilder';
+import { WriteIt } from './WriteIt';
 
 export { GAME_ORDER, QUEST_SEQUENCE, type GameId } from './meta';
 
@@ -13,10 +13,10 @@ export interface GameDef extends GameMeta {
 }
 
 const COMPONENTS: Record<GameId, ComponentType<GameProps>> = {
-  'sound-train': SoundTrain,
   'missing-chunk': MissingChunk,
+  'word-builder': WordBuilder,
   'spell-it': SpellIt,
-  'pencil-test': PencilTest,
+  'write-it': WriteIt,
 };
 
 export const GAMES: Record<GameId, GameDef> = Object.fromEntries(

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { SkyBackdrop } from './components/Decor';
 import { RewardScreen } from './components/RewardScreen';
-import { setMuted, unlockAudio } from './engine/audio';
+import { setMuted, setVoiceName, unlockAudio } from './engine/audio';
 import { daysUntil, useActiveList } from './engine/lists';
 import { requestPersistentStorage, useProgress } from './engine/progress';
-import { pickWords } from './engine/scheduler';
+import { pickMixed } from './engine/scheduler';
 import { GAMES, type GameId } from './games/registry';
 import { useRoute } from './routes';
 import { Garden } from './screens/Garden';
@@ -21,6 +21,10 @@ export default function App() {
   useEffect(() => {
     setMuted(!settings.sound);
   }, [settings.sound]);
+
+  useEffect(() => {
+    setVoiceName(settings.voiceName);
+  }, [settings.voiceName]);
 
   useEffect(() => {
     requestPersistentStorage();
@@ -60,14 +64,14 @@ export default function App() {
 /** Plays one game (free play from the home screen) with scheduler-picked words from this week's list. */
 function SingleGame({ gameId, onExit }: { gameId: GameId; onExit: () => void }) {
   const game = GAMES[gameId];
-  const { entries, list, loading } = useActiveList();
+  const { entries, extras, list, loading } = useActiveList();
   const [words, setWords] = useState<WordEntry[] | null>(null);
   const [result, setResult] = useState<GameResult | null>(null);
   const [playCount, setPlayCount] = useState(0);
 
   useEffect(() => {
-    if (!loading && words === null) setWords(pickWords(entries, game.rounds, daysUntil(list.dictationDate)));
-  }, [loading, words, entries, game.rounds, list.dictationDate]);
+    if (!loading && words === null) setWords(pickMixed(entries, extras, game.rounds, daysUntil(list.dictationDate)));
+  }, [loading, words, entries, extras, game.rounds, list.dictationDate]);
 
   if (!words) return <div className="loading">Loading…</div>;
   const Game = game.component;

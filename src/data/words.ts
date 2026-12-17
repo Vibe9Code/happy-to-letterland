@@ -51,7 +51,7 @@ function make(pattern: PatternId, defs: Record<string, Def>): WordEntry[] {
 
 const EW = make('ew', {
   new: {
-    spec: 'n ew*=yoo', chunks: ['n', 'ew'], heartChunk: 1, emoji: '🆕', sentence: 'I have a new pencil.',
+    spec: 'n ew*=yoo', chunks: ['n', 'ew'], heartChunk: 1, emoji: '✨', sentence: 'I have a new pencil.',
     realWordDistractors: ['now', 'net', 'nut'],
     coaching: {
       nu: 'The /yoo/ at the end of new is spelled e, w. n, e, w.',
@@ -64,6 +64,12 @@ const EW = make('ew', {
   grew: { spec: 'g r ew*=oo', chunks: ['gr', 'ew'], heartChunk: 1, emoji: '🌱', sentence: 'The plant grew tall.' },
   chew: { spec: 'ch ew*=oo', chunks: ['ch', 'ew'], heartChunk: 1, emoji: '😋', sentence: 'Chew your food slowly.' },
   blew: { spec: 'b l ew*=oo', chunks: ['bl', 'ew'], heartChunk: 1, emoji: '💨', sentence: 'The wind blew my hat away.' },
+  drew: { spec: 'd r ew*=oo', chunks: ['dr', 'ew'], heartChunk: 1, emoji: '🖍️', sentence: 'She drew a big red heart.' },
+  stew: { spec: 's t ew*=oo', chunks: ['st', 'ew'], heartChunk: 1, emoji: '🥘', sentence: 'Mum made a hot stew.' },
+  crew: { spec: 'c r ew*=oo', chunks: ['cr', 'ew'], heartChunk: 1, emoji: '🚢', sentence: 'The ship has a happy crew.' },
+  threw: { spec: 'th r ew*=oo', chunks: ['thr', 'ew'], heartChunk: 1, emoji: '⚾', sentence: 'He threw the ball to me.' },
+  screw: { spec: 's c r ew*=oo', chunks: ['scr', 'ew'], heartChunk: 1, emoji: '🔩', sentence: 'Dad turned the screw.' },
+  dew: { spec: 'd ew*=yoo', chunks: ['d', 'ew'], heartChunk: 1, emoji: '💧', sentence: 'There is dew on the grass.' },
 });
 
 const ALL = make('all', {
@@ -82,6 +88,12 @@ const ALL = make('all', {
   tall: { spec: 't a*=aw ll*=l', chunks: ['t', 'all'], heartChunk: 1, emoji: '🦒', sentence: 'The giraffe is very tall.' },
   wall: { spec: 'w a*=aw ll*=l', chunks: ['w', 'all'], heartChunk: 1, emoji: '🧱', sentence: 'The cat sat on the wall.' },
   small: { spec: 's m a*=aw ll*=l', chunks: ['sm', 'all'], heartChunk: 1, emoji: '🐭', sentence: 'The mouse is very small.' },
+  hall: { spec: 'h a*=aw ll*=l', chunks: ['h', 'all'], heartChunk: 1, emoji: '🚪', sentence: 'Hang your coat in the hall.' },
+  mall: { spec: 'm a*=aw ll*=l', chunks: ['m', 'all'], heartChunk: 1, emoji: '🛍️', sentence: 'We went to the shopping mall.' },
+  stall: { spec: 's t a*=aw ll*=l', chunks: ['st', 'all'], heartChunk: 1, emoji: '🍎', sentence: 'We bought apples at the stall.' },
+  football: {
+    spec: 'f oo=u t b a*=aw ll*=l', chunks: ['foot', 'b', 'all'], heartChunk: 2, emoji: '🏈', sentence: 'We play football after school.',
+  },
 });
 
 const ILD = make('ild', {
@@ -101,6 +113,9 @@ const ILD = make('ild', {
   kind: { spec: 'k i*=eye n d', chunks: ['k', 'i', 'nd'], heartChunk: 1, emoji: '💗', sentence: 'Be kind to your friends.' },
   find: { spec: 'f i*=eye n d', chunks: ['f', 'i', 'nd'], heartChunk: 1, emoji: '🔍', sentence: 'Can you find my shoe?' },
   mind: { spec: 'm i*=eye n d', chunks: ['m', 'i', 'nd'], heartChunk: 1, emoji: '🧠', sentence: 'Use your mind to think.' },
+  blind: { spec: 'b l i*=eye n d', chunks: ['bl', 'i', 'nd'], heartChunk: 1, emoji: '🪟', sentence: 'Pull down the blind.' },
+  grind: { spec: 'g r i*=eye n d', chunks: ['gr', 'i', 'nd'], heartChunk: 1, emoji: '☕', sentence: 'Grind the coffee beans.' },
+  behind: { spec: 'b e=ee h i*=eye n d', chunks: ['beh', 'i', 'nd'], heartChunk: 1, emoji: '🌳', sentence: 'Hide behind the tree.' },
 });
 
 const EA = make('ea', {
@@ -117,6 +132,12 @@ const EA = make('ea', {
   ready: { spec: 'r ea*=e d y=ee', chunks: ['r', 'ea', 'dy'], heartChunk: 1, emoji: '🏁', sentence: 'Are you ready to go?' },
   heavy: { spec: 'h ea*=e v y=ee', chunks: ['h', 'ea', 'vy'], heartChunk: 1, emoji: '🏋️', sentence: 'This bag is very heavy.' },
   spread: { spec: 's p r ea*=e d', chunks: ['spr', 'ea', 'd'], heartChunk: 1, emoji: '🧈', sentence: 'Spread the butter on the toast.' },
+  thread: { spec: 'th r ea*=e d', chunks: ['thr', 'ea', 'd'], heartChunk: 1, emoji: '🧵', sentence: 'Put the thread in the needle.' },
+  feather: { spec: 'f ea*=e th er', chunks: ['f', 'ea', 'ther'], heartChunk: 1, emoji: '🪶', sentence: 'The bird lost a feather.' },
+  weather: { spec: 'w ea*=e th er', chunks: ['w', 'ea', 'ther'], heartChunk: 1, emoji: '🌦️', sentence: 'The weather is sunny today.' },
+  breath: { spec: 'b r ea*=e th', chunks: ['br', 'ea', 'th'], heartChunk: 1, emoji: '🌬️', sentence: 'Take a big deep breath.' },
+  sweater: { spec: 's w ea*=e t er', chunks: ['sw', 'ea', 'ter'], heartChunk: 1, emoji: '🧶', sentence: 'Put on your warm sweater.' },
+  instead: { spec: 'i n s t ea*=e d', chunks: ['inst', 'ea', 'd'], heartChunk: 1, emoji: '🥛', sentence: 'Have milk instead of juice.' },
 });
 
 const OI = make('oi', {
@@ -136,11 +157,22 @@ const OI = make('oi', {
   soil: { spec: 's oi* l', chunks: ['s', 'oi', 'l'], heartChunk: 1, emoji: '🪴', sentence: 'Plant the seed in the soil.' },
   join: { spec: 'j oi* n', chunks: ['j', 'oi', 'n'], heartChunk: 1, emoji: '🤝', sentence: 'Come and join the game.' },
   point: { spec: 'p oi* n t', chunks: ['p', 'oi', 'nt'], heartChunk: 1, emoji: '👉', sentence: 'Point to the moon.' },
+  foil: { spec: 'f oi* l', chunks: ['f', 'oi', 'l'], heartChunk: 1, emoji: '🌯', sentence: 'Wrap the sandwich in foil.' },
+  coil: { spec: 'c oi* l', chunks: ['c', 'oi', 'l'], heartChunk: 1, emoji: '🐍', sentence: 'The snake is in a coil.' },
+  spoil: { spec: 's p oi* l', chunks: ['sp', 'oi', 'l'], heartChunk: 1, emoji: '🎁', sentence: "Don't spoil the surprise!" },
+  noise: { spec: 'n oi* se=z', chunks: ['n', 'oi', 'se'], heartChunk: 1, emoji: '📢', sentence: 'What a loud noise!' },
+  toilet: { spec: 't oi* l e=i t', chunks: ['t', 'oi', 'let'], heartChunk: 1, emoji: '🚽', sentence: 'Wash your hands after the toilet.' },
 });
 
 export const WORD_BANK: WordEntry[] = [...OI, ...EA, ...ALL, ...EW, ...ILD];
 
 export const WORDS_BY_ID: Record<string, WordEntry> = Object.fromEntries(WORD_BANK.map((w) => [w.id, w]));
+
+/** Other bank words with the same spelling pattern ("more words like this"). */
+export function familyOf(entry: WordEntry): WordEntry[] {
+  if (entry.pattern === 'custom') return [];
+  return WORD_BANK.filter((w) => w.pattern === entry.pattern && w.id !== entry.id);
+}
 
 /** The 5 words from the class dictation that started this project. */
 export const STARTER_WORDS = ['new', 'fall', 'child', 'head', 'coin'];

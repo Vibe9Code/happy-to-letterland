@@ -153,7 +153,8 @@
   font-weight: 600;
 }
 .parent input[type='text'],
-.parent input[type='date'] {
+.parent input[type='date'],
+.parent select {
   width: 100%;
   max-width: 420px;
   min-height: 48px;
@@ -167,7 +168,8 @@
   outline: none;
 }
 .parent input[type='text']:focus,
-.parent input[type='date']:focus {
+.parent input[type='date']:focus,
+.parent select:focus {
   border-color: var(--primary);
   background: #fff;
   box-shadow: 0 0 0 3px rgba(47, 140, 255, 0.2);
@@ -270,6 +272,13 @@
   border-color: #f3b4b4;
   background: #fff5f5;
   color: #b91c1c;
+}
+.parent-btn.small {
+  min-height: 36px;
+  padding: 0 12px;
+  border-bottom-width: 4px;
+  border-radius: 12px;
+  font-size: 0.9em;
 }
 .parent-btn:disabled {
   opacity: 0.45;

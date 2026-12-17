@@ -8,11 +8,16 @@ Design notes and reasoning live in [PLAN.md](PLAN.md) and [PLAN_REVIEW.md](PLAN_
 
 ## How to play
 
-- **⭐ Today's Star Quest** (about 5 minutes): 🚂 Sound Train → 🔍 Missing Chunk → 🧪 Spell It. Spell It always comes last, so every session ends with spelling words from memory.
-- Each game can also be played on its own from the home screen. **✏️ Pencil Test** is a Look → Say → Cover → Write → Check routine on real paper.
+- **⭐ Today's Star Quest** (about 5 minutes): 🔍 Missing Letters → 🧱 Word Builder → 🧪 Spell It. Spell It always comes last, so every session ends with spelling words from memory.
+  - **🔍 Missing Letters:** see the picture, hear the word, pick which letters fill the gap (`c ? n` → `oi`). 3 big choices.
+  - **🧱 Word Builder:** hear the word, tap the letter blocks in order. The heart letters come as one gold block (`oi`), and one extra block is the usual mistake (`o`).
+  - **🧪 Spell It:** spell the whole word on the a–z pad from memory.
+- **✍️ Write It** (from the home screen): she writes with her finger on school-style lines. Practice = Look → Trace → Write → Check; Test = listen like school dictation → Write → Check. The correct word appears under her writing and she (with a grown-up) taps **Same!** or **Not yet**.
+- **More words like these:** besides the homework words, every game mixes in other words from the same spelling families (about 60% homework, 40% family words; all homework in the last 3 days before the test). They are listed on the home screen. Grown-ups can switch to "Homework only".
+- **Voice:** a woman's English voice is picked automatically; grown-ups can choose another voice on the Grown-ups screen.
 - Every game ends with 1–3 stars ⭐, like the Numberblocks game. Every word grows in **🌻 My Garden**: a seed while new, a sprout while practising, and a flower once learned. Every 5 stars a new garden friend arrives.
 - The helper friends (Biscuit, Pepper, Mochi and Pip) are the same characters as in the family's Numberblocks Play Lab, and the look matches it. Names given to the friends in either game are shared on the same device.
-- A word counts as **learned** only after it is spelled correctly from memory (Spell It or Pencil Test) on **2 different days**. A miss sends it back to the start.
+- A word counts as **learned** only after it is spelled correctly from memory (Spell It, or Write It in Test mode) on **2 different days**. A miss sends it back to the start.
 - The app never shows a misspelled word to the child.
 
 ## Updating the weekly words
@@ -30,7 +35,7 @@ Design notes and reasoning live in [PLAN.md](PLAN.md) and [PLAN_REVIEW.md](PLAN_
 - `dictationDate` is `YYYY-MM-DD` (or `""`). The home screen shows a countdown, and unlearned words get priority as the test gets close.
 - Words in the built-in word bank (`src/data/words.ts`) come with hand-made sound splits and coaching. Any other lowercase word works too; it is split into sounds automatically.
 
-**On the device:** tap the small **Grown-ups** button on the home screen and press and hold for 2 seconds. There you can set the child's name and keyboard layout (ABC or QWERTY), pick this week's words and dictation date (this overrides the published list on that device only), see progress and recent mistakes, and download / restore a backup.
+**On the device:** tap the small **Grown-ups** button on the home screen and press and hold for 2 seconds. There you can set the child's name and keyboard layout (ABC or QWERTY), choose the speaking voice and the word mix, pick this week's words and dictation date (this overrides the published list on that device only), see progress and recent mistakes, and download / restore a backup.
 
 ## Development
 

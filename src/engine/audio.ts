@@ -14,24 +14,77 @@ export function setMuted(m: boolean): void {
   if (m && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
 }
 
-const PREFERRED_VOICES = ['Daniel', 'Kate', 'Serena', 'Arthur', 'Martha', 'Stephanie', 'Google UK English Female', 'Google UK English Male'];
+/** Female English voices, best first (Apple, Google, Microsoft). Enhanced/Premium versions win over plain ones. */
+const FEMALE_VOICES = [
+  'Serena', 'Kate', 'Stephanie', 'Martha', 'Google UK English Female', 'Libby', 'Sonia', 'Maisie', 'Hazel', 'Mia',
+  'Samantha', 'Ava', 'Allison', 'Susan', 'Zoe', 'Nicky', 'Karen', 'Moira', 'Tessa', 'Fiona', 'Veena', 'Catherine',
+  'Google US English', 'Jenny', 'Aria', 'Zira', 'Natasha',
+];
+/** Never auto-pick these (male voices). */
+const MALE_VOICES = ['Daniel', 'Arthur', 'Oliver', 'Fred', 'Alex', 'Tom', 'Aaron', 'Rishi', 'Gordon', 'Lee', 'Evan', 'Nathan', 'Male', 'George', 'Ryan', 'Guy', 'David', 'Mark', 'Thomas', 'William', 'James'];
+
+let chosenVoiceName = '';
+
+function isEnglish(v: SpeechSynthesisVoice): boolean {
+  return v.lang.replace('_', '-').toLowerCase().startsWith('en');
+}
+
+function quality(v: SpeechSynthesisVoice): number {
+  return /premium/i.test(v.name) ? 2 : /enhanced/i.test(v.name) ? 1 : 0;
+}
+
+/** All English voices on this device, female ones first (for the grown-ups voice picker). */
+export function englishVoices(): SpeechSynthesisVoice[] {
+  if (typeof speechSynthesis === 'undefined') return [];
+  const rank = (v: SpeechSynthesisVoice) => {
+    const i = FEMALE_VOICES.findIndex((n) => v.name.includes(n));
+    return i < 0 ? 999 : i * 3 - quality(v);
+  };
+  return speechSynthesis
+    .getVoices()
+    .filter(isEnglish)
+    .sort((a, b) => rank(a) - rank(b));
+}
+
+export function isFemaleVoice(v: SpeechSynthesisVoice): boolean {
+  return FEMALE_VOICES.some((n) => v.name.includes(n)) && !MALE_VOICES.some((n) => new RegExp(`\\b${n}\\b`).test(v.name));
+}
 
 function pickVoice(): SpeechSynthesisVoice | null {
-  if (typeof speechSynthesis === 'undefined') return null;
-  const voices = speechSynthesis.getVoices();
-  const gb = voices.filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith('en-gb'));
-  for (const name of PREFERRED_VOICES) {
-    const v = gb.find((x) => x.name.includes(name));
-    if (v) return v;
+  const voices = englishVoices();
+  if (chosenVoiceName) {
+    const chosen = voices.find((v) => v.name === chosenVoiceName);
+    if (chosen) return chosen;
   }
-  return gb[0] ?? voices.find((v) => v.lang.toLowerCase().startsWith('en')) ?? null;
+  // British female first, then any female English voice, then anything not known to be male.
+  const female = voices.filter(isFemaleVoice);
+  const gbFemale = female.filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith('en-gb'));
+  const best = (list: SpeechSynthesisVoice[]) => [...list].sort((a, b) => quality(b) - quality(a))[0];
+  return (
+    best(gbFemale) ??
+    best(female) ??
+    voices.find((v) => !MALE_VOICES.some((n) => v.name.includes(n))) ??
+    voices[0] ??
+    null
+  );
+}
+
+/** Grown-ups can choose a voice by name ('' = automatic: a woman's voice). */
+export function setVoiceName(name: string): void {
+  chosenVoiceName = name;
+  voice = pickVoice();
+}
+
+/** Name of the voice being used now (for the grown-ups screen). */
+export function currentVoiceName(): string {
+  return voice?.name ?? '';
 }
 
 if (typeof speechSynthesis !== 'undefined') {
   voice = pickVoice();
-  speechSynthesis.onvoiceschanged = () => {
+  speechSynthesis.addEventListener?.('voiceschanged', () => {
     voice = pickVoice();
-  };
+  });
 }
 
 export function unlockAudio(): void {
@@ -66,10 +119,14 @@ export function speak(text: string, opts: SpeakOptions = {}): void {
   }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-GB';
-  if (voice) u.voice = voice;
+  if (!voice) voice = pickVoice();
+  if (voice) {
+    u.voice = voice;
+    u.lang = voice.lang;
+  } else u.lang = 'en-GB';
   u.rate = opts.rate ?? 0.85;
-  u.pitch = 1.05;
+  // If no woman's voice exists on this device, lift the pitch a little so it sounds softer.
+  u.pitch = voice && isFemaleVoice(voice) ? 1.05 : 1.25;
   if (opts.onEnd) {
     const done = opts.onEnd;
     u.onend = () => done();
@@ -85,8 +142,8 @@ export function sayWord(word: string, sentence?: string): void {
 }
 
 /** Spell letters out slowly: "c, o, i, n". */
-export function spellOut(word: string): void {
-  speak(word.split('').join(', '), { rate: 0.7 });
+export function spellOut(word: string, opts: SpeakOptions = {}): void {
+  speak(word.split('').join(', '), { rate: 0.7, ...opts });
 }
 
 export function stopSpeech(): void {

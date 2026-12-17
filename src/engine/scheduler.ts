@@ -28,3 +28,19 @@ export function pickWords(pool: WordEntry[], n: number, dictationInDays: number 
   while (picked.length < n && pool.length > 0) picked.push(picked[picked.length % pool.length]);
   return shuffle(picked);
 }
+
+/** Share of rounds that use the homework words when family words are mixed in. */
+const HOMEWORK_SHARE = 0.6;
+
+/**
+ * Homework words + more words from the same families.
+ * About 60% of rounds are homework words (all of them when the dictation is ≤ 3 days away); the rest are family words.
+ */
+export function pickMixed(homework: WordEntry[], extras: WordEntry[], n: number, dictationInDays: number | null = null): WordEntry[] {
+  const urgent = dictationInDays !== null && dictationInDays >= 0 && dictationInDays <= 3;
+  if (extras.length === 0 || urgent || homework.length === 0) return pickWords(homework.length ? homework : extras, n, dictationInDays);
+  const fromHomework = Math.min(homework.length, Math.max(1, Math.ceil(n * HOMEWORK_SHARE)));
+  const a = pickWords(homework, fromHomework, dictationInDays);
+  const b = pickWords(extras, n - fromHomework, dictationInDays);
+  return shuffle([...a, ...b]);
+}

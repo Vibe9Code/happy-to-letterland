@@ -1,6 +1,6 @@
 import type { FriendId } from '../data/friends';
 
-export type GameId = 'missing-chunk' | 'sound-train' | 'spell-it' | 'pencil-test';
+export type GameId = 'missing-chunk' | 'word-builder' | 'spell-it' | 'write-it';
 
 /** Game info without the components, so shared UI can use it without import cycles. */
 export interface GameMeta {
@@ -20,22 +20,22 @@ export interface GameMeta {
 }
 
 export const GAME_META: Record<GameId, GameMeta> = {
-  'sound-train': {
-    id: 'sound-train',
-    title: 'Sound Train',
-    emoji: '🚂',
-    description: 'Count the sounds, load the letters',
-    intro: 'Count the sounds, then load the letters on the train!',
+  'word-builder': {
+    id: 'word-builder',
+    title: 'Word Builder',
+    emoji: '🧱',
+    description: 'Hear a word, build it with letter blocks',
+    intro: 'Listen to the word, then build it with the letter blocks!',
     color: '#8fd3ff',
     friend: 'pepper',
-    rounds: 3,
+    rounds: 5,
   },
   'missing-chunk': {
     id: 'missing-chunk',
-    title: 'Missing Chunk',
+    title: 'Missing Letters',
     emoji: '🔍',
-    description: 'Find the missing heart letters',
-    intro: 'Find the missing heart letters!',
+    description: 'Pick the letters that fill the gap',
+    intro: 'Which letters are missing? Pick the right ones!',
     color: '#c9b6ff',
     friend: 'mochi',
     rounds: 6,
@@ -50,19 +50,19 @@ export const GAME_META: Record<GameId, GameMeta> = {
     friend: 'biscuit',
     rounds: 5,
   },
-  'pencil-test': {
-    id: 'pencil-test',
-    title: 'Pencil Test',
-    emoji: '✏️',
-    description: 'Look, say, cover, write, check',
-    intro: 'Get your pencil and book. Look, say, cover, write, check!',
+  'write-it': {
+    id: 'write-it',
+    title: 'Write It',
+    emoji: '✍️',
+    description: 'Write the word with your finger',
+    intro: 'Write the word with your finger on the screen!',
     color: '#9be88f',
     friend: 'pip',
     rounds: 5,
   },
 };
 
-export const GAME_ORDER: GameId[] = ['sound-train', 'missing-chunk', 'spell-it', 'pencil-test'];
+export const GAME_ORDER: GameId[] = ['missing-chunk', 'word-builder', 'spell-it', 'write-it'];
 
-/** Daily Star Quest medley: warm-up → pattern → recall (recall is always last). */
-export const QUEST_SEQUENCE: GameId[] = ['sound-train', 'missing-chunk', 'spell-it'];
+/** Daily Star Quest medley, easiest first: fill the gap → build the word → spell from memory (always last). */
+export const QUEST_SEQUENCE: GameId[] = ['missing-chunk', 'word-builder', 'spell-it'];

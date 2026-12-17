@@ -4,6 +4,7 @@ import { Friend } from '../components/Friend';
 import { HeartWord } from '../components/HeartWord';
 import { TopBar } from '../components/TopBar';
 import { FRIEND_ORDER, friendLine, friendName, GAME_FRIEND, type FriendId } from '../data/friends';
+import { familyOf } from '../data/words';
 import { sfx, speak } from '../engine/audio';
 import { daysUntil, useActiveList } from '../engine/lists';
 import { STARS_PER_CRITTER, useProgress, wordStatus } from '../engine/progress';
@@ -186,6 +187,48 @@ export function Home({ navigate }: { navigate: (r: Route) => void }) {
               </div>
             </section>
           )}
+
+          {state.settings.familyWords && weekWords.some((e) => familyOf(e).length > 0) && (
+            <section className="home-words home-family" aria-label="More words like these">
+              <h2 className="home-words-title">
+                <span aria-hidden>🌱</span> More words like these
+              </h2>
+              <p className="home-family-note">The games mix these in too. Tap a word to hear it.</p>
+              {weekWords.map((e) => {
+                const homework = new Set(weekWords.map((w) => w.id));
+                const family = familyOf(e).filter((f) => !homework.has(f.id));
+                if (family.length === 0) return null;
+                return (
+                  <div key={e.id} className="home-family-row">
+                    <button
+                      className="home-family-key"
+                      onClick={() => {
+                        sfx('tap');
+                        speak(e.word);
+                      }}
+                    >
+                      <span aria-hidden>{e.emoji}</span> <HeartWord entry={e} size="md" />
+                    </button>
+                    <div className="home-family-words">
+                      {family.map((f) => (
+                        <button
+                          key={f.id}
+                          className="home-family-word"
+                          onClick={() => {
+                            sfx('tap');
+                            speak(`${f.word}. ${f.sentence}`);
+                          }}
+                          aria-label={f.word}
+                        >
+                          <span aria-hidden>{f.emoji}</span> <HeartWord entry={f} size="md" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+          )}
         </div>
 
         <button className="home-grownups" onClick={() => navigate({ name: 'parent' })} aria-label="Grown-ups area">
@@ -272,27 +315,6 @@ function Block({ ch, c, heart, className }: { ch: string; c: string; heart?: boo
 }
 
 const ART: Record<GameId, ReactNode> = {
-  'sound-train': (
-    <span className="art-train">
-      <span className="art-engine">
-        <i className="art-chimney" />
-        <i className="art-cab" />
-        <i className="art-wheels" />
-      </span>
-      <span className="art-car">
-        <Block ch="c" c="#22b35a" />
-        <i className="art-wheels" />
-      </span>
-      <span className="art-car">
-        <Block ch="oi" c="#ffc928" heart />
-        <i className="art-wheels" />
-      </span>
-      <span className="art-car">
-        <Block ch="n" c="#2f8cff" />
-        <i className="art-wheels" />
-      </span>
-    </span>
-  ),
   'missing-chunk': (
     <span className="art-chunk">
       <Block ch="c" c="#e2363c" />
@@ -304,6 +326,13 @@ const ART: Record<GameId, ReactNode> = {
         <path d="M39 39l15 15" stroke="#8a4dff" strokeWidth="9" strokeLinecap="round" />
         <path d="M39 39l15 15" stroke="#172033" strokeWidth="3" strokeLinecap="round" opacity="0.25" />
       </svg>
+    </span>
+  ),
+  'word-builder': (
+    <span className="art-build">
+      <Block ch="c" c="#22b35a" />
+      <Block ch="oi" c="#ffc928" heart className="art-build-drop" />
+      <Block ch="n" c="#2f8cff" />
     </span>
   ),
   'spell-it': (
@@ -318,7 +347,7 @@ const ART: Record<GameId, ReactNode> = {
       </svg>
     </span>
   ),
-  'pencil-test': (
+  'write-it': (
     <span className="art-pencil">
       <span className="art-page">
         <span className="art-page-word">fall</span>

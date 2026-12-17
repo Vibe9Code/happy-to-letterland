@@ -61,7 +61,7 @@ export function RewardScreen({ correct, total, bonus = 0, gameId, friend = 'bisc
         <h2 id="result-title">{title}</h2>
         {total > 0 && (
           <p className="overlay-sub">
-            {correct} of {total} right first time{bonus > 0 ? ' + a pencil star ✏️' : ''}
+            {correct} of {total} right first time{bonus > 0 ? ' + a bonus star' : ''}
           </p>
         )}
         {critters.length > 0 && (

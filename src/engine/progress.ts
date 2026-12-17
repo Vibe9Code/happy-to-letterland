@@ -5,9 +5,9 @@ import type { WeeklyList } from '../types';
  * All progress lives in localStorage on this device. Nothing personal is ever sent anywhere.
  *
  * Mastery rule (PLAN.md §2): a word is MASTERED after correct UNAIDED recall
- * (Spell It on the full keyboard, or the Pencil Test) on 2 DIFFERENT days.
+ * (Spell It on the full keyboard, or Write It in Test mode) on 2 DIFFERENT days.
  * A wrong recall clears those days and sends the word back to Leitner box 1.
- * Practice games (Missing Chunk, Sound Train) are logged but never move mastery.
+ * Practice games (Missing Letters, Word Builder) are logged but never move mastery.
  */
 
 const KEY = 'htl.progress.v1';
@@ -39,6 +39,10 @@ export interface Settings {
   keyboard: 'abc' | 'qwerty';
   /** Voice + sound effects on/off (top-bar speaker toggle) */
   sound: boolean;
+  /** Speech voice name chosen by a grown-up ('' = automatic woman's voice) */
+  voiceName: string;
+  /** Mix in more words from the same spelling families, not just the homework list */
+  familyWords: boolean;
 }
 
 export interface AppState {
@@ -61,7 +65,7 @@ export const STARS_PER_CRITTER = 5;
 function initialState(): AppState {
   return {
     version: 1,
-    settings: { childName: '', keyboard: 'abc', sound: true },
+    settings: { childName: '', keyboard: 'abc', sound: true, voiceName: '', familyWords: true },
     words: {},
     stars: 0,
     best: {},

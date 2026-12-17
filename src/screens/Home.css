@@ -401,108 +401,32 @@
   text-shadow: 0 1px 0 #fff;
 }
 
-/* Sound Train: engine + three letter cars ("c" "oi" "n"), heart car in gold */
-.art-train {
+/* Word Builder: c + (oi dropping in) + n */
+.art-build {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
-  padding-bottom: 7px;
-  animation: home-chug 0.7s ease-in-out infinite;
+  gap: 4px;
+  padding-bottom: 2px;
 }
-.art-train::after {
-  content: '';
-  position: absolute;
-  left: -14px;
-  right: -14px;
-  bottom: -3px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(23, 32, 51, 0.35);
+.art-build-drop {
+  --r: -8deg;
+  animation: home-build 2.4s ease-in-out infinite;
 }
-.art-car,
-.art-engine {
-  position: relative;
-  display: inline-flex;
-}
-.art-wheels {
-  position: absolute;
-  left: 3px;
-  right: 3px;
-  bottom: -8px;
-  height: 11px;
-}
-.art-wheels::before,
-.art-wheels::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: 11px;
-  height: 11px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: #172033;
-}
-.art-wheels::before {
-  left: 0;
-}
-.art-wheels::after {
-  right: 0;
-}
-.art-car .art-block {
-  min-width: calc(var(--u) * 0.86);
-  height: calc(var(--u) * 0.96);
-  border-radius: 7px 7px 4px 4px;
-  font-size: calc(var(--u) * 0.62);
-}
-.art-engine {
-  width: calc(var(--u) * 1.3);
-  height: calc(var(--u) * 0.86);
-  border: 3px solid rgba(0, 0, 0, 0.24);
-  border-radius: 14px 6px 4px 4px;
-  background: #e2363c;
-  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.3), 0 3px 0 rgba(0, 0, 0, 0.15);
-}
-.art-cab {
-  position: absolute;
-  right: -3px;
-  bottom: calc(100% - 3px);
-  width: calc(var(--u) * 0.78);
-  height: calc(var(--u) * 0.62);
-  border: 3px solid rgba(0, 0, 0, 0.24);
-  border-radius: 6px 6px 0 0;
-  background: #2f8cff;
-}
-.art-cab::after {
-  content: '';
-  position: absolute;
-  inset: 4px 5px 3px;
-  border-radius: 3px;
-  background: #d7f0ff;
-}
-.art-chimney {
-  position: absolute;
-  left: 4px;
-  bottom: calc(100% - 3px);
-  width: calc(var(--u) * 0.36);
-  height: calc(var(--u) * 0.5);
-  border: 3px solid rgba(0, 0, 0, 0.3);
-  border-radius: 4px 4px 0 0;
-  background: #172033;
-}
-.art-chimney::before {
-  content: '';
-  position: absolute;
-  left: -6px;
-  bottom: calc(100% + 2px);
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: -10px -10px 0 -2px rgba(255, 255, 255, 0.7);
-  animation: home-puff 1.6s ease-out infinite;
+@keyframes home-build {
+  0%,
+  15% {
+    transform: translateY(calc(var(--u) * -1.1)) rotate(var(--r));
+  }
+  45%,
+  85% {
+    transform: none;
+  }
+  100% {
+    transform: translateY(calc(var(--u) * -1.1)) rotate(var(--r));
+  }
 }
 
-/* Missing Chunk: c [?] n + magnifier */
+/* Missing Letters: c [?] n + magnifier */
 .art-chunk {
   display: flex;
   align-items: flex-end;
@@ -569,7 +493,7 @@
   height: auto;
 }
 
-/* Pencil Test: notebook page + pencil */
+/* Write It: page + pencil */
 .art-pencil {
   display: block;
   width: calc(var(--u) * 3.6);
@@ -733,6 +657,70 @@
   font-weight: 700;
 }
 
+/* More words like these (word families) — full width under the garden + words row */
+.home-family {
+  grid-column: 1 / -1;
+}
+.home-family-note {
+  margin: -4px 0 2px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.home-family-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 2px dashed rgba(18, 21, 28, 0.08);
+}
+.home-family-key,
+.home-family-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 0;
+  border: 3px solid #c3cedd;
+  border-bottom-width: 5px;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 1.3rem;
+}
+.home-family-key {
+  flex: none;
+  border-color: #ffc928;
+  background: #fff9e6;
+}
+.home-family-key .heart-word.size-md,
+.home-family-word .heart-word.size-md {
+  font-size: 1.45rem;
+}
+.home-family-key:active,
+.home-family-word:active {
+  transform: translateY(2px);
+  border-bottom-width: 3px;
+}
+.home-family-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  .home-family-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .home-family-key,
+  .home-family-word {
+    font-size: 1.1rem;
+  }
+  .home-family-key .heart-word.size-md,
+  .home-family-word .heart-word.size-md {
+    font-size: 1.25rem;
+  }
+}
+
 .home-legend {
   display: flex;
   flex-wrap: wrap;
@@ -814,25 +802,6 @@
   }
   50% {
     transform: rotate(8deg) scale(1.06);
-  }
-}
-@keyframes home-chug {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-2px);
-  }
-}
-@keyframes home-puff {
-  0% {
-    opacity: 0.9;
-    transform: translate(0, 4px) scale(0.6);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-8px, -10px) scale(1.2);
   }
 }
 @keyframes home-wiggle {
