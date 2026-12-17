@@ -4,7 +4,7 @@ import { TopBar } from '../components/TopBar';
 import { FRIEND_ORDER, FRIENDS, friendName, setFriendName, type FriendId } from '../data/friends';
 import { PATTERN_ORDER, PATTERNS } from '../data/patterns';
 import { WORD_BANK, WORDS_BY_ID } from '../data/words';
-import { stopSpeech } from '../engine/audio';
+import { currentVoiceName, englishVoices, isFemaleVoice, setVoiceName, speak, stopSpeech } from '../engine/audio';
 import { resolveWord } from '../engine/chunker';
 import { useActiveList } from '../engine/lists';
 import {
@@ -114,6 +114,7 @@ function ParentArea({ onExit }: { onExit: () => void }) {
       <TopBar title="Grown-ups" onHome={onExit} />
       <main className="parent">
         <SettingsSection />
+        <VoiceSection />
         <FriendsSection />
         <ListSection />
         <ProgressSection />
@@ -162,6 +163,83 @@ function SettingsSection() {
               {k === 'abc' ? 'ABC' : 'QWERTY'}
             </button>
           ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* 1a. Voice + extra words ------------------------------------------- */
+
+function VoiceSection() {
+  const { settings } = useProgress();
+  const [voices, setVoices] = useState(() => englishVoices());
+  const [using, setUsing] = useState(() => currentVoiceName());
+
+  // Voices load late on some browsers.
+  useEffect(() => {
+    if (typeof speechSynthesis === 'undefined') return;
+    const refresh = () => {
+      setVoices(englishVoices());
+      setUsing(currentVoiceName());
+    };
+    refresh();
+    speechSynthesis.addEventListener?.('voiceschanged', refresh);
+    const t = window.setTimeout(refresh, 800);
+    return () => {
+      speechSynthesis.removeEventListener?.('voiceschanged', refresh);
+      window.clearTimeout(t);
+    };
+  }, []);
+
+  const choose = (name: string) => {
+    updateSettings({ voiceName: name });
+    setVoiceName(name);
+    setUsing(currentVoiceName());
+    speak('Hello! Let’s spell coin. c, o, i, n. coin!');
+  };
+
+  return (
+    <section className="parent-card">
+      <h2>🔊 Voice &amp; words</h2>
+      <label className="parent-field">
+        <span>Speaking voice (a woman's voice is picked automatically)</span>
+        <select value={settings.voiceName} onChange={(e) => choose(e.target.value)}>
+          <option value="">Automatic (woman's voice)</option>
+          {voices.map((v) => (
+            <option key={v.name} value={v.name}>
+              {v.name} ({v.lang}){isFemaleVoice(v) ? ' ♀' : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="parent-note">
+        Now using: <strong>{using || 'device default'}</strong>{' '}
+        <button className="parent-btn small" onClick={() => speak('Hello! Let’s spell coin. c, o, i, n. coin!')}>
+          ▶ Test
+        </button>
+      </p>
+      <p className="parent-note">
+        On iPhone/iPad, nicer voices can be downloaded in Settings → Accessibility → Spoken Content → Voices → English
+        (for example “Serena (Enhanced)” or “Kate (Enhanced)”).
+      </p>
+      <div className="parent-field">
+        <span>Words to practise</span>
+        <div className="parent-toggle" role="group" aria-label="Words to practise">
+          <button
+            className={settings.familyWords ? 'active' : ''}
+            aria-pressed={settings.familyWords}
+            onClick={() => updateSettings({ familyWords: true })}
+          >
+            Homework + more like them
+          </button>
+          <button
+            className={!settings.familyWords ? 'active' : ''}
+            aria-pressed={!settings.familyWords}
+            onClick={() => updateSettings({ familyWords: false })}
+          >
+            Homework only
+          </button>
         </div>
       </div>
     </section>
@@ -456,7 +534,7 @@ function ProgressSection() {
     <section className="parent-card">
       <h2>📈 Progress &amp; mistakes</h2>
       <p className="parent-note">
-        A word is <strong>mastered</strong> after it is spelled correctly from memory (Spell It or Pencil Test) on 2 different
+        A word is <strong>mastered</strong> after it is spelled correctly from memory (Spell It, or Write It in Test mode) on 2 different
         days. A miss sends it back to box 1. Stars: {state.stars} · Garden friends: {state.critters.join(' ') || 'none yet'}
       </p>
       {ids.length === 0 ? (

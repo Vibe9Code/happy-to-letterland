@@ -32,42 +32,45 @@
 
 | # | Game | Skill | Phase |
 |---|---|---|---|
-| 1 | **Missing Chunk Detective**: `c _ n` → choose `oi` / `o` / `oy` / `oo`. Also a **Word Family Ladder** mode: same chunk, rotating first letters (`_all` → b, c, f, t, w) | Recall the heart part | 1 |
-| 2 | **Sound Train**: tap one bell per sound, then load the letter crates in order (`c` · `oi` · `n`); 2-letter teams are one crate | Sounds → letter groups | 1 |
+| 1 | **Missing Letters**: `c _ n` → choose from 3: `oi` / `o` / `oy`. One question only; a short hint after a wrong try | Recall the heart part | 1 |
+| 2 | **Word Builder**: hear the word, tap letter blocks in order; heart letters are one gold block (`oi`), plus one "usual mistake" block (`o`); one box per letter | Sounds → letters, letter count | 1 |
 | 3 | **Spell It** (Potion Chef): hear the word and sentence, then spell it on the **full a–z pad**; coaching matched to her specific errors | **Unaided recall** (counts toward mastery) | 1 |
-| 4 | **Pencil Test** (Owl Teacher): **Look → Say → Cover → Write → Check** on real paper; the parent or child marks ⭐ / 🌱 | **Paper recall** (counts toward mastery) | 1 |
+| 4 | **Write It** (Pip): write with a finger on 4-line paper on screen. Practice: Look → Trace → Write → Check. Test: dictation → Write → Check; the correct word appears under her writing and she taps Same / Not yet | **Handwritten recall** (Test mode counts toward mastery) | 1 |
 | 5 | Bubble Pop: fast listening game, **real-word distractors only** | Listening | 1.5 |
 | 6 | Memory Pairs / Basket Sorter: word families and where letters go (`oi`/`oy`) | Patterns | 1.5 |
-| — | Stroke tracing on 4-line paper | Letter formation | 3 |
 
-**Daily Star Quest (~5 min):** Sound Train (warm-up) → Missing Chunk → **Spell It** (always last: recall of each due word).
+**Daily Star Quest (~5 min):** Missing Letters → Word Builder → **Spell It** (always last: recall of each due word).
+
+**Word families:** each game mixes the homework words (~60%) with more words of the same pattern from the bank (~40%), e.g. coin → oil, boil, soil, join, point, foil, coil, spoil, noise, toilet. Within 3 days of the dictation only homework words are used. Grown-ups can switch to "Homework only".
+
+> v3.1 change log (user feedback): Sound Train replaced by Word Builder (its purpose was unclear); Missing Chunk simplified into Missing Letters (no ladder mode, 3 choices); Pencil Test replaced by on-screen Write It; woman's voice by default with a voice picker; word bank grown from 28 to 53 words.
 
 ## 4. Phase 1 scope (this build)
 - Vite + React + TypeScript (plain CSS), Andika font (single-story `a`/`g`), deployed to GitHub Pages by GitHub Actions.
-- **Word bank** of 28 words in 5 patterns: `ew`, `all`, `ild/ind`, short `ea`, `oi`.
+- **Word bank** of 53 words (9–12 per family) in 5 patterns: `ew`, `all`, `ild/ind`, short `ea`, `oi`.
 - **Weekly list** loaded from `public/lists/current.json` (`title`, `dictationDate`, `words`). The parent screen can override it on the device. Words not in the bank are split into letter groups automatically.
 - **Progress engine:** Leitner boxes 1–5 (0/1/3/7/14 days), dates of correct recalls, mistake log, stars, garden.
-- **Screens:** Home (Star Quest, games, Pencil Test, Garden, countdown to dictation), Garden, Parent area behind a 2-second hold gate (name, keyboard layout, weekly words and date, mistake log, backup and restore).
-- **Audio:** `speechSynthesis` en-GB, unlocked on the first tap; sound effects from the Web Audio API; optional sound clips in `public/audio/sounds/<key>.mp3` (the parent can record these later).
+- **Screens:** Home (Star Quest, games, Garden, this week's words + "more words like these", countdown to dictation), Garden, Parent area behind a 2-second hold gate (name, keyboard layout, voice, word mix, weekly words and date, mistake log, backup and restore).
+- **Audio:** `speechSynthesis` with a woman's English voice (en-GB preferred, picker in the parent area), unlocked on the first tap; sound effects from the Web Audio API; optional sound clips in `public/audio/sounds/<key>.mp3` (the parent can record these later).
 
 ## 5. Later phases
 - **1.5:** Bubble Pop, Memory Pairs/Basket Sorter, Workbook Buddy timer.
 - **2:** parent voice recorder, printable worksheets (single-line and 4-line), better auto-chunker.
-- **3:** PWA offline mode, stroke tracing, worlds following the PhonicsPlus book's units.
+- **3:** PWA offline mode, letter-formation (stroke order) guides, worlds following the PhonicsPlus book's units.
 
 ## 6. Code layout
 ```
 src/
   types.ts                 WordEntry, Grapheme, Pattern, GameProps
   data/patterns.ts         5 patterns: rule text, coaching, chunk distractors
-  data/words.ts            word bank (28 words)
+  data/words.ts            word bank (53 words) + familyOf()
   engine/audio.ts          speak(), sfx, unlock
   engine/progress.ts       localStorage store, recordResult, mastery, stars
   engine/scheduler.ts      pickWords(): due + dictation-date priority
   engine/chunker.ts        autoChunk() for custom words
   engine/lists.ts          load weekly list
-  components/              GameShell, LetterPad, HeartWord, RewardScreen, Big buttons
-  games/                   MissingChunk, SoundTrain, SpellIt, PencilTest + registry
+  components/              GameShell, LetterPad, HeartWord, WritePad, RewardScreen
+  games/                   MissingChunk (Missing Letters), WordBuilder, SpellIt, WriteIt + registry
   screens/                 Home, QuestRunner, Garden, Parent
 ```
 

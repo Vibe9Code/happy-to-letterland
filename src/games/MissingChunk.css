@@ -1,4 +1,4 @@
-/* Missing Chunk Detective — Numberblocks quiz layout:
+/* Missing Letters — Numberblocks quiz layout:
    prompt pill (in GameShell) → scene card (.play-panel) → answer tiles (.answer-row). */
 .mc-round {
   flex: 1;
@@ -21,6 +21,10 @@
 }
 
 .mc-picture {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
   font-size: clamp(4.2rem, max(16vmin, 11vh), 9rem);
   line-height: 1.1;
   filter: drop-shadow(0 8px 10px rgba(39, 64, 94, 0.18));

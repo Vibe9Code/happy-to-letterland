@@ -58,7 +58,7 @@ export const FRIENDS: Record<FriendId, FriendDef> = {
     lines: [
       "Hello! I'm {name}! I'm super at listening!",
       'Woof woof! Can you hear every sound in a word?',
-      "Let's load the sound train!",
+      "Let's build some words with letter blocks!",
     ],
   },
   mochi: {
@@ -75,7 +75,7 @@ export const FRIENDS: Record<FriendId, FriendDef> = {
     mark: 'tuft',
     bow: true,
     lines: [
-      "Hi hi! I'm {name}! I love finding the heart letters!",
+      "Hi hi! I'm {name}! I love finding missing letters!",
       'Yip! In head, e and a say short e!',
       'The word all hides inside ball, call and fall!',
     ],
@@ -85,9 +85,9 @@ export const FRIENDS: Record<FriendId, FriendDef> = {
     kind: 'piglet',
     who: 'the piglet',
     lines: [
-      "Oink! I'm {name}! Let's get your pencil!",
-      'Oink oink! Look, say, cover, write, check!',
-      'Writing in your book makes words stick!',
+      "Oink! I'm {name}! Let's write with our fingers!",
+      'Oink oink! Look, trace, then write it all by yourself!',
+      'Writing words makes them stick!',
     ],
   },
 };
@@ -96,10 +96,10 @@ export const FRIEND_ORDER: FriendId[] = ['biscuit', 'pepper', 'mochi', 'pip'];
 
 /** Which friend helps in which game. */
 export const GAME_FRIEND: Record<string, FriendId> = {
-  'sound-train': 'pepper',
+  'word-builder': 'pepper',
   'missing-chunk': 'mochi',
   'spell-it': 'biscuit',
-  'pencil-test': 'pip',
+  'write-it': 'pip',
   quest: 'biscuit',
   garden: 'mochi',
 };

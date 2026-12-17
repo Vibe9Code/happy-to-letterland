@@ -4,7 +4,7 @@ import { RewardScreen } from '../components/RewardScreen';
 import { TopBar } from '../components/TopBar';
 import { sfx, speak, stopSpeech } from '../engine/audio';
 import { daysUntil, useActiveList } from '../engine/lists';
-import { pickWords } from '../engine/scheduler';
+import { pickMixed } from '../engine/scheduler';
 import { GAMES, QUEST_SEQUENCE } from '../games/registry';
 import type { GameResult, WordEntry } from '../types';
 import './QuestRunner.css';
@@ -17,7 +17,7 @@ type Phase = 'game' | 'between' | 'done';
  * Seeds are awarded only by RewardScreen (once).
  */
 export function QuestRunner({ onExit }: { onExit: () => void }) {
-  const { entries, list, loading } = useActiveList();
+  const { entries, extras, list, loading } = useActiveList();
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('game');
   const [words, setWords] = useState<WordEntry[] | null>(null);
@@ -31,9 +31,9 @@ export function QuestRunner({ onExit }: { onExit: () => void }) {
   // Pick words at the start of each game (once the list has loaded).
   useEffect(() => {
     if (phase === 'game' && !loading && words === null) {
-      setWords(pickWords(entries, game.rounds, daysUntil(list.dictationDate)));
+      setWords(pickMixed(entries, extras, game.rounds, daysUntil(list.dictationDate)));
     }
-  }, [phase, loading, words, entries, game.rounds, list.dictationDate]);
+  }, [phase, loading, words, entries, extras, game.rounds, list.dictationDate]);
 
   const nextGame = phase === 'between' ? GAMES[QUEST_SEQUENCE[index + 1]] : null;
 

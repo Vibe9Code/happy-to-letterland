@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { STARTER_WORDS } from '../data/words';
+import { familyOf, STARTER_WORDS } from '../data/words';
 import type { WeeklyList, WordEntry } from '../types';
 import { resolveWord } from './chunker';
 import { useProgress } from './progress';
@@ -25,6 +25,8 @@ async function fetchCurrentList(): Promise<WeeklyList> {
 export interface ActiveList {
   list: WeeklyList;
   entries: WordEntry[];
+  /** More words from the same spelling families (empty when the grown-ups chose "Homework only") */
+  extras: WordEntry[];
   /** true when the parent overrode the published list on this device */
   isOverride: boolean;
   loading: boolean;
@@ -32,15 +34,17 @@ export interface ActiveList {
 
 /** The week's word list: parent's on-device override, else public/lists/current.json, else the starter words. */
 export function useActiveList(): ActiveList {
-  const { listOverride } = useProgress();
+  const { listOverride, settings } = useProgress();
   const [published, setPublished] = useState<WeeklyList | null>(cached);
   useEffect(() => {
     if (!published) void fetchCurrentList().then(setPublished);
   }, [published]);
   const list = listOverride ?? published ?? FALLBACK;
+  const entries = list.words.map(resolveWord);
   return {
     list,
-    entries: list.words.map(resolveWord),
+    entries,
+    extras: settings.familyWords ? familyWords(entries) : [],
     isOverride: !!listOverride,
     loading: !listOverride && !published,
   };
@@ -55,4 +59,19 @@ export function daysUntil(dateStr?: string): number | null {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   return Math.round((target - today.getTime()) / 86_400_000);
+}
+
+/** Family words for a homework list: same pattern, not already on the list, no repeats. */
+export function familyWords(entries: WordEntry[]): WordEntry[] {
+  const have = new Set(entries.map((e) => e.id));
+  const out: WordEntry[] = [];
+  for (const e of entries) {
+    for (const f of familyOf(e)) {
+      if (!have.has(f.id)) {
+        have.add(f.id);
+        out.push(f);
+      }
+    }
+  }
+  return out;
 }

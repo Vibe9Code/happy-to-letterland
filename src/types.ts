@@ -17,9 +17,9 @@ export interface WordEntry {
   word: string;
   /** One entry per SOUND. Joined letters must equal `word`. */
   graphemes: Grapheme[];
-  /** Teaching chunks for Missing Chunk / family games, e.g. ["f", "all"]. Joined must equal `word`. */
+  /** Teaching chunks for Missing Letters / Word Builder, e.g. ["f", "all"]. Joined must equal `word`. */
   teachChunks: string[];
-  /** Index into teachChunks of the tricky chunk to hide in Missing Chunk */
+  /** Index into teachChunks of the tricky chunk to hide in Missing Letters */
   heartChunk: number;
   pattern: PatternId;
   emoji: string;
@@ -39,7 +39,11 @@ export interface Pattern {
   heart: string;
   /** One-sentence plain rule, spoken & shown */
   rule: string;
-  /** Wrong-but-plausible chunk choices for Missing Chunk (never shown inside a full word) */
+  /** Very short hint shown after a wrong try, e.g. "o + i together" */
+  hint: string;
+  /** Spoken version of the hint (no isolated letter groups like "oi" — TTS reads them badly) */
+  hintSay: string;
+  /** Wrong-but-plausible chunk choices for Missing Letters (never shown inside a full word) */
   chunkDistractors: string[];
   color: string;
   emoji: string;
@@ -50,7 +54,7 @@ export interface GameResult {
   correct: number;
   /** Rounds played */
   total: number;
-  /** Extra stars (e.g. Pencil Test uses a real pencil). Total stars are still capped at 3. */
+  /** Extra stars (not used by the current games). Total stars are still capped at 3. */
   bonus?: number;
 }
 

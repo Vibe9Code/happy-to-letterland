@@ -58,7 +58,7 @@ export function resolveWord(idOrWord: string): WordEntry {
 const VOWEL_SWAPS = ['a', 'e', 'i', 'o', 'u', 'ee', 'oo', 'ai', 'oa', 'y'];
 
 /**
- * Chunk choices for Missing Chunk: the correct heart chunk + 3 plausible wrong chunks, shuffled.
+ * Chunk choices for Missing Letters: the correct heart chunk + (count-1) plausible wrong chunks, shuffled.
  * Never produces a full misspelled word — only the chunk.
  */
 export function chunkChoices(entry: WordEntry, count = 4): string[] {
