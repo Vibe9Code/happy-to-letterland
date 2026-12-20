@@ -39,7 +39,7 @@ export const FRIENDS: Record<FriendId, FriendDef> = {
     mark: 'blaze',
     lines: [
       "Hi! I'm {name}! Some sounds need two letters!",
-      'Woof! o and i make oi, like in coin!',
+      'Woof! Chompy is hungry for words!',
       "Let's spell some words together!",
     ],
   },
@@ -58,7 +58,7 @@ export const FRIENDS: Record<FriendId, FriendDef> = {
     lines: [
       "Hello! I'm {name}! I'm super at listening!",
       'Woof woof! Can you hear every sound in a word?',
-      "Let's build some words with letter blocks!",
+      "Let's spin the stage and snap the letter cubes!",
     ],
   },
   mochi: {
@@ -76,7 +76,7 @@ export const FRIENDS: Record<FriendId, FriendDef> = {
     bow: true,
     lines: [
       "Hi hi! I'm {name}! I love finding missing letters!",
-      'Yip! In head, e and a say short e!',
+      'Yip! Can you spot the impostor words?',
       'The word all hides inside ball, call and fall!',
     ],
   },
@@ -86,7 +86,7 @@ export const FRIENDS: Record<FriendId, FriendDef> = {
     who: 'the piglet',
     lines: [
       "Oink! I'm {name}! Let's write with our fingers!",
-      'Oink oink! Look, trace, then write it all by yourself!',
+      'Oink oink! Magic frosting makes writing yummy!',
       'Writing words makes them stick!',
     ],
   },
@@ -96,10 +96,13 @@ export const FRIEND_ORDER: FriendId[] = ['biscuit', 'pepper', 'mochi', 'pip'];
 
 /** Which friend helps in which game. */
 export const GAME_FRIEND: Record<string, FriendId> = {
-  'word-builder': 'pepper',
+  'cube-word': 'pepper',
+  'impostor-smash': 'mochi',
+  'feed-chompy': 'biscuit',
+  'silly-true': 'pepper',
   'missing-chunk': 'mochi',
-  'spell-it': 'biscuit',
   'write-it': 'pip',
+  'book-buddy': 'pip',
   quest: 'biscuit',
   garden: 'mochi',
 };

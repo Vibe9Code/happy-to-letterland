@@ -1,0 +1,223 @@
+/* Silly or True? — highlighter sentence + Yes / Silly buttons */
+.silly-true {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-height: 0;
+}
+.st-panel {
+  flex: 1 1 0;
+  justify-content: flex-start;
+  gap: 18px;
+  min-height: 220px;
+}
+.st-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+.st-sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 4px 16px;
+  border: 3px solid rgba(18, 21, 28, 0.12);
+  border-bottom-width: 6px;
+  border-radius: 999px;
+  background: #fff6a8;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.st-marker {
+  font-size: 1.5rem;
+}
+.st-counter {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  flex: 0 0 auto;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--pc, var(--primary));
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 700;
+  box-shadow: 0 6px 14px rgba(39, 64, 94, 0.22);
+  animation: pop-in 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.st-counter.open {
+  background: #9be88f;
+}
+
+.st-sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 10px 10px;
+  flex: 1;
+  margin: 0;
+  max-width: 900px;
+}
+.st-word {
+  position: relative;
+  padding: 0.12em 0.32em 0.06em;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+  font-family: var(--font-letters);
+  font-size: clamp(1.7rem, 5.2vw, 3rem);
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.08);
+  animation: pop-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.st-word.found {
+  border-color: #ffd23f;
+  background: #fffbe0;
+}
+.st-word.nope {
+  border-color: #ffb0b0;
+}
+.st-hl {
+  border-radius: 6px;
+  background: linear-gradient(180deg, transparent 52%, #ffe14f 52%);
+  color: #c07a00;
+  box-shadow: inset 0 -4px 0 #ff9f1c;
+}
+.st-word.split {
+  padding-top: 0.5em;
+}
+/* Rainbow arch over a split digraph (a⌒e) */
+.st-arch {
+  position: absolute;
+  top: 0.1em;
+  left: 14%;
+  width: 72%;
+  height: 0.45em;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Gag */
+.st-gag {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.st-gag-emoji {
+  font-size: clamp(3rem, 14vw, 6rem);
+  animation: st-gag-in 1.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.st-gag.silly .st-gag-emoji {
+  animation: st-gag-silly 1.6s ease both;
+}
+.st-gag-burst span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  font-size: 2.4rem;
+  animation: st-burst 1.2s ease-out both;
+  animation-delay: calc(var(--i) * 0.06s);
+}
+
+.st-answers {
+  flex: 0 0 auto;
+  width: 100%;
+  flex-wrap: nowrap;
+}
+.st-answers .big-button {
+  flex: 1 1 0;
+  max-width: 360px;
+  min-height: 74px;
+  font-size: 1.5rem;
+}
+.st-yes {
+  background: #b8f0ad;
+}
+.st-no {
+  background: #ffc1e3;
+}
+.st-next {
+  flex: 0 1 280px;
+}
+
+@keyframes st-gag-in {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translateY(-40px);
+    opacity: 0;
+  }
+}
+@keyframes st-gag-silly {
+  0% {
+    transform: scale(0.2) rotate(0);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1.3) rotate(-20deg);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(1.1) rotate(25deg);
+  }
+  65% {
+    transform: scale(1.2) rotate(-10deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.6) rotate(360deg) translateY(-60px);
+    opacity: 0;
+  }
+}
+@keyframes st-burst {
+  0% {
+    transform: translate(-50%, -50%) rotate(calc(var(--i) * 72deg)) translateY(0) scale(0.3);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(calc(var(--i) * 72deg)) translateY(-140px) scale(1.2);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .st-answers .big-button {
+    min-height: 64px;
+    padding: 0.3em 0.5em;
+    font-size: 1.15rem;
+  }
+  .st-sound {
+    font-size: 0.95rem;
+    padding: 4px 12px;
+  }
+  .st-counter {
+    width: 52px;
+    height: 52px;
+    font-size: 1.6rem;
+  }
+  .st-sentence {
+    gap: 8px;
+  }
+}

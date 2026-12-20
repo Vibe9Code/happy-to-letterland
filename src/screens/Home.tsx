@@ -8,7 +8,7 @@ import { familyOf } from '../data/words';
 import { sfx, speak } from '../engine/audio';
 import { daysUntil, useActiveList } from '../engine/lists';
 import { STARS_PER_CRITTER, useProgress, wordStatus } from '../engine/progress';
-import { GAME_META, GAME_ORDER, QUEST_SEQUENCE, type GameId } from '../games/meta';
+import { GAME_META, GAME_ORDER, questSequence, type GameId } from '../games/meta';
 import type { Route } from '../routes';
 import './Home.css';
 
@@ -22,7 +22,9 @@ function countdownLabel(days: number | null): string | null {
 /** Child-facing home (Numberblocks layout): logo, friends, Star Quest, game cards, garden, this week's words. */
 export function Home({ navigate }: { navigate: (r: Route) => void }) {
   const state = useProgress();
-  const { list, entries } = useActiveList();
+  const { list, entries, levels } = useActiveList();
+  const QUEST_SEQUENCE = questSequence();
+  const level = Math.max(...levels, 1);
   const name = state.settings.childName.trim();
   const countdown = countdownLabel(daysUntil(list.dictationDate));
 
@@ -48,6 +50,7 @@ export function Home({ navigate }: { navigate: (r: Route) => void }) {
         <div className="home-chips">
           {name && <span className="home-chip hi">👋 Hi, {name}!</span>}
           {countdown && <span className="home-chip countdown">📝 {countdown}</span>}
+          {state.settings.familyWords && <span className="home-chip level">🧩 Level {level}</span>}
           {!name && (
             <button className="home-chip setup" onClick={() => navigate({ name: 'parent' })}>
               Grown-ups: tap here to set up
@@ -86,6 +89,25 @@ export function Home({ navigate }: { navigate: (r: Route) => void }) {
           </span>
           <span className="home-quest-friend" aria-hidden>
             <Friend id={GAME_FRIEND.quest} mood="cheer" />
+          </span>
+        </button>
+
+        <button
+          className="home-book"
+          onClick={() => {
+            sfx('tap');
+            navigate({ name: 'book-buddy' });
+          }}
+        >
+          <span className="home-book-icon" aria-hidden>
+            📖
+          </span>
+          <span className="home-book-text">
+            <span className="home-book-title">Do 1 Book Page with {friendName('pip')}!</span>
+            <span className="home-book-sub">5-minute timer · grown-up high five = +3 ⭐</span>
+          </span>
+          <span className="home-book-friend" aria-hidden>
+            <Friend id="pip" />
           </span>
         </button>
 
@@ -328,23 +350,43 @@ const ART: Record<GameId, ReactNode> = {
       </svg>
     </span>
   ),
-  'word-builder': (
-    <span className="art-build">
-      <Block ch="c" c="#22b35a" />
-      <Block ch="oi" c="#ffc928" heart className="art-build-drop" />
-      <Block ch="n" c="#2f8cff" />
+  'cube-word': (
+    <span className="art-build art-cube">
+      <Block ch="w" c="#2f8cff" />
+      <Block ch="a" c="#ffc928" heart className="art-build-drop" />
+      <Block ch="ll" c="#22b35a" />
     </span>
   ),
-  'spell-it': (
-    <span className="art-spell">
-      <Block ch="h" c="#e2363c" className="drop d1" />
-      <Block ch="ea" c="#ffc928" heart className="drop d2" />
-      <Block ch="d" c="#2f8cff" className="drop d3" />
-      <svg className="art-bowl" viewBox="0 0 120 50">
-        <path d="M6 8h108c0 22-22 38-54 38S6 30 6 8z" fill="#fff" stroke="#172033" strokeWidth="4" strokeLinejoin="round" />
-        <path d="M18 16c4 12 18 20 34 22" fill="none" stroke="#2f8cff" strokeWidth="4" strokeLinecap="round" opacity="0.35" />
-        <rect x="2" y="4" width="116" height="8" rx="4" fill="#ff8a1f" stroke="#172033" strokeWidth="4" />
-      </svg>
+  'impostor-smash': (
+    <span className="art-impostor">
+      <span className="art-tower real">
+        <span className="art-crown">👑</span>
+        <Block ch="bird" c="#ffc928" heart />
+      </span>
+      <span className="art-tower fake">🥸</span>
+      <span className="art-hammer">🔨</span>
+    </span>
+  ),
+  'feed-chompy': (
+    <span className="art-chompy">
+      <span className="art-chompy-body">
+        <span className="art-chompy-eyes">
+          <i />
+          <i />
+        </span>
+        <span className="art-chompy-mouth" />
+        <span className="art-chompy-bib" />
+      </span>
+      <Block ch="ea" c="#fff" className="art-chompy-cube" />
+    </span>
+  ),
+  'silly-true': (
+    <span className="art-silly">
+      <span className="art-silly-cloud">🐄☁️</span>
+      <span className="art-silly-chips">
+        <span className="yes">👍</span>
+        <span className="no">🤪</span>
+      </span>
     </span>
   ),
   'write-it': (

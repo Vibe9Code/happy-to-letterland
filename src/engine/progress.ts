@@ -5,9 +5,9 @@ import type { WeeklyList } from '../types';
  * All progress lives in localStorage on this device. Nothing personal is ever sent anywhere.
  *
  * Mastery rule (PLAN.md §2): a word is MASTERED after correct UNAIDED recall
- * (Spell It on the full keyboard, or Write It in Test mode) on 2 DIFFERENT days.
+ * (Feed Chompy on the full keyboard, or Magic Frosting Write It in Test mode) on 2 DIFFERENT days.
  * A wrong recall clears those days and sends the word back to Leitner box 1.
- * Practice games (Missing Letters, Word Builder) are logged but never move mastery.
+ * Practice games (Cube Word 3D, Impostor Smash 3D, Silly or True?, Missing Letters) are logged but never move mastery.
  */
 
 const KEY = 'htl.progress.v1';
@@ -41,9 +41,20 @@ export interface Settings {
   sound: boolean;
   /** Speech voice name chosen by a grown-up ('' = automatic woman's voice) */
   voiceName: string;
-  /** Mix in more words from the same spelling families, not just the homework list */
+  /** Mix in more words from the bank, not just the homework list (false = "Homework list only") */
   familyWords: boolean;
+  /** Which bank level the extra words come from: Auto-Mix by mastery, or a fixed level */
+  tier: Tier;
+  /** 🌙 Galaxy Dark Mode (top-bar toggle) */
+  galaxy: boolean;
+  /** Magic Frosting ink chosen in Write It */
+  ink: InkId;
 }
+
+export type Tier = 'auto' | 1 | 2 | 3;
+export type InkId = 'classic' | 'rainbow' | 'gold' | 'bubble' | 'galaxy';
+/** Stars needed to unlock each Magic Frosting ink. */
+export const INK_UNLOCK: Record<InkId, number> = { classic: 0, rainbow: 0, gold: 10, bubble: 25, galaxy: 50 };
 
 export interface AppState {
   version: 1;
@@ -65,7 +76,7 @@ export const STARS_PER_CRITTER = 5;
 function initialState(): AppState {
   return {
     version: 1,
-    settings: { childName: '', keyboard: 'abc', sound: true, voiceName: '', familyWords: true },
+    settings: { childName: '', keyboard: 'abc', sound: true, voiceName: '', familyWords: true, tier: 'auto', galaxy: false, ink: 'rainbow' },
     words: {},
     stars: 0,
     best: {},
@@ -142,6 +153,17 @@ export function isMastered(p: WordProgress | undefined): boolean {
   return !!p && new Set(p.recallDays).size >= 2;
 }
 
+/** Words she got wrong and hasn't mastered yet — the Level 3 "mistake magnets". */
+export function mistakeMagnetIds(): string[] {
+  return Object.entries(state.words)
+    .filter(([, p]) => p.mistakes.length > 0 && !isMastered(p))
+    .map(([id]) => id);
+}
+
+export function masteredCount(): number {
+  return Object.values(state.words).filter(isMastered).length;
+}
+
 export type WordStatus = 'new' | 'growing' | 'mastered';
 
 export function wordStatus(wordId: string): WordStatus {
@@ -152,7 +174,7 @@ export function wordStatus(wordId: string): WordStatus {
 
 export interface ResultInput {
   wordId: string;
-  /** Game id, e.g. "spell-it" — used in the mistake log */
+  /** Game id, e.g. "feed-chompy" — used in the mistake log */
   game: string;
   /** 'recall' = unaided full spelling (moves mastery). 'practice' = everything else (logged only). */
   kind: 'recall' | 'practice';
@@ -231,7 +253,7 @@ export function importBackup(json: string): boolean {
   try {
     const parsed = JSON.parse(json) as AppState;
     if (parsed.version !== 1 || typeof parsed.words !== 'object') return false;
-    commit({ ...initialState(), ...parsed });
+    commit({ ...initialState(), ...parsed, settings: { ...initialState().settings, ...parsed.settings } });
     return true;
   } catch {
     return false;

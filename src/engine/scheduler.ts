@@ -18,6 +18,7 @@ export function pickWords(pool: WordEntry[], n: number, dictationInDays: number 
     let score = 0;
     if (!mastered) score += urgent ? 100 : 40;
     if (due) score += 30;
+    if (p.mistakes.length > 0 && !mastered) score += 25; // mistake magnets come back sooner
     score += (5 - p.box) * 5;
     score += Math.min(10, (now - p.lastSeenAt) / 3_600_000); // hours since seen, capped
     return { w, score };

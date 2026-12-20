@@ -45,7 +45,24 @@ export function StarIcon() {
   );
 }
 
-/** Slim white top bar (same layout as the Numberblocks game): home · title · ⭐ count · sound. */
+function MoonIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path className="filled" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+    </svg>
+  );
+}
+
+function SunIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle className="filled" cx="12" cy="12" r="4.2" />
+      <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+    </svg>
+  );
+}
+
+/** Slim white top bar (same layout as the Numberblocks game): home · title · ⭐ count · 🌙 galaxy · sound. */
 export function TopBar({ title, color, onHome }: Props) {
   const { stars, settings } = useProgress();
   return (
@@ -69,6 +86,17 @@ export function TopBar({ title, color, onHome }: Props) {
           <StarIcon />
           {stars}
         </span>
+        <button
+          className="icon-button theme-toggle"
+          aria-label={settings.galaxy ? 'Switch to Day Mode' : 'Switch to Galaxy Dark Mode'}
+          aria-pressed={settings.galaxy}
+          onClick={() => {
+            sfx('pop');
+            updateSettings({ galaxy: !settings.galaxy });
+          }}
+        >
+          {settings.galaxy ? <SunIcon /> : <MoonIcon />}
+        </button>
         <button
           className={`icon-button sound-toggle${settings.sound ? '' : ' is-off'}`}
           aria-label={settings.sound ? 'Turn sound off' : 'Turn sound on'}

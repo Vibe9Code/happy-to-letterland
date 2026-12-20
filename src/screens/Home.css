@@ -456,41 +456,132 @@
   animation: home-wiggle 2s ease-in-out infinite;
 }
 
-/* Spell It: letter blocks dropping into a bowl */
-.art-spell {
-  display: block;
-  width: calc(var(--u) * 3.9);
-  height: calc(var(--u) * 2.9);
+/* Cube Word 3D: tilted 3D blocks */
+.art-cube {
+  transform: perspective(300px) rotateX(18deg) rotateY(-16deg);
 }
-.art-spell .art-block {
+
+/* Impostor Smash: crowned real word + a disguised impostor + hammer */
+.art-impostor {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding-bottom: 2px;
+}
+.art-tower {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+.art-crown {
+  font-size: calc(var(--u) * 0.7);
+  line-height: 1;
+  animation: home-wiggle 2s ease-in-out infinite;
+}
+.art-tower.fake {
+  font-size: calc(var(--u) * 1.1);
+  line-height: 1;
+  animation: home-build 2.4s ease-in-out infinite;
+}
+.art-hammer {
   position: absolute;
-  z-index: 0;
+  right: -10%;
+  top: calc(var(--u) * -1.2);
+  font-size: calc(var(--u) * 1.1);
+  transform-origin: 80% 80%;
+  animation: home-wiggle 1.4s ease-in-out infinite;
 }
-.art-spell .d1 {
-  left: 6%;
+
+/* Feed Chompy: a little block monster eating a sugar cube */
+.art-chompy {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding-bottom: 2px;
+}
+.art-chompy-body {
+  position: relative;
+  width: calc(var(--u) * 2.1);
+  height: calc(var(--u) * 1.8);
+  border: 3px solid rgba(0, 0, 0, 0.22);
+  border-radius: 22%;
+  background: linear-gradient(180deg, #3fc46a 0 70%, #23994a 100%);
+  box-shadow: inset 0 5px 0 rgba(255, 255, 255, 0.3);
+}
+.art-chompy-eyes {
+  position: absolute;
   top: 14%;
-  --r: -12deg;
-  animation: home-drop 2.6s ease-in-out infinite;
-}
-.art-spell .d2 {
-  left: 37%;
-  top: 6%;
-  --r: 6deg;
-  animation: home-drop 2.6s 0.4s ease-in-out infinite;
-}
-.art-spell .d3 {
-  right: 6%;
-  top: 20%;
-  --r: 14deg;
-  animation: home-drop 2.6s 0.8s ease-in-out infinite;
-}
-.art-bowl {
-  position: absolute;
-  z-index: 1;
   left: 0;
-  bottom: 0;
-  width: 100%;
-  height: auto;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 16%;
+}
+.art-chompy-eyes i {
+  width: 28%;
+  aspect-ratio: 1;
+  border: 2px solid #172033;
+  border-radius: 50%;
+  background: radial-gradient(circle at 55% 62%, #172033 0 38%, #fff 40%);
+}
+.art-chompy-mouth {
+  position: absolute;
+  left: 50%;
+  bottom: 22%;
+  width: 46%;
+  height: 22%;
+  transform: translateX(-50%);
+  border-radius: 8px 8px 50% 50%;
+  background: #7a1f3d;
+  animation: home-chomp 1.2s ease-in-out infinite;
+}
+.art-chompy-bib {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: -10%;
+  height: 22%;
+  border-radius: 4px 4px 50% 50%;
+  background: #fff;
+  border: 2px solid #ff8fc3;
+}
+.art-chompy-cube {
+  color: #172033;
+  animation: home-build 2.4s ease-in-out infinite;
+}
+@keyframes home-chomp {
+  50% {
+    height: 8%;
+  }
+}
+
+/* Silly or True: a silly picture + thumbs up / silly face */
+.art-silly {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.art-silly-cloud {
+  font-size: calc(var(--u) * 1.15);
+  line-height: 1;
+  animation: home-wiggle 2.2s ease-in-out infinite;
+}
+.art-silly-chips {
+  display: flex;
+  gap: 8px;
+}
+.art-silly-chips span {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 1.05);
+  height: calc(var(--u) * 0.9);
+  border: 2px solid rgba(0, 0, 0, 0.15);
+  border-radius: 10px;
+  background: #b8f0ad;
+  font-size: calc(var(--u) * 0.6);
+}
+.art-silly-chips .no {
+  background: #ffc1e3;
 }
 
 /* Write It: page + pencil */
@@ -748,6 +839,83 @@
 .home-legend-item.mastered::before {
   border-color: #3cc46a;
   background: #f0fdf3;
+}
+
+/* ---------- Book Buddy button ---------- */
+.home-book {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 92px;
+  margin: 0 0 6px;
+  padding: 12px 120px 12px 18px;
+  overflow: hidden;
+  border: 3px solid rgba(40, 130, 60, 0.25);
+  border-radius: 24px;
+  background: linear-gradient(135deg, #e9ffe4 0%, #b8f0ad 100%);
+  color: #1f4a22;
+  text-align: left;
+  box-shadow: 0 6px 0 rgba(40, 130, 60, 0.25);
+  animation: home-card-in 420ms 80ms backwards cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.home-book:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 rgba(40, 130, 60, 0.25);
+}
+.home-book-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: #fff;
+  font-size: 2.4rem;
+  line-height: 1;
+  box-shadow: 0 4px 0 rgba(40, 130, 60, 0.2);
+}
+.home-book-text {
+  display: grid;
+  gap: 2px;
+}
+.home-book-title {
+  font-size: clamp(1.15rem, 3.6vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.home-book-sub {
+  color: #3e7044;
+  font-size: clamp(0.85rem, 2.4vw, 1rem);
+  font-weight: 600;
+}
+.home-book-friend {
+  position: absolute;
+  right: 10px;
+  bottom: -6px;
+  width: 100px;
+  height: 100px;
+}
+.home-chip.level {
+  border-color: #9fd3ff;
+  background: #eaf6ff;
+  color: #134a7a;
+}
+@media (max-width: 520px) {
+  .home-book {
+    padding-right: 84px;
+    min-height: 80px;
+  }
+  .home-book-icon {
+    width: 50px;
+    height: 50px;
+    font-size: 1.9rem;
+  }
+  .home-book-friend {
+    width: 76px;
+    height: 76px;
+  }
 }
 
 /* ---------- Quiet grown-ups button ---------- */

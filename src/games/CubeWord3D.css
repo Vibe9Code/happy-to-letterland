@@ -1,0 +1,143 @@
+/* Cube Word 3D — the 3D stage fills the space; the docking rail sits underneath. */
+.cube-word {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+}
+.cw-stage {
+  flex: 1 1 0;
+  min-height: 240px;
+  padding: 0;
+  display: block;
+}
+.cw-picture {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  border: 3px solid var(--edge);
+  border-bottom-width: 6px;
+  border-radius: 20px;
+  background: #fff;
+  font-size: 2.6rem;
+  line-height: 1;
+  animation: pop-in 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.cw-turn {
+  position: absolute;
+  z-index: 2;
+  bottom: 10px;
+  width: 58px;
+  height: 58px;
+  border: 3px solid var(--edge);
+  border-bottom-width: 6px;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.cw-turn.left {
+  left: 10px;
+}
+.cw-turn.right {
+  right: 10px;
+}
+.cw-turn:active {
+  transform: translateY(3px);
+}
+.cw-done {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 20px);
+  padding: 0.2em 0.8em 0.1em;
+  border: 3px solid #7fd98f;
+  border-bottom-width: 6px;
+  border-radius: 22px;
+  background: #fff;
+  white-space: nowrap;
+}
+.cw-done .heart-word.size-lg {
+  font-size: clamp(1.8rem, 7vw, 3.4rem);
+}
+.cw-rail {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 74px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 3px dashed rgba(47, 140, 255, 0.45);
+}
+.cw-slot {
+  display: inline-grid;
+  place-items: center;
+  min-width: 54px;
+  height: 54px;
+  padding: 0 10px;
+  border: 3px dashed rgba(47, 140, 255, 0.5);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.6);
+  font-family: var(--font-letters);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.cw-slot.now {
+  border-style: solid;
+  border-color: var(--primary);
+  animation: bob 1.4s ease-in-out infinite;
+}
+.cw-slot.filled {
+  border: 3px solid rgba(0, 0, 0, 0.15);
+  border-bottom-width: 5px;
+  background: #fff;
+  animation: pop-in 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.cw-slot.heart {
+  background: #ffe27a;
+  color: #8a5a00;
+}
+.cw-next {
+  min-width: 220px;
+}
+@media (max-width: 520px) {
+  .cw-picture {
+    width: 56px;
+    height: 56px;
+    font-size: 2rem;
+    border-radius: 16px;
+  }
+  .cw-turn {
+    width: 50px;
+    height: 50px;
+    font-size: 1.5rem;
+  }
+  .cw-slot {
+    min-width: 42px;
+    height: 46px;
+    padding: 0 6px;
+    font-size: 1.6rem;
+  }
+  .cw-rail {
+    gap: 5px;
+    min-height: 64px;
+    padding: 6px 8px;
+  }
+}

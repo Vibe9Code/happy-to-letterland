@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { familyOf, STARTER_WORDS } from '../data/words';
-import type { WeeklyList, WordEntry } from '../types';
+import { familyOf, STARTER_WORDS, WORD_BANK, WORDS_BY_ID } from '../data/words';
+import type { Level, WeeklyList, WordEntry } from '../types';
 import { resolveWord } from './chunker';
-import { useProgress } from './progress';
+import { masteredCount, mistakeMagnetIds, useProgress, type Tier } from './progress';
 
 const FALLBACK: WeeklyList = { title: 'Starter words', words: STARTER_WORDS };
 
@@ -25,8 +25,10 @@ async function fetchCurrentList(): Promise<WeeklyList> {
 export interface ActiveList {
   list: WeeklyList;
   entries: WordEntry[];
-  /** More words from the same spelling families (empty when the grown-ups chose "Homework only") */
+  /** More bank words to mix in: same families + the chosen level + past mistakes (empty when "Homework list only") */
   extras: WordEntry[];
+  /** Bank levels in play right now (from the grown-ups' tier setting) */
+  levels: Level[];
   /** true when the parent overrode the published list on this device */
   isOverride: boolean;
   loading: boolean;
@@ -41,10 +43,12 @@ export function useActiveList(): ActiveList {
   }, [published]);
   const list = listOverride ?? published ?? FALLBACK;
   const entries = list.words.map(resolveWord);
+  const levels = levelsFor(settings.tier);
   return {
     list,
     entries,
-    extras: settings.familyWords ? familyWords(entries) : [],
+    levels,
+    extras: settings.familyWords ? extraWords(entries, levels, settings.tier === 'auto' || settings.tier === 3) : [],
     isOverride: !!listOverride,
     loading: !listOverride && !published,
   };
@@ -73,5 +77,31 @@ export function familyWords(entries: WordEntry[]): WordEntry[] {
       }
     }
   }
+  return out;
+}
+
+/** Auto-Mix grows with her: Level 1 first, Level 2 after 10 mastered words, the Boss Mix after 30. */
+export function levelsFor(tier: Tier): Level[] {
+  if (tier !== 'auto') return [tier];
+  const m = masteredCount();
+  return m >= 30 ? [1, 2, 3] : m >= 10 ? [1, 2] : [1];
+}
+
+/**
+ * Words mixed in beside the homework: same-family words at the chosen levels, the rest of those levels,
+ * and (Auto-Mix / Level 3) any word she has got wrong and not mastered yet.
+ */
+export function extraWords(entries: WordEntry[], levels: Level[], withMistakes: boolean): WordEntry[] {
+  const have = new Set(entries.map((e) => e.id));
+  const out: WordEntry[] = [];
+  const add = (w: WordEntry | undefined) => {
+    if (w && !have.has(w.id)) {
+      have.add(w.id);
+      out.push(w);
+    }
+  };
+  if (withMistakes) mistakeMagnetIds().forEach((id) => add(WORDS_BY_ID[id]));
+  familyWords(entries).filter((w) => levels.includes(w.level)).forEach(add);
+  WORD_BANK.filter((w) => levels.includes(w.level)).forEach(add);
   return out;
 }

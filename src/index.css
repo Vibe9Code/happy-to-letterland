@@ -503,6 +503,27 @@ h3 {
   font-size: 0.34em;
   color: #e2363c;
 }
+.heart-word .arch {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+}
+/* PLM Magic-E arch: from the vowel to its silent e */
+.heart-word .arch::before {
+  content: '';
+  position: absolute;
+  left: 0.22em;
+  right: 0.2em;
+  top: 0.02em;
+  height: 0.34em;
+  border: 0.065em solid #ff5fae;
+  border-bottom: none;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  pointer-events: none;
+}
+.heart-word.sounds .arch {
+  gap: 8px;
+}
 .heart-word.sounds {
   gap: 8px;
 }
@@ -1000,4 +1021,107 @@ h3 {
     animation-iteration-count: 1 !important;
     transition: none !important;
   }
+}
+
+/* ---------- 🌙 Galaxy Dark Mode (same look as Numberblocks Play Lab) ----------
+   The sky turns into a starry galaxy and the bars go dark; cards and game panels stay bright
+   so letters are always easy to read. */
+body.galaxy-mode {
+  --ink-soft: #b8c2e6;
+  background: #0b0b1e;
+}
+.galaxy-mode .sky {
+  background:
+    radial-gradient(circle at 22% 20%, rgba(99, 75, 255, 0.3), transparent 30%),
+    radial-gradient(circle at 80% 34%, rgba(52, 169, 255, 0.22), transparent 32%),
+    radial-gradient(circle at 50% 86%, rgba(183, 74, 255, 0.22), transparent 36%),
+    linear-gradient(180deg, #0b0b1e 0%, #10102a 52%, #161633 100%);
+}
+.galaxy-mode .sky::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.92) 0 1px, transparent 1.6px),
+    radial-gradient(circle, rgba(116, 211, 255, 0.7) 0 1px, transparent 1.8px),
+    radial-gradient(circle, rgba(239, 207, 255, 0.74) 0 1px, transparent 1.6px);
+  background-position: 13px 27px, 67px 91px, 131px 43px;
+  background-size: 124px 118px, 188px 164px, 252px 220px;
+  opacity: 0.7;
+  animation: twinkle 6s ease-in-out infinite alternate;
+}
+.galaxy-mode .sun {
+  background: radial-gradient(circle at 60% 40%, #fff7d6 0 22%, #f3e3a6 23% 30%, rgba(243, 227, 166, 0.18) 31% 52%, transparent 66%);
+  transform: scale(0.6);
+}
+.galaxy-mode .cloud {
+  background: rgba(150, 140, 255, 0.12);
+  filter: none;
+}
+.galaxy-mode .top-bar {
+  background: rgba(16, 16, 44, 0.9);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+.galaxy-mode .screen-title {
+  color: #f5f8ff;
+}
+.galaxy-mode .icon-button:not(.home-button) {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: #2a2a66;
+  color: #f5f8ff;
+}
+.galaxy-mode .star-counter {
+  background: #2a2a66;
+  color: #ffd84f;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.galaxy-mode .home-tagline,
+.galaxy-mode .home-heading,
+.galaxy-mode .home-family-note,
+.galaxy-mode .loading {
+  color: #e6ebff;
+}
+.galaxy-mode .home-grownups {
+  background: rgba(42, 42, 102, 0.85);
+  color: #f5f8ff;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.galaxy-mode .dot {
+  background: rgba(255, 255, 255, 0.25);
+}
+.galaxy-mode .dot.done {
+  background: #ffd84f;
+}
+.galaxy-mode .play-panel,
+.galaxy-mode .prompt-pill,
+.galaxy-mode .home-card,
+.galaxy-mode .overlay-card {
+  box-shadow: 0 7px 0 rgba(0, 0, 0, 0.35), 0 16px 26px rgba(0, 0, 0, 0.35);
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+
+/* Three.js canvas inside a 3D game's play panel */
+.stage-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.stage-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--ink);
 }
