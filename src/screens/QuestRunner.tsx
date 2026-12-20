@@ -1,23 +1,24 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Friend } from '../components/Friend';
 import { RewardScreen } from '../components/RewardScreen';
 import { TopBar } from '../components/TopBar';
 import { sfx, speak, stopSpeech } from '../engine/audio';
 import { daysUntil, useActiveList } from '../engine/lists';
 import { pickMixed } from '../engine/scheduler';
-import { GAMES, QUEST_SEQUENCE } from '../games/registry';
+import { GAMES, questSequence, type GameId } from '../games/registry';
 import type { GameResult, WordEntry } from '../types';
 import './QuestRunner.css';
 
 type Phase = 'game' | 'between' | 'done';
 
 /**
- * Daily Star Quest: plays QUEST_SEQUENCE back to back with fresh scheduler-picked words for each game,
+ * Daily Star Quest: plays today's questSequence() back to back with fresh scheduler-picked words for each game,
  * shows a short "Next:" card between games, then one RewardScreen for all seeds earned.
  * Seeds are awarded only by RewardScreen (once).
  */
 export function QuestRunner({ onExit }: { onExit: () => void }) {
   const { entries, extras, list, loading } = useActiveList();
+  const [QUEST_SEQUENCE] = useState(() => questSequence());
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('game');
   const [words, setWords] = useState<WordEntry[] | null>(null);
@@ -77,7 +78,7 @@ export function QuestRunner({ onExit }: { onExit: () => void }) {
                 <Friend id={nextGame.friend} mood="cheer" />
               </span>
             </div>
-            <QuestStars done={index + 1} />
+            <QuestStars done={index + 1} sequence={QUEST_SEQUENCE} />
             <h2 id="quest-great" className="quest-great">
               Great!
             </h2>
@@ -100,10 +101,14 @@ export function QuestRunner({ onExit }: { onExit: () => void }) {
 
   if (!words) return <div className="loading">Loading…</div>;
   const Game = game.component;
-  return <Game key={`${index}-${gameId}`} words={words} onExit={onExit} onFinish={onFinish} />;
+  return (
+    <Suspense fallback={<div className="loading">Loading…</div>}>
+      <Game key={`${index}-${gameId}`} words={words} onExit={onExit} onFinish={onFinish} />
+    </Suspense>
+  );
 }
 
-function QuestStars({ done }: { done: number }) {
+function QuestStars({ done, sequence: QUEST_SEQUENCE }: { done: number; sequence: GameId[] }) {
   return (
     <div className="quest-stars" aria-label={`${done} of ${QUEST_SEQUENCE.length} games done`}>
       {QUEST_SEQUENCE.map((id, i) => (

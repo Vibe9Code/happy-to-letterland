@@ -4,20 +4,20 @@ import type { Mood } from '../components/Friend';
 import { HeartWord } from '../components/HeartWord';
 import { PATTERNS } from '../data/patterns';
 import { sfx, speak, stopSpeech } from '../engine/audio';
-import { shuffle } from '../engine/chunker';
+import { cubePieces, heartAlternatives, shuffle, type Piece } from '../engine/chunker';
 import { recordResult } from '../engine/progress';
 import type { GameProps, WordEntry } from '../types';
 import { GAME_META } from './meta';
 import './WordBuilder.css';
 
 /**
- * Word Builder — hear the word, see the picture, tap the letter blocks in order to build it.
+ * Word Builder (the 2D Cube Word, used when the device has no WebGL) — hear the word, see the picture, tap the letter blocks in order to build it.
  * The tricky "heart" letters come as ONE gold block (o+i stuck together), so she learns that
  * coin needs both letters. One extra block is the spelling she tends to use instead (e.g. "o").
  * One empty box per letter shows how many letters the word has.
  */
 
-const GAME_ID = 'word-builder';
+const GAME_ID = 'cube-word';
 const META = GAME_META[GAME_ID];
 const QUESTION = 'Build the word you hear!';
 
@@ -28,26 +28,16 @@ interface Tile {
   extra: boolean;
 }
 
-interface Piece {
-  text: string;
-  heart: boolean;
-}
-
-/** The blocks in word order: heart chunk stays whole, every other letter is its own block. */
+/** The blocks in word order: heart chunks stay whole, long plain parts split into syllable/letter blocks. */
 function piecesOf(entry: WordEntry): Piece[] {
-  const out: Piece[] = [];
-  entry.teachChunks.forEach((chunk, i) => {
-    if (i === entry.heartChunk) out.push({ text: chunk, heart: true });
-    else for (const ch of chunk) out.push({ text: ch, heart: false });
-  });
-  return out;
+  return cubePieces(entry);
 }
 
 function makeTiles(entry: WordEntry, pieces: Piece[]): Tile[] {
   const tiles: Tile[] = pieces.map((p, i) => ({ id: i, text: p.text, heart: p.heart, extra: false }));
-  const heart = entry.teachChunks[entry.heartChunk];
-  const extra = PATTERNS[entry.pattern].chunkDistractors.find((d) => d && d !== heart);
-  if (extra) tiles.push({ id: 100, text: extra, heart: false, extra: true });
+  // The decoy looks just like a gold heart block (it is the spelling she might reach for instead).
+  const extra = heartAlternatives(entry).find((d) => !pieces.some((p) => p.text.toLowerCase() === d.toLowerCase()));
+  if (extra) tiles.push({ id: 100, text: extra, heart: true, extra: true });
   return shuffle(tiles);
 }
 

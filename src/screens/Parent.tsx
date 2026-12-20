@@ -16,9 +16,11 @@ import {
   updateSettings,
   useProgress,
   wordStatus,
+  type Tier,
   type WordProgress,
 } from '../engine/progress';
 import { GAMES, type GameId } from '../games/registry';
+import { LEGACY_GAME_NAMES } from '../games/meta';
 import './Parent.css';
 
 const HOLD_MS = 2000;
@@ -238,10 +240,33 @@ function VoiceSection() {
             aria-pressed={!settings.familyWords}
             onClick={() => updateSettings({ familyWords: false })}
           >
-            Homework only
+            Homework list only
           </button>
         </div>
       </div>
+      {settings.familyWords && (
+        <div className="parent-field">
+          <span>Word level</span>
+          <div className="parent-toggle" role="group" aria-label="Word level">
+            {(['auto', 1, 2, 3] as Tier[]).map((tier) => (
+              <button
+                key={String(tier)}
+                className={settings.tier === tier ? 'active' : ''}
+                aria-pressed={settings.tier === tier}
+                onClick={() => updateSettings({ tier })}
+              >
+                {tier === 'auto' ? 'Auto-Mix' : `Level ${tier}`}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {settings.familyWords && (
+        <p className="parent-note">
+          Auto-Mix by mastery starts with Level 1 (short Phonics Decoded 6 & 7 words), adds Level 2 after 10 learned
+          words and Level 3 (multi-heart words like handkerchief) after 30. Words she gets wrong come back more often.
+        </p>
+      )}
     </section>
   );
 }
@@ -513,7 +538,8 @@ function ListEditor({
 const STATUS_LABEL = { new: 'new', growing: 'growing', mastered: 'mastered ✓' } as const;
 
 function gameName(id: string): string {
-  return GAMES[id as GameId]?.title ?? id;
+  if (id === 'book-buddy') return 'Book Buddy';
+  return GAMES[id as GameId]?.title ?? LEGACY_GAME_NAMES[id] ?? id;
 }
 
 function fmtDate(ts: number): string {

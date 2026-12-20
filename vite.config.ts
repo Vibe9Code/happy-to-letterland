@@ -5,4 +5,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: './',
   plugins: [react()],
+  build: {
+    // Three.js (~540 kB) is its own lazy chunk, loaded only when a 3D game opens.
+    chunkSizeWarningLimit: 600,
+  },
 })

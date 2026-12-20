@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { SkyBackdrop } from './components/Decor';
 import { RewardScreen } from './components/RewardScreen';
 import { setMuted, setVoiceName, unlockAudio } from './engine/audio';
@@ -8,6 +8,7 @@ import { pickMixed } from './engine/scheduler';
 import { GAMES, type GameId } from './games/registry';
 import { useRoute } from './routes';
 import { Garden } from './screens/Garden';
+import { BookBuddy } from './screens/BookBuddy';
 import { Home } from './screens/Home';
 import { Parent } from './screens/Parent';
 import { QuestRunner } from './screens/QuestRunner';
@@ -25,6 +26,10 @@ export default function App() {
   useEffect(() => {
     setVoiceName(settings.voiceName);
   }, [settings.voiceName]);
+
+  useEffect(() => {
+    document.body.classList.toggle('galaxy-mode', settings.galaxy);
+  }, [settings.galaxy]);
 
   useEffect(() => {
     requestPersistentStorage();
@@ -55,6 +60,8 @@ export default function App() {
         return <Garden onExit={goHome} />;
       case 'parent':
         return <Parent onExit={goHome} />;
+      case 'book-buddy':
+        return <BookBuddy onExit={goHome} />;
       default:
         return <Home navigate={navigate} />;
     }
@@ -77,7 +84,9 @@ function SingleGame({ gameId, onExit }: { gameId: GameId; onExit: () => void }) 
   const Game = game.component;
   return (
     <>
-      <Game key={playCount} words={words} onExit={onExit} onFinish={(r) => setResult(r)} />
+      <Suspense fallback={<div className="loading">Loading…</div>}>
+        <Game key={playCount} words={words} onExit={onExit} onFinish={(r) => setResult(r)} />
+      </Suspense>
       {result && (
         <RewardScreen
           key={`r${playCount}`}

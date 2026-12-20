@@ -6,7 +6,8 @@ export type Route =
   | { name: 'game'; game: GameId }
   | { name: 'quest' }
   | { name: 'garden' }
-  | { name: 'parent' };
+  | { name: 'parent' }
+  | { name: 'book-buddy' };
 
 export function routeToHash(r: Route): string {
   return r.name === 'game' ? `#/game/${r.game}` : r.name === 'home' ? '#/' : `#/${r.name}`;
@@ -20,6 +21,7 @@ function parseHash(hash: string): Route {
     case 'quest':
     case 'garden':
     case 'parent':
+    case 'book-buddy':
       return { name: parts[0] };
     default:
       return { name: 'home' };

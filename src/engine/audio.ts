@@ -161,7 +161,7 @@ export function playClip(path: string): Promise<boolean> {
   });
 }
 
-type Sfx = 'correct' | 'wrong' | 'tap' | 'pop' | 'chime' | 'win' | 'whistle';
+export type Sfx = 'correct' | 'wrong' | 'tap' | 'pop' | 'chime' | 'win' | 'whistle' | 'squeak' | 'boing' | 'boom' | 'burp' | 'whoosh';
 
 function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', gain = 0.18): void {
   if (!ctx) return;
@@ -175,6 +175,23 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
   o.connect(g).connect(ctx.destination);
   o.start(ctx.currentTime + start);
   o.stop(ctx.currentTime + start + dur + 0.05);
+}
+
+/** A pitch slide (squeaks, boings, whooshes). */
+function slide(from: number, to: number, start: number, dur: number, type: OscillatorType = 'sine', gain = 0.14): void {
+  if (!ctx) return;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  const t0 = ctx.currentTime + start;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t0);
+  o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(t0);
+  o.stop(t0 + dur + 0.05);
 }
 
 /** Cheerful synthesized sound effects (no files needed). The "wrong" sound is soft, never harsh. */
@@ -205,6 +222,23 @@ export function sfx(kind: Sfx): void {
     case 'whistle':
       tone(1200, 0, 0.25, 'sine', 0.12);
       tone(1500, 0.25, 0.35, 'sine', 0.12);
+      break;
+    case 'squeak':
+      slide(900, 1800, 0, 0.12, 'sine', 0.12);
+      slide(1700, 1100, 0.12, 0.12, 'sine', 0.1);
+      break;
+    case 'boing':
+      slide(180, 520, 0, 0.25, 'triangle', 0.16);
+      break;
+    case 'boom':
+      slide(220, 50, 0, 0.45, 'sawtooth', 0.08);
+      tone(80, 0, 0.35, 'triangle', 0.14);
+      break;
+    case 'burp':
+      slide(140, 90, 0, 0.4, 'sawtooth', 0.07);
+      break;
+    case 'whoosh':
+      slide(300, 1400, 0, 0.3, 'triangle', 0.06);
       break;
   }
 }

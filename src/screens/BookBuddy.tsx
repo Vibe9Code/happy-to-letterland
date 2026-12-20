@@ -1,0 +1,218 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Friend } from '../components/Friend';
+import { TopBar } from '../components/TopBar';
+import { friendName } from '../data/friends';
+import { sfx, speak, stopSpeech } from '../engine/audio';
+import { addStars } from '../engine/progress';
+import './BookBuddy.css';
+
+/**
+ * Book Buddy — "Do 1 Book Page with Pip!" A 5-minute sand timer and a growing block tower keep her
+ * company while she does a real workbook page. When it is done, a grown-up holds the high-five pad
+ * for 2 seconds to give +3 ⭐ (the hold keeps it a grown-up's decision).
+ */
+
+const PAGE_MS = 5 * 60 * 1000;
+const HOLD_MS = 2000;
+const BLOCKS = 10;
+const BLOCK_COLORS = ['#e2363c', '#ff8a1f', '#ffc928', '#22b35a', '#2f8cff', '#8a4dff', '#ff5fae', '#2ec4b6', '#ff6b6b', '#5fd47a'];
+
+type Phase = 'intro' | 'timing' | 'high-five' | 'done';
+
+function mmss(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export function BookBuddy({ onExit }: { onExit: () => void }) {
+  const [phase, setPhase] = useState<Phase>('intro');
+  const [elapsed, setElapsed] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [hold, setHold] = useState(0);
+  const startRef = useRef(0);
+  const bankRef = useRef(0);
+  const holdStart = useRef<number | null>(null);
+  const awarded = useRef(false);
+  const pip = friendName('pip');
+
+  useEffect(() => {
+    const t = window.setTimeout(() => speak(`Let's do one book page together! I'll keep the time.`), 400);
+    return () => {
+      window.clearTimeout(t);
+      stopSpeech();
+    };
+  }, []);
+
+  // Timer: based on timestamps, so it stays right if the tab sleeps.
+  useEffect(() => {
+    if (phase !== 'timing' || paused) return;
+    startRef.current = Date.now();
+    const id = window.setInterval(() => {
+      const e = bankRef.current + Date.now() - startRef.current;
+      setElapsed(e);
+      if (e >= PAGE_MS) {
+        bankRef.current = PAGE_MS;
+        setPhase('high-five');
+        sfx('win');
+        speak('Time is up! Great work! Ask a grown-up for a high five!');
+      }
+    }, 250);
+    return () => {
+      window.clearInterval(id);
+      bankRef.current = Math.min(PAGE_MS, bankRef.current + Date.now() - startRef.current);
+    };
+  }, [phase, paused]);
+
+  // A new tower block every 30 seconds
+  const blocks = Math.min(BLOCKS, Math.floor((elapsed / PAGE_MS) * BLOCKS));
+  const prevBlocks = useRef(0);
+  useEffect(() => {
+    if (blocks > prevBlocks.current) sfx('pop');
+    prevBlocks.current = blocks;
+  }, [blocks]);
+
+  // High-five hold
+  useEffect(() => {
+    if (phase !== 'high-five') return;
+    let raf = 0;
+    const tick = () => {
+      if (holdStart.current !== null) {
+        const k = Math.min(1, (performance.now() - holdStart.current) / HOLD_MS);
+        setHold(k);
+        if (k >= 1 && !awarded.current) {
+          awarded.current = true;
+          holdStart.current = null;
+          addStars(3, 'book-buddy');
+          sfx('win');
+          speak(`High five! Three stars! You did a whole book page with ${pip}!`);
+          setPhase('done');
+          return;
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [phase, pip]);
+
+  const startHold = () => {
+    holdStart.current = performance.now();
+    sfx('tap');
+  };
+  const endHold = () => {
+    holdStart.current = null;
+    if (!awarded.current) setHold(0);
+  };
+
+  const left = PAGE_MS - elapsed;
+  const sand = Math.min(1, elapsed / PAGE_MS);
+
+  return (
+    <div className="book-buddy" style={{ '--game-color': '#9be88f' } as CSSProperties}>
+      <TopBar title="Book Buddy" color="#9be88f" onHome={onExit} />
+      <main className="bb-main">
+        {phase === 'intro' && (
+          <div className="bb-card anim-pop">
+            <div className="bb-friend">
+              <Friend id="pip" mood="happy" />
+            </div>
+            <h2>📖 Do 1 Book Page with {pip}!</h2>
+            <p className="bb-sub">Get your Phonics book and a pencil. {pip} keeps the time for 5 minutes.</p>
+            <button
+              className="big-button next bb-go"
+              onClick={() => {
+                sfx('tap');
+                speak('Ready, set, go! Do your best writing!');
+                setPhase('timing');
+              }}
+            >
+              ⏳ Start the timer
+            </button>
+          </div>
+        )}
+
+        {phase === 'timing' && (
+          <div className="bb-timer-wrap">
+            <div className="bb-scene">
+              <div className="bb-hourglass" style={{ '--sand': sand } as CSSProperties} aria-hidden>
+                <span className="bb-glass top">
+                  <i />
+                </span>
+                <span className="bb-glass bottom">
+                  <i />
+                </span>
+                {!paused && <span className="bb-stream" />}
+              </div>
+              <div className="bb-tower" aria-label={`${blocks} of ${BLOCKS} blocks`}>
+                {Array.from({ length: blocks }, (_, i) => (
+                  <span key={i} className="bb-block" style={{ background: BLOCK_COLORS[i] }} />
+                ))}
+                <span className="bb-pip">
+                  <Friend id="pip" mood={paused ? 'think' : 'happy'} />
+                </span>
+              </div>
+            </div>
+            <div className="bb-time" aria-live="off">
+              {mmss(left)}
+            </div>
+            <div className="bb-actions">
+              <button className="big-button" onClick={() => setPaused((p) => !p)}>
+                {paused ? '▶ Keep going' : '⏸ Pause'}
+              </button>
+              <button
+                className="big-button again"
+                disabled={elapsed < 60_000}
+                onClick={() => {
+                  sfx('chime');
+                  speak('All done? Ask a grown-up for a high five!');
+                  setPhase('high-five');
+                }}
+              >
+                ✅ I finished my page!
+              </button>
+            </div>
+          </div>
+        )}
+
+        {phase === 'high-five' && (
+          <div className="bb-card anim-pop">
+            <h2>🙌 Grown-up high five!</h2>
+            <p className="bb-sub">Grown-up: check the page, then press and hold the hand for 2 seconds.</p>
+            <button
+              className="bb-hand"
+              style={{ '--hold': hold } as CSSProperties}
+              onPointerDown={startHold}
+              onPointerUp={endHold}
+              onPointerLeave={endHold}
+              onPointerCancel={endHold}
+              onContextMenu={(e) => e.preventDefault()}
+              aria-label="Grown-up: hold for 2 seconds"
+            >
+              <span aria-hidden>🖐️</span>
+            </button>
+            <button className="big-button home" onClick={onExit}>
+              Not now
+            </button>
+          </div>
+        )}
+
+        {phase === 'done' && (
+          <div className="bb-card anim-pop">
+            <div className="bb-friend">
+              <Friend id="pip" mood="cheer" />
+            </div>
+            <div className="bb-stars" aria-label="3 stars">
+              <span>★</span>
+              <span>★</span>
+              <span>★</span>
+            </div>
+            <h2>Book page done! +3 ⭐</h2>
+            <button className="big-button next bb-go" onClick={onExit}>
+              Home
+            </button>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
