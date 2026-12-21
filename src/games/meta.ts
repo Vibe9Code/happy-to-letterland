@@ -1,6 +1,18 @@
 import type { FriendId } from '../data/friends';
 
-export type GameId = 'cube-word' | 'impostor-smash' | 'feed-chompy' | 'silly-true' | 'write-it' | 'missing-chunk';
+export type GameId =
+  | 'cube-word'
+  | 'impostor-smash'
+  | 'feed-chompy'
+  | 'silly-true'
+  | 'write-it'
+  | 'missing-chunk'
+  | 'sentence-bridge'
+  | 'sentence-police'
+  | 'story-director';
+
+/** Home screen groups */
+export type GameSection = 'words' | 'sentences';
 
 /** Game info without the components, so shared UI can use it without import cycles. */
 export interface GameMeta {
@@ -21,6 +33,8 @@ export interface GameMeta {
   is3d?: boolean;
   /** Counts toward the 2-day unaided-recall mastery */
   recall?: boolean;
+  /** Home screen group */
+  section: GameSection;
 }
 
 export const GAME_META: Record<GameId, GameMeta> = {
@@ -33,6 +47,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     color: '#8fd3ff',
     friend: 'pepper',
     rounds: 5,
+    section: 'words',
     is3d: true,
   },
   'impostor-smash': {
@@ -44,6 +59,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     color: '#ffb36b',
     friend: 'mochi',
     rounds: 6,
+    section: 'words',
     is3d: true,
   },
   'feed-chompy': {
@@ -55,6 +71,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     color: '#ffd84f',
     friend: 'biscuit',
     rounds: 5,
+    section: 'words',
     recall: true,
   },
   'silly-true': {
@@ -66,6 +83,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     color: '#ff9fd0',
     friend: 'pepper',
     rounds: 4,
+    section: 'words',
   },
   'write-it': {
     id: 'write-it',
@@ -76,6 +94,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     color: '#9be88f',
     friend: 'pip',
     rounds: 5,
+    section: 'words',
     recall: true,
   },
   'missing-chunk': {
@@ -87,10 +106,60 @@ export const GAME_META: Record<GameId, GameMeta> = {
     color: '#c9b6ff',
     friend: 'mochi',
     rounds: 6,
+    section: 'words',
+  },
+  'sentence-bridge': {
+    id: 'sentence-bridge',
+    title: 'Sentence Bridge 3D',
+    emoji: '🌉',
+    description: 'Fill the gaps so the car can cross',
+    intro: 'Build the word bridge so the little car can cross the river!',
+    color: '#7dd3c0',
+    friend: 'biscuit',
+    rounds: 5,
+    section: 'sentences',
+    is3d: true,
+  },
+  'sentence-police': {
+    id: 'sentence-police',
+    title: 'Sentence Police!',
+    emoji: '🚨',
+    description: 'Fix the Ink-Goblin’s tricks',
+    intro: 'The Ink-Goblin messed up the sentence! Find his tricks and fix them!',
+    color: '#93c5fd',
+    friend: 'mochi',
+    rounds: 5,
+    section: 'sentences',
+  },
+  'story-director': {
+    id: 'story-director',
+    title: 'Story Director',
+    emoji: '🎬',
+    description: 'Put the story in order, then ACTION!',
+    intro: 'You are the director! Put the story in order: beginning, middle and end!',
+    color: '#fca5a5',
+    friend: 'pip',
+    rounds: 3,
+    section: 'sentences',
   },
 };
 
-export const GAME_ORDER: GameId[] = ['cube-word', 'impostor-smash', 'feed-chompy', 'silly-true', 'write-it', 'missing-chunk'];
+export const GAME_ORDER: GameId[] = [
+  'cube-word',
+  'impostor-smash',
+  'feed-chompy',
+  'silly-true',
+  'write-it',
+  'missing-chunk',
+  'sentence-bridge',
+  'sentence-police',
+  'story-director',
+];
+
+export const SECTIONS: { id: GameSection; title: string }[] = [
+  { id: 'words', title: '🔤 Word games' },
+  { id: 'sentences', title: '📝 Sentence & story games' },
+];
 
 /** Names of games from older versions (they still appear in the grown-ups' mistake log). */
 export const LEGACY_GAME_NAMES: Record<string, string> = {
@@ -101,10 +170,14 @@ export const LEGACY_GAME_NAMES: Record<string, string> = {
 };
 
 /**
- * Today's Star Quest (~5 min): build it in 3D → spot the real spelling (Impostor Smash, or Silly or True? on
- * odd days) → spell it from memory for Chompy. Always ends with strict unaided recall.
+ * Today's Star Quest (~5 min, 3 games):
+ *  1. a 3D builder — Cube Word 3D and Sentence Bridge 3D take turns by day;
+ *  2. pattern / grammar / story — Impostor Smash, Silly or True?, Sentence Police!, Story Director (day % 4);
+ *  3. always Feed Chompy! — strict unaided recall.
  */
 export function questSequence(date = new Date()): GameId[] {
   const day = Math.floor(new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() / 86_400_000);
-  return ['cube-word', day % 2 === 0 ? 'impostor-smash' : 'silly-true', 'feed-chompy'];
+  const builder: GameId = day % 2 === 0 ? 'cube-word' : 'sentence-bridge';
+  const middle: GameId[] = ['impostor-smash', 'silly-true', 'sentence-police', 'story-director'];
+  return [builder, middle[day % 4], 'feed-chompy'];
 }

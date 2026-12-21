@@ -193,7 +193,8 @@ function analyzeStrokes(word: string, strokes: [number, number][][], L: Layout):
 
   // Little-Letter Bird: the first letter flies up to the sky line when it should stay small.
   const first = word[0];
-  if (first && first === first.toLowerCase() && !ASCENDERS.test(first) && !/[ij]/.test(first) && boxes.length) {
+  // Only for words that really start small: names and days (August, Thursday) start with a capital on purpose.
+  if (first && /^[a-z]$/.test(first) && !ASCENDERS.test(first) && !/[ij]/.test(first) && boxes.length) {
     const sorted = [...boxes].sort((a, b) => a.minX - b.minX);
     const lead = sorted[0];
     const letterW = xh * 1.1;

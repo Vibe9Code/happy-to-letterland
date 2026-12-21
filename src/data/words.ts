@@ -54,6 +54,8 @@ const HEART_KEY: Partial<Record<PatternId, Record<string, string>>> = {
   ould: { oul: 'u' },
   ed: { ed: 'ed', ful: 'ful', less: 'less' },
   magic: { a: 'ay', i: 'eye', o: 'oh', u: 'yoo', e: 'ee', oo: 'oo' },
+  wh: { wh: 'w', ow: 'ow' },
+  sight: { ch: 'k', ss: 's', ck: 'k', str: 'str', ff: 'f', rr: 'r', ai: 'ay', ee: 'ee', au: 'o' },
 };
 
 interface Extra {
@@ -660,9 +662,234 @@ const MAGIC = group('magic', {
   ],
 });
 
+/* ------------------------------------------------------------------ v5: everyday writing words (Sentence & Story Writing book) */
+
+const WH = group('wh', {
+  1: [
+    ['*wh=h *o=oo', '🙋', 'Who is at the door?', {
+      foils: ['hoo', 'hu'],
+      coaching: {
+        hoo: 'Who starts with w, h, and the /oo/ is just one o: w, h, o.',
+        hu: 'Who is a question word. It starts with w, h: w, h, o.',
+        how: 'That spells how! Who is w, h, o.',
+      },
+    }],
+    ['*wh *y=eye', '🤔', 'Why is the baby crying?', {
+      foils: ['wy', 'whi'],
+      coaching: { wy: 'Why is a question word: w, h at the start. w, h, y.', whi: 'At the end of why, the /eye/ sound is y: w, h, y.' },
+    }],
+    ['*wh e n', '⏰', 'When is the party?', {
+      foils: ['wen', 'wehn'],
+      coaching: { wen: 'When is a question word, so it starts with w, h: w, h, e, n.' },
+    }],
+    ['*wh *ere=air', '🗺️', 'Where is my red kite?', {
+      foils: ['wer', 'whear'],
+      coaching: {
+        wer: 'Where starts with w, h and ends with e, r, e: w, h, e, r, e.',
+        wear: 'That is wear, like wear a coat! The question word is w, h, e, r, e.',
+        were: 'That spells were! The question word where has an h: w, h, e, r, e.',
+        whear: 'Where ends with e, r, e: w, h, e, r, e.',
+      },
+    }],
+    ['*wh *a=o t', '❔', 'What is in the box?', {
+      foils: ['wot', 'wat'],
+      coaching: { wot: 'After w, use a! And add the h: w, h, a, t.', wat: 'What is a question word: w, h at the start. w, h, a, t.' },
+    }],
+    ['h *ow', '🧮', 'How old are you?', {
+      foils: ['hou', 'whow'],
+      coaching: { hou: 'At the end of how, the /ow/ is o, w: h, o, w.', whow: 'How is the odd one out. It starts with h, o, w.' },
+    }],
+    ['th *ere=air', '👉', 'There is a cat on the roof.', {
+      foils: ['thare', 'ther'],
+      coaching: {
+        ther: 'There has where inside it! t, h, e, r, e.',
+        thare: 'There ends like where: e, r, e. t, h, e, r, e.',
+        their: 'That is their, like their dog. For a place, use t, h, e, r, e.',
+      },
+    }],
+    ['th *eir=air', '🐕', 'The children love their dog.', {
+      foils: ['thier', 'ther'],
+      coaching: { thier: 'In their, e comes before i: t, h, e, i, r.', there: 'That is there, a place. Their dog uses t, h, e, i, r.' },
+    }],
+    ['th *ey=ay', '👫', 'They play together after school.', {
+      foils: ['thay', 'thei'],
+      coaching: { thay: 'The /ay/ in they is spelled e, y: t, h, e, y.', thei: 'They ends with e, y: t, h, e, y.' },
+    }],
+    ['w *ere=er', '🎒', 'We were late for school.', {
+      foils: ['wer', 'wur'],
+      coaching: { wer: 'Were has a quiet e at the end: w, e, r, e.', wur: 'Were is w, e, r, e.', where: 'That is the question word where! Were has no h: w, e, r, e.' },
+    }],
+  ],
+});
+
+const SIGHT = group('sight', {
+  1: [
+    ['s *ch=k *oo l', '🏫', 'I go to school by bus.', {
+      foils: ['sdool', 'scool', 'skool'],
+      coaching: {
+        sdool: 'After s, c and h team up to say /k/ in school: s, c, h, o, o, l.',
+        sclool: 'After s, c and h team up to say /k/ in school: s, c, h, o, o, l.',
+        scool: 'Don’t forget the h! s, c, h, o, o, l.',
+        skool: 'The /k/ in school is c, h: s, c, h, o, o, l.',
+        shool: 'The /k/ in school is c, h: s, c, h, o, o, l.',
+      },
+    }],
+    ['c *o=u me', '🏃', 'Come and play with me.', {
+      foils: ['com', 'cume'],
+      coaching: { cume: 'The /u/ in come is a sneaky o: c, o, m, e.', com: 'Don’t forget the quiet e at the end: c, o, m, e.' },
+    }],
+    ['v *e r *y=ee', '💯', 'The grass is very long.', {
+      foils: ['vary', 'vere'],
+      coaching: { vary: 'Very starts with v, e: v, e, r, y.', vere: 'The /ee/ at the end of very is y: v, e, r, y.', verry: 'Very has just one r: v, e, r, y.' },
+    }],
+    ['m *a=e n *y=ee', '🍪', 'I have many cookies.', {
+      foils: ['meny', 'mene'],
+      coaching: { meny: 'The /e/ in many is a sneaky a: m, a, n, y.', mene: 'Many is m, a, n, y.' },
+    }],
+    ['in t *o=oo', '🏊', 'Jump into the pool.', {
+      foils: ['intoo', 'intu'],
+      coaching: { intoo: 'Into is in + to: i, n, t, o.', intu: 'Into is in + to: i, n, t, o.' },
+    }],
+    ['un d *er', '🛏️', 'The cat is under the bed.', {
+      foils: ['undur', 'unda'],
+      coaching: { undur: 'The /er/ at the end of under is e, r: u, n, d, e, r.', unda: 'Under ends with e, r: u, n, d, e, r.' },
+    }],
+    ['gr a *ss', '🌿', 'The grass is green.', {
+      foils: ['grss', 'gras'],
+      coaching: {
+        grss: 'Don’t forget a after g, r, and double s: g, r, a, s, s.',
+        griss: 'Grass has the letter a after g, r: g, r, a, s, s.',
+        gras: 'Grass ends with double s: g, r, a, s, s.',
+      },
+    }],
+    ['bl a *ck', '⚫', 'My cat is black.', {
+      foils: ['blcck', 'blak'],
+      coaching: {
+        blcck: 'Black has the letter a in the middle and ends with c, k: b, l, a, c, k.',
+        block: 'Block is a toy! The colour is b, l, a, c, k.',
+        blak: 'Black ends with c, k: b, l, a, c, k.',
+        blac: 'Black ends with c, k: b, l, a, c, k.',
+      },
+    }],
+    ['*str o ng', '💪', 'The bear is big and strong.', {
+      foils: ['srong', 'stong'],
+      coaching: { srong: 'Strong starts with s, t, r: s, t, r, o, n, g.', stong: 'Strong starts with s, t, r: s, t, r, o, n, g.', strog: 'Strong ends with n, g: s, t, r, o, n, g.' },
+    }],
+    ['p *a l', '🤝', 'Pip is my best pal.', {
+      foils: ['pol', 'poy'],
+      coaching: { poy: 'Pal is short and quick: p, a, l.', pol: 'The middle of pal is the letter a: p, a, l.', pall: 'Pal has just one l: p, a, l.' },
+    }],
+  ],
+  2: [
+    ['be c *au se', '💡', 'I smile because I am happy.', {
+      foils: ['becos', 'becuse'],
+      coaching: {
+        becos: 'Big Elephants Can Always Understand Small Elephants: b, e, c, a, u, s, e.',
+        becuse: 'Because has a, u in the middle: b, e, c, a, u, s, e.',
+        becaus: 'Don’t forget the e at the end: b, e, c, a, u, s, e.',
+        bicos: 'Big Elephants Can Always Understand Small Elephants: b, e, c, a, u, s, e.',
+      },
+    }],
+    ['fr *ie=e nd', '👭', 'My friend sits next to me.', {
+      foils: ['frend', 'freind'],
+      coaching: { frend: 'Friend has a sneaky i: f, r, i, e, n, d.', freind: 'i before e in friend: f, r, i, e, n, d.', frind: 'Friend has i, e in the middle: f, r, i, e, n, d.' },
+    }],
+    ['c *o=u m ing', '🚌', 'The bus is coming.', {
+      foils: ['comming', 'comeing'],
+      coaching: {
+        comino: 'Coming ends with i, n, g: c, o, m, i, n, g.',
+        comming: 'Coming has just one m: c, o, m, i, n, g.',
+        comeing: 'Drop the quiet e before i, n, g: c, o, m, i, n, g.',
+      },
+    }],
+    ['to g e th *er', '👨‍👩‍👧', 'We play together.', {
+      syl: 'to geth er',
+      foils: ['togever', 'togather'],
+      coaching: { togever: 'Together has t, h in the middle: t, o, g, e, t, h, e, r.', togather: 'Together is to + get + her: t, o, g, e, t, h, e, r.' },
+    }],
+    ['c a *rr ot', '🥕', 'The rabbit ate a carrot.', {
+      syl: 'car rot',
+      foils: ['carot', 'carrit'],
+      coaching: { carot: 'Carrot has double r: c, a, r, r, o, t.', carrit: 'Carrot ends with o, t: c, a, r, r, o, t.' },
+    }],
+    ['m *ai l box', '📮', 'I put the letter into the mailbox.', {
+      syl: 'mail box',
+      foils: ['malebox', 'maylbox'],
+      coaching: { malebox: 'The /ay/ in mailbox is a, i: m, a, i, l, b, o, x.' },
+    }],
+    ['a sl *ee p', '😴', 'The baby is asleep.', {
+      foils: ['asleap', 'asleeep'],
+      coaching: { asleap: 'Asleep has double e, like sleep: a, s, l, e, e, p.' },
+    }],
+    ['*e=ee ve ning', '🌙', 'In the evening we read a book.', {
+      syl: 'eve ning',
+      foils: ['eavning', 'evning'],
+      coaching: { evning: 'Evening has an e between v and n: e, v, e, n, i, n, g.' },
+    }],
+    ['gr a nd p *a=ar', '👴', 'Grandpa cuts the grass.', {
+      syl: 'grand pa',
+      foils: ['granpa', 'grandpar'],
+      coaching: { granpa: 'Grandpa has grand inside: g, r, a, n, d, p, a.', grandpar: 'Grandpa ends with just a: g, r, a, n, d, p, a.' },
+    }],
+    ['tra *ff ic', '🚦', 'We are stuck in traffic.', {
+      syl: 'traf fic',
+      foils: ['trafic', 'traffik'],
+      coaching: { trafic: 'Traffic has double f: t, r, a, f, f, i, c.', traffik: 'Traffic ends with i, c: t, r, a, f, f, i, c.' },
+    }],
+  ],
+});
+
+/** Everyday writing words that belong to families she already knows. */
+const EVERYDAY_EY = group('ey', {
+  1: [
+    ['ha pp *y', '😄', 'I am happy today.', { foils: ['hapy', 'happi'], coaching: { hapy: 'Happy has double p: h, a, p, p, y.', happi: 'The /ee/ at the end of happy is y: h, a, p, p, y.' } }],
+    ['an gr *y', '😠', 'The angry bee buzzed.', { foils: ['angri', 'angrey'] }],
+    ['sl ee p *y', '🥱', 'The sleepy cat is on the mat.', { foils: ['sleepi', 'slepy'] }],
+    ['win d *y', '🌬️', 'In the morning it was windy.', { foils: ['windi', 'windey'] }],
+    ['su nn *y', '☀️', 'It is a sunny day.', { foils: ['suny', 'sunni'], coaching: { suny: 'Sunny has double n: s, u, n, n, y.' } }],
+    ['r ai n *y', '🌧️', 'It was rainy, so I took my umbrella.', { foils: ['rainey', 'rany'] }],
+    ['sn ow *y', '❄️', 'It was snowy in the evening.', { foils: ['snowey', 'snoy'] }],
+  ],
+  2: [
+    ['tro *ph=f *y', '🏆', 'Bob won a trophy.', { syl: 'tro phy', foils: ['trofy', 'trofey'], coaching: { trofy: 'The /f/ in trophy is p, h: t, r, o, p, h, y.' } }],
+  ],
+});
+
+const EVERYDAY_ED = group('ed', {
+  1: [
+    ['bark *ed=t', '🐶', 'The dog barked at the mailbox.', { foils: ['barkt', 'barkd'] }],
+    ['fill *ed=d', '🪣', 'I filled the bucket with water.', { foils: ['filld', 'fild'] }],
+  ],
+  2: [['ch ee r *ful', '😊', 'Grandma is always cheerful.', { syl: 'cheer ful', foils: ['cheerfull', 'chearful'] }]],
+});
+
+const EVERYDAY_AR = group('ar', {
+  1: [['sc *are d', '😱', 'The kitten was scared of the dog.', { foils: ['scaird', 'skared'] }]],
+  2: [['h *or se back', '🐴', 'I rode on horseback.', { syl: 'horse back', foils: ['horsback', 'hawseback'] }]],
+});
+
+const EVERYDAY_ER = group('er', {
+  2: [
+    ['le tt *er', '💌', 'I wrote a letter to Grandpa.', { syl: 'let ter', foils: ['leter', 'lettur'], coaching: { leter: 'Letter has double t: l, e, t, t, e, r.' } }],
+    ['m *o=u th *er', '👩', 'My mother reads to me.', { syl: 'moth er', foils: ['muther', 'mothur'], coaching: { muther: 'The /u/ in mother is a sneaky o: m, o, t, h, e, r.' } }],
+    ['f *a=ar th *er', '👨', 'My father is tall.', { syl: 'fa ther', foils: ['fathur', 'fether'] }],
+  ],
+});
+
+const EVERYDAY_MAGIC = group('magic', {
+  1: [['*wr=r *o t ^e', '✍️', 'I wrote my name.', { foils: ['rote', 'wrot'], coaching: { rote: 'Wrote starts with a quiet w: w, r, o, t, e.', wrot: 'Don’t forget the Magic E: w, r, o, t, e.' } }]],
+  2: [['f *i r ^e pl *a c ^e', '🔥', 'We sat by the fireplace.', { syl: 'fire place', foils: ['firplace', 'fireplase'] }]],
+  3: [['env e l *o p ^e', '✉️', 'Put the card in the envelope.', { syl: 'en ve lope', foils: ['envelop', 'envlope'] }]],
+});
+
+const EVERYDAY_EW = group('ew', {
+  2: [['aft *er n *oo n', '🕒', 'In the afternoon we went to the park.', { syl: 'af ter noon', foils: ['afternon', 'aftenoon'] }]],
+});
+
 export const WORD_BANK: WordEntry[] = [
   ...OI, ...EA, ...ALL, ...EW, ...ILD, ...WA, ...WAR, ...OLD, ...EY, ...TION, ...OULD, ...ED,
   ...ER, ...AR, ...IGH, ...IE, ...OU, ...AW, ...MAGIC,
+  ...WH, ...SIGHT, ...EVERYDAY_EY, ...EVERYDAY_ED, ...EVERYDAY_AR, ...EVERYDAY_ER, ...EVERYDAY_MAGIC, ...EVERYDAY_EW,
 ];
 
 export const WORDS_BY_ID: Record<string, WordEntry> = Object.fromEntries(WORD_BANK.map((w) => [w.id, w]));

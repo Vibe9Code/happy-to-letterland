@@ -1,0 +1,331 @@
+/* Sentence Police! — Ink-Goblin street sign */
+.sentence-police {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+}
+.sp-scene {
+  flex: 1 1 0;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 260px;
+  padding-bottom: 0;
+  background:
+    linear-gradient(transparent 78%, #9aa5b8 78% 80%, #b9c2d0 80%),
+    linear-gradient(#dbeafe, #f1f7ff);
+}
+.sp-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 6px 14px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.05rem;
+  box-shadow: 0 4px 10px rgba(39, 64, 94, 0.2);
+  animation: siren 1.2s ease-in-out infinite;
+}
+@keyframes siren {
+  50% {
+    background: #2f6bff;
+  }
+}
+
+/* The Ink-Goblin */
+.sp-goblin {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  width: 86px;
+  height: 86px;
+  animation: goblin-hop 1.4s ease-in-out infinite;
+  z-index: 2;
+}
+.sp-goblin-head {
+  position: absolute;
+  inset: 10px 8px 4px;
+  border: 3px solid #1d2433;
+  border-radius: 46% 46% 40% 40%;
+  background: radial-gradient(circle at 35% 30%, #a3e635, #4d9a1f);
+}
+.sp-goblin-ear {
+  position: absolute;
+  top: 26px;
+  width: 26px;
+  height: 18px;
+  background: #65a30d;
+  border: 3px solid #1d2433;
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+.sp-goblin-ear.l {
+  left: -8px;
+}
+.sp-goblin-ear.r {
+  right: -8px;
+  transform: scaleX(-1);
+}
+.sp-goblin-eyes {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.sp-goblin-eyes i {
+  width: 18px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 60% 55%, #1d2433 0 32%, #fff 34%);
+  border: 2px solid #1d2433;
+}
+.sp-goblin-grin {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  width: 36px;
+  height: 14px;
+  transform: translateX(-50%);
+  border: 3px solid #1d2433;
+  border-top: none;
+  border-radius: 0 0 20px 20px;
+  background: repeating-linear-gradient(90deg, #fff 0 6px, #1d2433 6px 8px);
+}
+.sp-goblin-pen {
+  position: absolute;
+  right: -10px;
+  bottom: -6px;
+  font-size: 1.8rem;
+  transform: rotate(20deg);
+}
+.sp-goblin-stars {
+  position: absolute;
+  top: -18px;
+  left: 20px;
+  font-size: 1.8rem;
+}
+.sp-goblin.is-bonked {
+  animation: goblin-bonk 1.3s ease-in forwards;
+}
+@keyframes goblin-hop {
+  50% {
+    transform: translateY(-8px) rotate(-6deg);
+  }
+}
+@keyframes goblin-bonk {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: scale(1.1, 0.7);
+  }
+  100% {
+    transform: translate(160px, -120px) rotate(540deg) scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* The street sign */
+.sp-sign {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 860px);
+  margin-top: 64px;
+  animation: bounce-in 0.45s ease-out both;
+}
+.sp-sign-board {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 6px;
+  width: 100%;
+  padding: 14px 12px;
+  border: 5px solid #fff;
+  border-radius: 20px;
+  background: #15803d;
+  box-shadow:
+    0 0 0 3px #0f5d2c,
+    0 12px 24px rgba(20, 50, 30, 0.3);
+}
+.sp-pole {
+  width: 16px;
+  height: 46px;
+  background: linear-gradient(90deg, #8a96a8, #d7dde6, #8a96a8);
+}
+.sp-word {
+  position: relative;
+  min-height: 52px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-family: var(--font-letters);
+  font-size: clamp(1.45rem, 5.4vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1.2;
+  transition: background 150ms ease;
+}
+.sp-word:active {
+  background: rgba(255, 255, 255, 0.3);
+}
+.sp-word.is-glued {
+  background: radial-gradient(circle at 50% 50%, rgba(190, 255, 120, 0.5), rgba(120, 220, 60, 0.35) 60%, transparent 75%);
+}
+.sp-word.is-fixed {
+  background: rgba(255, 255, 255, 0.28);
+  animation: pop-in 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.sp-word.is-hint {
+  animation: hint-pulse 1s ease-in-out infinite;
+}
+.sp-word.is-wh {
+  background: #ffd23f;
+  color: #1d2433;
+}
+@keyframes hint-pulse {
+  50% {
+    background: rgba(255, 236, 120, 0.55);
+    transform: scale(1.06);
+  }
+}
+.sp-space {
+  display: inline-block;
+  width: 0.9em;
+  font-size: 0.55em;
+  vertical-align: middle;
+  text-align: center;
+}
+.sp-tool {
+  position: absolute;
+  left: 50%;
+  top: -0.9em;
+  font-size: 1.6em;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.sp-tool.tool-shrunk {
+  animation: tool-pump 0.6s ease-in-out;
+}
+.sp-tool.tool-sneaky {
+  animation: tool-zap 0.6s steps(4);
+}
+.sp-tool.tool-glued {
+  animation: tool-chop 0.6s cubic-bezier(0.5, -0.4, 0.5, 1.4);
+}
+@keyframes tool-pump {
+  0%,
+  50%,
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+  25%,
+  75% {
+    transform: translateX(-50%) translateY(10px) scale(1.3);
+  }
+}
+@keyframes tool-zap {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.5);
+  }
+  100% {
+    opacity: 0.3;
+  }
+}
+@keyframes tool-chop {
+  0% {
+    transform: translateX(-50%) translateY(-30px) rotate(-30deg);
+  }
+  60% {
+    transform: translateX(-50%) translateY(18px) rotate(10deg);
+  }
+  100% {
+    transform: translateX(-50%) translateY(0);
+  }
+}
+.sp-end {
+  display: inline-grid;
+  place-items: center;
+  min-width: 46px;
+  min-height: 52px;
+  border: 3px dashed rgba(255, 255, 255, 0.85);
+  border-radius: 12px;
+  color: #fff;
+  font-family: var(--font-letters);
+  font-size: clamp(1.6rem, 6vw, 2.5rem);
+  font-weight: 700;
+}
+.sp-end.is-set {
+  border-style: solid;
+  border-color: #ffd23f;
+  background: rgba(255, 210, 63, 0.25);
+  animation: pop-in 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.sp-end.is-hint {
+  animation: hint-pulse 1s ease-in-out infinite;
+}
+
+.sp-answers {
+  width: 100%;
+  flex-wrap: nowrap;
+}
+.sp-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 150px;
+}
+.sp-mark b {
+  font-family: var(--font-letters);
+  font-size: 2.2rem;
+  line-height: 1;
+}
+.sp-mark small {
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+.sp-help {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .sp-goblin {
+    width: 66px;
+    height: 66px;
+  }
+  .sp-sign {
+    margin-top: 52px;
+  }
+  .sp-mark {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 180px;
+    justify-content: center;
+    gap: 4px;
+    padding: 0.3em 0.5em;
+  }
+  .sp-mark small {
+    font-size: 0.8rem;
+  }
+  .sp-help {
+    display: none;
+  }
+}

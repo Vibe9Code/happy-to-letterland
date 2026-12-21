@@ -22,6 +22,8 @@ export type PatternId =
   | 'aw' // aw / au: claw, launch
   | 'ew' // the /oo/ team: oo, ou, ue, ew, ui, u
   | 'magic' // split digraphs a_e, i_e, o_e, u_e
+  | 'wh' // question & pointer words: who, why, where, there, they
+  | 'sight' // everyday writing words: school, because, friend, grass
   | 'custom';
 
 export type Level = 1 | 2 | 3;
