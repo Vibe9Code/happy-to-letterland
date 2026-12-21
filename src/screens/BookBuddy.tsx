@@ -2,14 +2,18 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Friend } from '../components/Friend';
 import { TopBar } from '../components/TopBar';
 import { friendName } from '../data/friends';
+import { SPARK_TABS, SPARKS, type SparkTab } from '../data/sentenceGames';
 import { sfx, speak, stopSpeech } from '../engine/audio';
 import { addStars } from '../engine/progress';
+import { letters } from '../games/shared';
 import './BookBuddy.css';
 
 /**
  * Book Buddy — "Do 1 Book Page with Pip!" A 5-minute sand timer and a growing block tower keep her
  * company while she does a real workbook page. When it is done, a grown-up holds the high-five pad
  * for 2 seconds to give +3 ⭐ (the hold keeps it a grown-up's decision).
+ * 🎲 Silly Idea Spark: for open writing questions (because / so / if / WH / weather diary) a dice rolls a
+ * picture + sentence STARTER and 2–3 helper words she can tap to hear spelled — never a whole sentence to copy.
  */
 
 const PAGE_MS = 5 * 60 * 1000;
@@ -128,6 +132,7 @@ export function BookBuddy({ onExit }: { onExit: () => void }) {
             >
               ⏳ Start the timer
             </button>
+            <IdeaSpark />
           </div>
         )}
 
@@ -171,6 +176,7 @@ export function BookBuddy({ onExit }: { onExit: () => void }) {
                 ✅ I finished my page!
               </button>
             </div>
+            <IdeaSpark />
           </div>
         )}
 
@@ -214,5 +220,118 @@ export function BookBuddy({ onExit }: { onExit: () => void }) {
         )}
       </main>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ 🎲 Silly Idea Spark */
+
+function IdeaSpark() {
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<SparkTab>('because');
+  const [idx, setIdx] = useState<number | null>(null);
+  const [rolling, setRolling] = useState(false);
+  const timer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  const list = SPARKS[tab];
+  const spark = idx !== null ? list[idx % list.length] : null;
+
+  const roll = (t = tab) => {
+    const l = SPARKS[t];
+    sfx('boing');
+    setRolling(true);
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      setRolling(false);
+      setIdx((prev) => {
+        let n = Math.floor(Math.random() * l.length);
+        if (prev !== null && l.length > 1 && n === prev % l.length) n = (n + 1) % l.length;
+        speak(`${l[n].starter.replace(/…/g, '...')} What happens next? You decide!`);
+        return n;
+      });
+    }, 550);
+  };
+
+  if (!open) {
+    return (
+      <button
+        className="bb-spark-open"
+        onClick={() => {
+          sfx('tap');
+          setOpen(true);
+          roll();
+        }}
+      >
+        🎲 Need a sentence idea?
+      </button>
+    );
+  }
+
+  return (
+    <section className="bb-spark anim-pop" aria-label="Sentence idea helper">
+      <div className="bb-spark-head">
+        <h3>🎲 Silly Idea Spark</h3>
+        <button className="bb-spark-close" onClick={() => setOpen(false)} aria-label="Close the idea helper">
+          ✕
+        </button>
+      </div>
+      <div className="bb-spark-tabs" role="tablist">
+        {SPARK_TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            className={tab === t.id ? 'bb-spark-tab is-on' : 'bb-spark-tab'}
+            onClick={() => {
+              setTab(t.id);
+              setIdx(null);
+              roll(t.id);
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className={`bb-spark-card${rolling ? ' is-rolling' : ''}`}>
+        {rolling || !spark ? (
+          <span className="bb-spark-dice" aria-hidden>
+            🎲
+          </span>
+        ) : (
+          <>
+            <span className="bb-spark-pic" aria-hidden>
+              {spark.pic}
+            </span>
+            <button className="bb-spark-starter" onClick={() => speak(spark.starter.replace(/…/g, '...'))}>
+              {spark.starter}
+            </button>
+            <div className="bb-spark-chips">
+              {spark.chips.map((c) => (
+                <button
+                  key={c}
+                  className="bb-spark-chip"
+                  onClick={() => {
+                    sfx('tap');
+                    speak(`${c}. ${letters(c)}.`);
+                  }}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+      <button className="big-button next bb-spark-roll" onClick={() => roll()} disabled={rolling}>
+        🎲 New idea!
+      </button>
+      <p className="bb-spark-note">Say your own idea out loud, then write it in your book!</p>
+    </section>
   );
 }

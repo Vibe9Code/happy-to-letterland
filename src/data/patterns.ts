@@ -211,6 +211,28 @@ export const PATTERNS: Record<PatternId, Pattern> = {
     color: '#f43f5e',
     emoji: '🪄',
   },
+  wh: {
+    id: 'wh',
+    label: 'Question words: wh',
+    heart: 'wh',
+    rule: 'Most question words start with w, h: who, why, when, where, what. How starts with h, o, w.',
+    hint: 'Questions start with w + h',
+    hintSay: 'Most question words start with w, h.',
+    chunkDistractors: ['w', 'h', 'wu'],
+    color: '#0d9488',
+    emoji: '❓',
+  },
+  sight: {
+    id: 'sight',
+    label: 'Everyday writing words',
+    heart: '♥',
+    rule: 'These are words we write every day. Look at the gold heart part: it is the tricky bit to remember.',
+    hint: 'Remember the heart part!',
+    hintSay: 'Remember the tricky heart part.',
+    chunkDistractors: ['e', 'a', 'o'],
+    color: '#7c3aed',
+    emoji: '✏️',
+  },
   custom: {
     id: 'custom',
     label: 'My words',
@@ -225,5 +247,5 @@ export const PATTERNS: Record<PatternId, Pattern> = {
 };
 
 export const PATTERN_ORDER: PatternId[] = [
-  'oi', 'ea', 'all', 'ew', 'ild', 'wa', 'war', 'old', 'ey', 'tion', 'ould', 'ed', 'er', 'ar', 'igh', 'ie', 'ou', 'aw', 'magic',
+  'oi', 'ea', 'all', 'ew', 'ild', 'wa', 'war', 'old', 'ey', 'tion', 'ould', 'ed', 'er', 'ar', 'igh', 'ie', 'ou', 'aw', 'magic', 'wh', 'sight',
 ];

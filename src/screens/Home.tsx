@@ -8,7 +8,7 @@ import { familyOf } from '../data/words';
 import { sfx, speak } from '../engine/audio';
 import { daysUntil, useActiveList } from '../engine/lists';
 import { STARS_PER_CRITTER, useProgress, wordStatus } from '../engine/progress';
-import { GAME_META, GAME_ORDER, questSequence, type GameId } from '../games/meta';
+import { GAME_META, GAME_ORDER, questSequence, SECTIONS, type GameId } from '../games/meta';
 import type { Route } from '../routes';
 import './Home.css';
 
@@ -111,35 +111,39 @@ export function Home({ navigate }: { navigate: (r: Route) => void }) {
           </span>
         </button>
 
-        <h2 className="home-heading">🔤 Word games</h2>
-        <div className="home-grid">
-          {GAME_ORDER.map((id, i) => {
-            const meta = GAME_META[id];
-            const best = state.best[id];
-            return (
-              <button
-                key={id}
-                className="home-card"
-                style={{ '--card-color': meta.color, animationDelay: `${i * 0.06}s` } as CSSProperties}
-                onClick={() => openGame(id)}
-                aria-label={`${meta.title}. ${meta.description}`}
-              >
-                <span className="home-card-art" aria-hidden>
-                  <span className="home-art">{ART[id]}</span>
-                  <span className="home-card-friend">
-                    <Friend id={meta.friend} />
-                  </span>
-                </span>
-                <span className="home-card-text">
-                  <span className="home-card-title">{meta.title}</span>
-                  <span className="home-card-desc">{meta.description}</span>
-                  <MiniStars best={best} />
-                </span>
-                {best === undefined && <span className="home-new">NEW</span>}
-              </button>
-            );
-          })}
-        </div>
+        {SECTIONS.map((sec) => (
+          <section key={sec.id} className={`home-section section-${sec.id}`} aria-label={sec.title}>
+            <h2 className="home-heading">{sec.title}</h2>
+            <div className="home-grid">
+              {GAME_ORDER.filter((id) => GAME_META[id].section === sec.id).map((id, i) => {
+                const meta = GAME_META[id];
+                const best = state.best[id];
+                return (
+                  <button
+                    key={id}
+                    className="home-card"
+                    style={{ '--card-color': meta.color, animationDelay: `${i * 0.06}s` } as CSSProperties}
+                    onClick={() => openGame(id)}
+                    aria-label={`${meta.title}. ${meta.description}`}
+                  >
+                    <span className="home-card-art" aria-hidden>
+                      <span className="home-art">{ART[id]}</span>
+                      <span className="home-card-friend">
+                        <Friend id={meta.friend} />
+                      </span>
+                    </span>
+                    <span className="home-card-text">
+                      <span className="home-card-title">{meta.title}</span>
+                      <span className="home-card-desc">{meta.description}</span>
+                      <MiniStars best={best} />
+                    </span>
+                    {best === undefined && <span className="home-new">NEW</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))}
 
         <div className="home-row">
           <button
@@ -337,6 +341,32 @@ function Block({ ch, c, heart, className }: { ch: string; c: string; heart?: boo
 }
 
 const ART: Record<GameId, ReactNode> = {
+  'sentence-bridge': (
+    <span className="art-bridge">
+      <span className="art-bridge-river" />
+      <span className="art-bridge-deck">
+        <Block ch="so" c="#ffc928" heart />
+      </span>
+      <span className="art-bridge-car">🚗</span>
+    </span>
+  ),
+  'sentence-police': (
+    <span className="art-police">
+      <span className="art-police-sign">
+        <span className="art-police-big">I</span>s<span className="art-police-q">?</span>
+      </span>
+      <span className="art-police-siren">🚨</span>
+      <span className="art-police-goblin">👾</span>
+    </span>
+  ),
+  'story-director': (
+    <span className="art-story">
+      <span className="art-story-panel p1">🐱</span>
+      <span className="art-story-panel p2">😴</span>
+      <span className="art-story-panel p3">🛏️</span>
+      <span className="art-story-clap">🎬</span>
+    </span>
+  ),
   'missing-chunk': (
     <span className="art-chunk">
       <Block ch="c" c="#e2363c" />

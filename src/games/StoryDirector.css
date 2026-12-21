@@ -1,0 +1,235 @@
+/* Story Director — comic panels on a clapperboard */
+.story-director {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+}
+.sd-board {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+}
+.sd-clapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 520px);
+  min-height: 46px;
+  padding: 16px 14px 6px;
+  border-radius: 12px;
+  background: #1d2433;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.15rem;
+  text-align: center;
+}
+.sd-clapper-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  border-radius: 12px 12px 0 0;
+  background: repeating-linear-gradient(-55deg, #fff 0 14px, #1d2433 14px 28px);
+}
+.stage-action .sd-clapper-top {
+  transform-origin: 0 100%;
+  animation: clap 0.5s ease-in-out 2;
+}
+@keyframes clap {
+  50% {
+    transform: rotate(-16deg);
+  }
+}
+
+.sd-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 820px;
+}
+.sd-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 118px;
+  padding: 6px;
+  border: 3px dashed rgba(29, 36, 51, 0.25);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.55);
+  transition: transform 200ms ease;
+}
+.sd-slot.filled {
+  border-style: solid;
+  border-color: #fff;
+  background: #fff;
+  box-shadow: 0 4px 10px rgba(39, 64, 94, 0.15);
+}
+.sd-slot.is-playing {
+  transform: scale(1.08) rotate(-2deg);
+  border-color: #ffd23f;
+  box-shadow: 0 0 0 4px #ffd23f;
+}
+.sd-slot-num {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fca5a5;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sd-slot-empty {
+  margin: auto;
+  font-size: 2rem;
+  color: rgba(29, 36, 51, 0.3);
+  font-weight: 700;
+}
+.sd-panel-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.sd-emoji {
+  font-size: clamp(1.8rem, 7vw, 2.6rem);
+  line-height: 1.1;
+}
+.sd-text {
+  font-family: var(--font-letters);
+  font-size: clamp(0.85rem, 3.4vw, 1.15rem);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.sd-deck {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 820px;
+}
+.sd-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 120px;
+  padding: 8px 6px;
+  border: 3px solid var(--edge);
+  border-bottom-width: 7px;
+  border-radius: 18px;
+  background: #fffbe8;
+  color: var(--ink);
+}
+.sd-card:active {
+  transform: translateY(3px);
+}
+
+.sd-titles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+.sd-title-banner {
+  min-width: min(260px, 44%);
+  min-height: 64px;
+  padding: 8px 18px;
+  border: 3px solid #b45309;
+  border-bottom-width: 7px;
+  border-radius: 14px;
+  background: linear-gradient(#fff7d6, #ffe39a);
+  color: #5b3410;
+  font-family: var(--font-letters);
+  font-size: clamp(1.15rem, 4.6vw, 1.6rem);
+  font-weight: 700;
+}
+
+.sd-action-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.sd-the-end {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+/* Star word */
+.sd-spell {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+}
+.sd-spell-panel {
+  flex: 1 1 auto;
+  gap: 8px;
+  min-height: 150px;
+  padding: 12px;
+}
+.sd-spell-line {
+  font-family: var(--font-letters);
+  font-size: clamp(1.3rem, 5.2vw, 2rem);
+  line-height: 1.5;
+  text-align: center;
+}
+.sd-blank {
+  display: inline-block;
+  min-width: 4.5em;
+  margin: 0 4px;
+  padding: 0 8px;
+  border-bottom: 4px solid #e07b00;
+  border-radius: 8px 8px 0 0;
+  background: #fff6d8;
+  color: #1d2433;
+  font-weight: 700;
+}
+.sd-peek {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: #fff;
+}
+.sd-peek-count {
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+
+@media (max-width: 520px) {
+  .sd-slot {
+    min-height: 96px;
+    padding: 4px;
+  }
+  .sd-card {
+    min-height: 104px;
+    padding: 6px 4px;
+  }
+  .sd-slot-num {
+    font-size: 0.68rem;
+    padding: 1px 5px;
+  }
+  .sd-spell-panel {
+    min-height: 120px;
+  }
+}
+@media (max-height: 700px) {
+  .stage-spell .sd-emoji {
+    font-size: 1.6rem;
+  }
+}

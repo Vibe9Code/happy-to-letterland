@@ -65,6 +65,27 @@ export function resolveWord(idOrWord: string): WordEntry {
  * Looked up as `chunk:soundKey`, then `pattern:chunk`, then `chunk`, then the pattern's list.
  */
 const ALTS: Record<string, string[]> = {
+  // v5 everyday writing words (her real mix-ups first: sdool, grss, blcck, poy…)
+  wh: ['w', 'h', 'wu'],
+  'ch:k': ['d', 'c', 'k'],
+  ss: ['s', 'z', 'sh'],
+  ck: ['cc', 'k', 'c'],
+  str: ['st', 'sr', 'sdr'],
+  ff: ['f', 'ph', 'gh'],
+  'ph:f': ['f', 'ff', 'p'],
+  'ere:air': ['air', 'are', 'ear'],
+  'ere:er': ['er', 'ur', 'ir'],
+  'eir:air': ['ere', 'air', 'ier'],
+  'ey:ay': ['ay', 'ai', 'a'],
+  'o:oo': ['oo', 'u', 'ew'],
+  'o:u': ['u', 'a', 'oo'],
+  'a:e': ['e', 'ai', 'ea'],
+  'a:ar': ['ar', 'er', 'or'],
+  'e:ee': ['ee', 'ea', 'i'],
+  'ie:e': ['e', 'ei', 'ea'],
+  'au:o': ['o', 'or', 'aw'],
+  'wr:r': ['r', 'rw', 'w'],
+  rr: ['r', 'w', 'rw'],
   oi: ['oy', 'o', 'oo'],
   oy: ['oi', 'oe', 'o'],
   ea: ['e', 'ee', 'ai'],
