@@ -170,14 +170,13 @@ export const LEGACY_GAME_NAMES: Record<string, string> = {
 };
 
 /**
- * Today's Star Quest (~5 min, 3 games):
- *  1. a 3D builder — Cube Word 3D and Sentence Bridge 3D take turns by day;
- *  2. pattern / grammar / story — Impostor Smash, Silly or True?, Sentence Police!, Story Director (day % 4);
- *  3. always Feed Chompy! — strict unaided recall.
+ * Today's Star Quest (3 games): a 3D builder → Feed Chompy (spelling from memory, while she is fresh)
+ * → a funny finale. `run` is 0 for the first quest of the day; the next one is a different quest.
  */
-export function questSequence(date = new Date()): GameId[] {
-  const day = Math.floor(new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() / 86_400_000);
-  const builder: GameId = day % 2 === 0 ? 'cube-word' : 'sentence-bridge';
-  const middle: GameId[] = ['impostor-smash', 'silly-true', 'sentence-police', 'story-director'];
-  return [builder, middle[day % 4], 'feed-chompy'];
+export function questSequence(date = new Date(), run = 0): GameId[] {
+  const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
+  const d = day + run * 3;
+  const builder: GameId = d % 2 ? 'sentence-bridge' : 'cube-word';
+  const finales: GameId[] = ['impostor-smash', 'silly-true', 'sentence-police', 'story-director'];
+  return [builder, 'feed-chompy', finales[(d + Math.floor(d / 4)) % 4]];
 }

@@ -128,6 +128,7 @@ function ParentArea({ onExit }: { onExit: () => void }) {
         <VoiceSection />
         <FriendsSection />
         <ListSection />
+        <DiarySection />
         <ProgressSection />
         <BackupSection />
         <p className="parent-foot">All progress is stored only on this device. Nothing is sent anywhere.</p>
@@ -833,6 +834,7 @@ const STATUS_LABEL = { new: 'new', growing: 'growing', mastered: 'mastered ✓' 
 
 function gameName(id: string): string {
   if (id === 'book-buddy') return 'Book Buddy';
+  if (id === 'word-town') return 'Word Town';
   return GAMES[id as GameId]?.title ?? LEGACY_GAME_NAMES[id] ?? id;
 }
 
@@ -914,6 +916,86 @@ function ProgressRow({ id, p }: { id: string; p: WordProgress }) {
   );
 }
 
+/* Play diary --------------------------------------------------------- */
+
+const DIARY_DAYS = 14;
+
+const minutes = (sec: number) => (sec < 570 ? Math.round(sec / 6) / 10 : Math.round(sec / 60));
+
+function DiarySection() {
+  const { diary } = useProgress();
+  const days = Array.from({ length: DIARY_DAYS }, (_, i) => {
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() - (DIARY_DAYS - 1 - i));
+    const date = localDate(d.getTime());
+    return { date, day: d.getDate(), sec: diary.filter((e) => e.date === date).reduce((n, e) => n + e.sec, 0) };
+  });
+  const most = Math.max(1, ...days.map((d) => d.sec));
+  const games = [...new Set(diary.map((e) => e.activity))]
+    .map((id) => {
+      const visits = diary.filter((e) => e.activity === id);
+      return {
+        id,
+        times: visits.length,
+        average: visits.reduce((n, e) => n + e.sec, 0) / visits.length,
+        left: visits.filter((e) => !e.finished).length,
+      };
+    })
+    .sort((a, b) => b.times - a.times);
+  const worst = games.filter((g) => g.left > 0).sort((a, b) => b.left - a.left || b.left / b.times - a.left / a.times)[0];
+
+  return (
+    <section className="parent-card">
+      <h2>⏱️ Play diary</h2>
+      {diary.length === 0 ? (
+        <p>Nothing yet. Visits to games and Word Town show up here.</p>
+      ) : (
+        <>
+          <p>
+            <strong>
+              {worst ? `Most often left early: ${gameName(worst.id)} (${worst.left} of ${worst.times} times).` : 'Nothing has been left early.'}
+            </strong>
+          </p>
+          <p className="parent-note">Minutes played each day, last {DIARY_DAYS} days</p>
+          <ol className="diary-bars">
+            {days.map((d) => (
+              <li key={d.date} title={`${d.date}: ${minutes(d.sec)} min`} aria-label={`${d.date}: ${minutes(d.sec)} minutes`}>
+                <span className="diary-value">{d.sec > 0 ? Math.max(1, Math.round(d.sec / 60)) : ''}</span>
+                <span className="diary-bar" style={{ height: `${(d.sec / most) * 80}px` }} />
+                <span className="diary-day">{d.day}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="parent-table-wrap">
+            <table className="parent-table diary-table">
+              <thead>
+                <tr>
+                  <th>Game</th>
+                  <th>Times played</th>
+                  <th>Average minutes</th>
+                  <th>Left before the end</th>
+                </tr>
+              </thead>
+              <tbody>
+                {games.map((g) => (
+                  <tr key={g.id}>
+                    <td>{gameName(g.id)}</td>
+                    <td>{g.times}</td>
+                    <td>{minutes(g.average)}</td>
+                    <td>{g.id === 'word-town' ? '—' : g.left}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="parent-note">Only time on screen counts. Kept on this device and never sent anywhere.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
 /* 4. Backup ---------------------------------------------------------- */
 
 function BackupSection() {
@@ -946,7 +1028,7 @@ function BackupSection() {
   };
 
   const reset = () => {
-    if (window.confirm('Reset all progress, stars and garden? The name, keyboard and word list are kept. This cannot be undone.')) {
+    if (window.confirm('Reset all progress, stars, garden, Word Town and waiting treats? The name, keyboard and word list are kept. This cannot be undone.')) {
       resetProgress();
       setMsg({ ok: true, text: 'Progress reset.' });
     }

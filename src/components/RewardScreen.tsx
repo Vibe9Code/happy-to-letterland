@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cheerLine, type FriendId } from '../data/friends';
-import { sfx, speak } from '../engine/audio';
+import { sfx, speak, stopSpeech } from '../engine/audio';
 import {
   awardStars,
   getState,
@@ -8,6 +8,7 @@ import {
   splitTreat,
   starsFor,
   todayDaily,
+  useProgress,
   type AwardOutcome,
 } from '../engine/progress';
 import { Friend } from './Friend';
@@ -26,6 +27,12 @@ interface Props {
   onAgain?: () => void;
   onDone: () => void;
   doneLabel?: string;
+  /** Shows a "My Town" button */
+  onTown?: () => void;
+  /** Replaces the default buttons */
+  actions?: ReactNode;
+  /** Said after the stars */
+  extraLine?: string;
 }
 
 /**
@@ -42,7 +49,11 @@ export function RewardScreen({
   onAgain,
   onDone,
   doneLabel = 'All games',
+  onTown,
+  actions,
+  extraLine,
 }: Props) {
+  const gifts = useProgress().town.gifts;
   const displayStars = starsFor(correct, total, bonus);
   const [outcome, setOutcome] = useState<AwardOutcome | null>(preAwarded ?? null);
   const [title] = useState(cheerLine);
@@ -75,9 +86,9 @@ export function RewardScreen({
     }
 
     speak(
-      `${title} ${totalEarned} ${totalEarned === 1 ? 'star' : 'stars'}!${res.critters.length ? ' A new friend came to your garden!' : ''}${treatLine}`,
+      `${title} ${totalEarned} ${totalEarned === 1 ? 'star' : 'stars'}!${res.critters.length ? ' A new friend came to your garden!' : ''}${treatLine}${extraLine ? ` ${extraLine}` : ''}`,
     );
-  }, [displayStars, gameId, preAwarded, title]);
+  }, [displayStars, gameId, preAwarded, title, extraLine]);
 
   const { treatGoal } = getState();
   const daily = todayDaily();
@@ -146,16 +157,35 @@ export function RewardScreen({
             </div>
           )
         )}
-        <div className="result-actions">
-          {onAgain && (
-            <button className="big-button again" onClick={onAgain}>
-              Play again
+        {gifts > 0 && (
+          <p className="result-gift">
+            🎁 {gifts} {gifts === 1 ? 'present' : 'presents'} waiting in your town!
+          </p>
+        )}
+        {actions ?? (
+          <div className="result-actions">
+            {onAgain && (
+              <button className="big-button again" onClick={onAgain}>
+                Play again
+              </button>
+            )}
+            {onTown && (
+              <button
+                className="big-button"
+                onClick={() => {
+                  stopSpeech();
+                  sfx('tap');
+                  onTown();
+                }}
+              >
+                🏙️ My Town
+              </button>
+            )}
+            <button className="big-button home" onClick={onDone}>
+              {doneLabel}
             </button>
-          )}
-          <button className="big-button home" onClick={onDone}>
-            {doneLabel}
-          </button>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

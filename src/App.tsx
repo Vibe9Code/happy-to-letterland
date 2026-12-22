@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { SkyBackdrop } from './components/Decor';
 import { RewardScreen } from './components/RewardScreen';
 import { setMuted, setVoiceName, unlockAudio } from './engine/audio';
@@ -12,12 +12,17 @@ import { BookBuddy } from './screens/BookBuddy';
 import { Home } from './screens/Home';
 import { Parent } from './screens/Parent';
 import { QuestRunner } from './screens/QuestRunner';
+import { TrackedGame } from './games/TrackedGame';
 import type { GameResult, WordEntry } from './types';
+
+/** Word Town (and Three.js) loads only when it is opened. */
+const WordTown = lazy(() => import('./screens/WordTown').then((m) => ({ default: m.WordTown })));
 
 export default function App() {
   const [route, navigate] = useRoute();
   const { settings } = useProgress();
   const goHome = () => navigate({ name: 'home' });
+  const goTown = () => navigate({ name: 'town' });
 
   useEffect(() => {
     setMuted(!settings.sound);
@@ -59,9 +64,15 @@ export default function App() {
   function renderRoute() {
     switch (route.name) {
       case 'game':
-        return GAMES[route.game] ? <SingleGame key={route.game} gameId={route.game} onExit={goHome} /> : <Home navigate={navigate} />;
+        return GAMES[route.game] ? <SingleGame key={route.game} gameId={route.game} onExit={goHome} onTown={goTown} /> : <Home navigate={navigate} />;
       case 'quest':
-        return <QuestRunner onExit={goHome} />;
+        return <QuestRunner onExit={goHome} onTown={goTown} />;
+      case 'town':
+        return (
+          <Suspense fallback={<div className="loading">Loading…</div>}>
+            <WordTown onExit={goHome} />
+          </Suspense>
+        );
       case 'garden':
         return <Garden onExit={goHome} />;
       case 'parent':
@@ -75,7 +86,7 @@ export default function App() {
 }
 
 /** Plays one game (free play from the home screen) with scheduler-picked words from this week's list. */
-function SingleGame({ gameId, onExit }: { gameId: GameId; onExit: () => void }) {
+function SingleGame({ gameId, onExit, onTown }: { gameId: GameId; onExit: () => void; onTown: () => void }) {
   const game = GAMES[gameId];
   const { entries, extras, list, loading } = useActiveList();
   const [words, setWords] = useState<WordEntry[] | null>(null);
@@ -87,11 +98,10 @@ function SingleGame({ gameId, onExit }: { gameId: GameId; onExit: () => void }) 
   }, [loading, words, entries, extras, game.rounds, list.dictationDate]);
 
   if (!words) return <div className="loading">Loading…</div>;
-  const Game = game.component;
   return (
     <>
       <Suspense fallback={<div className="loading">Loading…</div>}>
-        <Game key={playCount} words={words} onExit={onExit} onFinish={(r) => setResult(r)} />
+        <TrackedGame key={playCount} gameId={gameId} words={words} onExit={onExit} onFinish={(r) => setResult(r)} />
       </Suspense>
       {result && (
         <RewardScreen
@@ -107,6 +117,7 @@ function SingleGame({ gameId, onExit }: { gameId: GameId; onExit: () => void }) 
             setPlayCount((n) => n + 1);
           }}
           onDone={onExit}
+          onTown={onTown}
         />
       )}
     </>

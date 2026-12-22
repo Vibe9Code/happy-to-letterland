@@ -228,6 +228,53 @@
   animation: bob 2.6s ease-in-out infinite;
 }
 
+/* ---------- Word Town (wide green card under the quest) ---------- */
+.home-town {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 104px;
+  margin: 2px 0 8px;
+  padding: 12px 18px;
+  border: 3px solid rgba(30, 110, 50, 0.25);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(255, 255, 255, 0.75), transparent 42%),
+    linear-gradient(135deg, #e3fbd2 0%, #aee89a 55%, #7fd486 100%);
+  color: #0f3d1c;
+  text-align: left;
+  box-shadow: 0 7px 0 rgba(40, 120, 60, 0.3), 0 16px 26px rgba(40, 120, 60, 0.2);
+}
+.home-town:active {
+  transform: translateY(5px);
+  box-shadow: 0 2px 0 rgba(40, 120, 60, 0.3);
+}
+.home-town-art {
+  display: flex;
+  align-items: flex-end;
+  font-size: clamp(1.7rem, 6vw, 3rem);
+  line-height: 1;
+}
+.home-town-art span:nth-child(2) {
+  font-size: 1.25em;
+}
+.home-town-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.home-town-title {
+  font-size: clamp(1.4rem, 4.4vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.home-town-sub {
+  font-size: clamp(0.92rem, 2.6vw, 1.15rem);
+  font-weight: 600;
+}
+
 /* ---------- Section heading (Numberblocks grid-heading) ---------- */
 .home-heading {
   justify-self: start;

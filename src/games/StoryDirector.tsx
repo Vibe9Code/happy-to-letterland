@@ -10,6 +10,7 @@ import { shuffle } from '../engine/chunker';
 import { recordResult } from '../engine/progress';
 import type { GameProps, WordEntry } from '../types';
 import { GAME_META } from './meta';
+import { usePeek } from './peek';
 import { coachFor, letters, useSequencer } from './shared';
 import './StoryDirector.css';
 
@@ -26,9 +27,9 @@ import './StoryDirector.css';
 const GAME_ID = 'story-director';
 const META = GAME_META[GAME_ID];
 const MOVIES = 3;
-const PEEK_SECONDS = 3;
 const MAX_TRIES = 3;
 const MAX_LETTERS = 14;
+const SNEEZE_MS = 700;
 
 type Stage = 'order' | 'title' | 'spell' | 'action';
 
@@ -62,10 +63,13 @@ export function StoryDirector({ words, onFinish, onExit }: GameProps) {
   const [line, setLine] = useState('');
   const [typed, setTyped] = useState('');
   const [tries, setTries] = useState(0);
-  const [peek, setPeek] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [playing, setPlaying] = useState(-1);
   const seq = useSequencer();
+  const card = usePeek(seq);
+  /** true from a miss until the word is covered again (the keyboard waits) */
+  const [looking, setLooking] = useState(false);
+  const peek = looking ? card.left : null;
   const stats = useRef({ correct: 0, firstTry: true, finished: false });
 
   const s = stories[movie];
@@ -150,15 +154,15 @@ export function StoryDirector({ words, onFinish, onExit }: GameProps) {
 
   const onLetter = useCallback(
     (ch: string) => {
-      if (stage !== 'spell' || peek !== null || revealed) return;
+      if (stage !== 'spell' || looking || revealed) return;
       setTyped((t) => (t.length >= MAX_LETTERS ? t : t + ch));
     },
-    [stage, peek, revealed],
+    [stage, looking, revealed],
   );
   const onBack = useCallback(() => {
-    if (stage !== 'spell' || peek !== null || revealed) return;
+    if (stage !== 'spell' || looking || revealed) return;
     setTyped((t) => t.slice(0, -1));
-  }, [stage, peek, revealed]);
+  }, [stage, looking, revealed]);
 
   const playAction = useCallback(() => {
     setStage('action');
@@ -177,7 +181,7 @@ export function StoryDirector({ words, onFinish, onExit }: GameProps) {
   }, [s, seq]);
 
   const submit = useCallback(() => {
-    if (!entry || stage !== 'spell' || peek !== null || revealed) return;
+    if (!entry || stage !== 'spell' || looking || revealed) return;
     if (!typed) {
       speak(entry.word);
       return;
@@ -206,15 +210,17 @@ export function StoryDirector({ words, onFinish, onExit }: GameProps) {
       return;
     }
     setTyped('');
-    seq.speakThen(c.say, () => {
-      for (let k = PEEK_SECONDS; k >= 1; k--) seq.later(() => setPeek(k), (PEEK_SECONDS - k) * 1000);
-      seq.later(() => {
-        setPeek(null);
-        setLine('Covered! Spell it from memory.');
-        speak(`Now you try! ${entry.word}.`);
-      }, PEEK_SECONDS * 1000);
-    });
-  }, [entry, stage, peek, revealed, typed, tries, seq, playAction]);
+    setLooking(true);
+    seq.later(
+      () =>
+        card.start(c.say, () => {
+          setLooking(false);
+          setLine('Covered! Spell it from memory.');
+          speak(`Now you try! ${entry.word}.`);
+        }),
+      SNEEZE_MS,
+    );
+  }, [entry, stage, looking, revealed, typed, tries, seq, playAction, card]);
 
   const nextMovie = () => {
     if (stats.current.finished) return;
@@ -231,7 +237,8 @@ export function StoryDirector({ words, onFinish, onExit }: GameProps) {
     setPlaced([]);
     setTyped('');
     setTries(0);
-    setPeek(null);
+    card.reset();
+    setLooking(false);
     setRevealed(false);
     setPlaying(-1);
     setMood('happy');
@@ -340,10 +347,9 @@ export function StoryDirector({ words, onFinish, onExit }: GameProps) {
                 <span className={`sd-blank${typed ? ' has-text' : ''}`}>{peek !== null || revealed ? entry.word : typed || ' '}</span>
                 {parts[2]}
               </span>
-              {(peek !== null || revealed) && (
+              {revealed && (
                 <div className="sd-peek anim-pop">
                   <HeartWord entry={entry} size="md" />
-                  {peek !== null && <span className="sd-peek-count">👀 {peek}</span>}
                 </div>
               )}
             </div>
@@ -352,7 +358,21 @@ export function StoryDirector({ words, onFinish, onExit }: GameProps) {
                 🎬 Action! ➜
               </button>
             ) : (
-              <LetterPad onLetter={onLetter} onBackspace={onBack} onEnter={submit} disabled={peek !== null} />
+              /* the peek card lies over the resting keyboard, so nothing jumps */
+              <div className="sd-pad">
+                <LetterPad onLetter={onLetter} onBackspace={onBack} onEnter={submit} disabled={looking} />
+                {peek !== null && (
+                  <div className="sd-peek is-over anim-pop">
+                    <HeartWord entry={entry} size="lg" />
+                    <span className="sd-peek-count">👀 {peek || ''}</span>
+                    {card.canSkip && (
+                      <button className="big-button next ready-button anim-pop" onClick={card.skip}>
+                        I'm ready! ▶
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
           </div>
         )}

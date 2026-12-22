@@ -566,3 +566,47 @@
     height: 52px;
   }
 }
+
+/* ---------- Play diary: one bar per day ---------- */
+.diary-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 124px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.diary-bars li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 100%;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.diary-bar {
+  width: 70%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: var(--primary);
+}
+.diary-day {
+  width: 100%;
+  border-top: 2px solid var(--line);
+  text-align: center;
+}
+
+/* four columns must all show on a small phone */
+.parent-table.diary-table th,
+.parent-table.diary-table td {
+  padding: 8px 6px;
+}
+.parent-table.diary-table th {
+  white-space: normal;
+  vertical-align: bottom;
+}

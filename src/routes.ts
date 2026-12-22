@@ -6,6 +6,7 @@ export type Route =
   | { name: 'game'; game: GameId }
   | { name: 'quest' }
   | { name: 'garden' }
+  | { name: 'town' }
   | { name: 'parent' }
   | { name: 'book-buddy' };
 
@@ -20,6 +21,7 @@ function parseHash(hash: string): Route {
       return parts[1] ? { name: 'game', game: parts[1] as GameId } : { name: 'home' };
     case 'quest':
     case 'garden':
+    case 'town':
     case 'parent':
     case 'book-buddy':
       return { name: parts[0] };

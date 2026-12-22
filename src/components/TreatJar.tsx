@@ -1,9 +1,64 @@
 import { useState, type CSSProperties } from 'react';
 import { sfx, speak } from '../engine/audio';
-import { claimDailyTreat, splitTreat, todayDaily, updateTreatGoal, useProgress } from '../engine/progress';
+import { claimDailyTreat, claimOwedTreat, splitTreat, todayDaily, updateTreatGoal, useProgress } from '../engine/progress';
 import { Friend } from './Friend';
 import { PinModal } from './PinModal';
 import './TreatJar.css';
+
+/** Treats earned on earlier days, above today's jar. Same grown-up PIN, oldest first. */
+function OwedTreats() {
+  const { owedTreats, treatGoal } = useProgress();
+  const [askPin, setAskPin] = useState(false);
+  if (owedTreats.length === 0) return null;
+  const { icon, label, speech } = splitTreat(owedTreats[0].treat);
+  const more = owedTreats.length - 1;
+  return (
+    <>
+      <section className="treat-card is-ready is-owed" aria-label="A treat is waiting">
+        <button type="button" className="treat-owed-top" onClick={() => speak(`${speech} is waiting for you! Go show a grown-up!`)}>
+          <span className="treat-owed-icon" aria-hidden>
+            {icon}
+          </span>
+          <span className="treat-ready-text">
+            <strong>{label} is waiting for you!</strong>
+            {more > 0 && <span>and {more} more</span>}
+          </span>
+        </button>
+        <div className="treat-ready-bar">
+          <button
+            type="button"
+            className="treat-given-btn"
+            onClick={() => {
+              sfx('tap');
+              setAskPin(true);
+            }}
+          >
+            🔐 Grown-up: Treat given ✓
+          </button>
+        </div>
+      </section>
+      {askPin && (
+        <PinModal
+          mode={treatGoal.pin ? 'verify' : 'create'}
+          expectedPin={treatGoal.pin}
+          title={treatGoal.pin ? 'Mark treat given' : 'Set a grown-up PIN first'}
+          subtitle={
+            treatGoal.pin
+              ? `Enter your 4-digit PIN after giving ${label}.`
+              : 'Choose a 4-digit PIN so only a grown-up can mark treats given.'
+          }
+          onSuccess={(pin) => {
+            if (!treatGoal.pin) updateTreatGoal({ pin });
+            claimOwedTreat();
+            setAskPin(false);
+            sfx('win');
+          }}
+          onCancel={() => setAskPin(false)}
+        />
+      )}
+    </>
+  );
+}
 
 /**
  * Home-screen Daily Treat Jar (shown only when a grown-up turns on Daily treat goal).
@@ -12,6 +67,15 @@ import './TreatJar.css';
  *  - Claimed: cheerful compact "Treat earned today! ✓" card until midnight
  */
 export function TreatJar() {
+  return (
+    <>
+      <OwedTreats />
+      <TodayJar />
+    </>
+  );
+}
+
+function TodayJar() {
   const state = useProgress();
   const { treatGoal } = state;
   const [askPin, setAskPin] = useState(false);
