@@ -91,3 +91,101 @@
 .quest-next:active {
   animation: none;
 }
+
+/* "One more?" on the quest's final card */
+.quest-more {
+  display: grid;
+  gap: 10px;
+  justify-items: stretch;
+}
+.quest-more-title {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.quest-more-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.quest-pick {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 96px;
+  padding: 8px;
+  border: 3px solid var(--edge);
+  border-bottom-width: 7px;
+  border-radius: 20px;
+  background: var(--c);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.15;
+}
+.quest-pick-emoji {
+  font-size: 2.4rem;
+}
+.quest-pick:active {
+  transform: translateY(3px);
+  border-bottom-width: 4px;
+}
+.quest-town {
+  min-height: 60px;
+}
+.quest-home {
+  justify-self: center;
+  min-height: 44px;
+  padding: 4px 22px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-size: 1rem;
+  text-decoration: underline;
+}
+/* keep the whole card on a small phone */
+@media (max-height: 720px) {
+  .result-card:has(.quest-more) {
+    gap: 6px;
+    padding-bottom: 8px;
+  }
+  .result-card:has(.quest-more) .result-friend {
+    display: none;
+  }
+  .result-card:has(.quest-more) .result-star {
+    font-size: 3rem;
+  }
+  .result-card:has(.quest-more) h2 {
+    font-size: 1.6rem;
+  }
+  .result-card:has(.quest-more) :is(p, .result-unlock) {
+    margin: 0;
+    padding-block: 2px;
+    font-size: 0.95rem;
+  }
+  /* the Word Town button shows the presents instead */
+  .result-card:has(.quest-more) .result-gift {
+    display: none;
+  }
+  .result-card:has(.quest-more) .big-emoji {
+    font-size: 1.6rem;
+  }
+  .result-card:has(.quest-more) .result-treat {
+    padding-block: 4px;
+  }
+  .result-card:has(.quest-more) .quest-more {
+    gap: 6px;
+  }
+  .result-card:has(.quest-more) .quest-town {
+    min-height: 52px;
+  }
+  .result-card:has(.quest-more) .quest-home {
+    min-height: 36px;
+  }
+  .result-card:has(.quest-more) .quest-pick {
+    min-height: 78px;
+  }
+  .result-card:has(.quest-more) .quest-pick-emoji {
+    font-size: 1.8rem;
+  }
+}

@@ -339,8 +339,8 @@
 }
 /* Sneeze: her wrong cubes fly away and vanish */
 .sneeze .fc-cube {
-  animation: fc-sneeze 0.9s 0.25s ease-in both;
-  animation-delay: calc(0.25s + var(--k) * 0.04s);
+  animation: fc-sneeze 0.5s 0.1s ease-in both;
+  animation-delay: calc(0.1s + var(--k) * 0.02s);
 }
 .fc-cursor {
   width: calc(var(--b) * 0.8);
@@ -637,6 +637,19 @@
     font-size: 1.7rem;
   }
 }
+/* The peek card stacks the word over "I'm ready!" */
+.fc-word-card.fc-peek {
+  flex-direction: column;
+  gap: 4px;
+}
+.fc-word-card.fc-peek .heart-word.size-xl {
+  font-size: min(6rem, calc(var(--avail-h) * 0.34), calc((var(--avail-w) - 50px) / (var(--len) * 0.6)));
+}
+.fc-peek .ready-button {
+  min-height: 44px;
+  margin-bottom: 4px;
+}
+
 /* Small phones (iPhone SE / mini, portrait) */
 @media (max-width: 520px) and (max-height: 760px) {
   .feed-chompy {

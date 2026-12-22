@@ -7,6 +7,7 @@ import { sayWord, sfx, speak, stopSpeech } from '../engine/audio';
 import { recordResult } from '../engine/progress';
 import type { GameProps, WordEntry } from '../types';
 import { GAME_META } from './meta';
+import { usePeek } from './peek';
 import { coachFor, letters, useSequencer, type Coach } from './shared';
 import './FeedChompy.css';
 
@@ -18,16 +19,15 @@ import './FeedChompy.css';
  * Per round:
  *  - 1st submission = the RECALL attempt (recorded once, kind 'recall').
  *  - Right → Chompy turns gold, propeller ears spin, rainbow burp, Gold Heart Word.
- *  - Wrong → "BLEHHH! Too sour!", he sneezes the cubes away (her spelling vanishes), a coach line,
- *    a 3-second Peek card, then she rewrites it from memory (kind 'practice').
+ *  - Wrong → "BLEHHH! Too sour!", he sneezes the cubes away (her spelling vanishes), then the Peek card
+ *    appears with the spoken coach line, and she rewrites it from memory (kind 'practice').
  *  - 3rd wrong → copy mode: the word stays visible and only the right next letter is accepted.
  */
 
 const GAME_ID = 'feed-chompy';
 const MAX_TRIES = 3;
-const PEEK_SECONDS = 3;
 const MAX_LETTERS = 14;
-const SNEEZE_MS = 1300;
+const SNEEZE_MS = 700;
 
 type Phase = 'typing' | 'sour' | 'look' | 'copy' | 'correct' | 'copied';
 
@@ -84,13 +84,14 @@ export function FeedChompy({ words, onFinish, onExit }: GameProps) {
   const [phase, setPhase] = useState<Phase>('typing');
   const [tries, setTries] = useState(0);
   const [coach, setCoach] = useState<Coach | null>(null);
-  const [peekLeft, setPeekLeft] = useState<number | null>(null);
   const [wobble, setWobble] = useState(false);
   const [chewing, setChewing] = useState(0);
   /** Her wrong cubes, shown only while they are sneezed off-screen */
   const [sneezed, setSneezed] = useState('');
 
   const seq = useSequencer();
+  const peek = usePeek(seq);
+  const resetPeek = peek.reset;
   const roundRef = useRef(0);
   const recallDoneFor = useRef(-1);
   const accepting = useRef(true);
@@ -128,13 +129,13 @@ export function FeedChompy({ words, onFinish, onExit }: GameProps) {
       setTyped('');
       setTries(0);
       setCoach(null);
-      setPeekLeft(null);
+      resetPeek();
       setSneezed('');
       setChewing(0);
       setPhase('typing');
       accepting.current = true;
     },
-    [seq, words.length, finish],
+    [seq, words.length, finish, resetPeek],
   );
 
   const celebrate = useCallback(
@@ -151,22 +152,13 @@ export function FeedChompy({ words, onFinish, onExit }: GameProps) {
     [seq, goNext],
   );
 
-  const startCountdown = useCallback(
-    (word: string) => {
-      for (let s = PEEK_SECONDS; s >= 1; s--) {
-        seq.later(() => setPeekLeft(s), (PEEK_SECONDS - s) * 1000);
-      }
-      seq.later(() => {
-        setPeekLeft(null);
-        setTyped('');
-        setCoach({ show: 'Covered! Feed him from memory.', say: '' });
-        setPhase('typing');
-        accepting.current = true;
-        speak(`Now you try! ${word}.`);
-      }, PEEK_SECONDS * 1000);
-    },
-    [seq],
-  );
+  const coverWord = useCallback((word: string) => {
+    setTyped('');
+    setCoach({ show: 'Covered! Feed him from memory.', say: '' });
+    setPhase('typing');
+    accepting.current = true;
+    speak(`Now you try! ${word}.`);
+  }, []);
 
   const submit = useCallback(() => {
     if (!entry || !accepting.current) return;
@@ -215,11 +207,10 @@ export function FeedChompy({ words, onFinish, onExit }: GameProps) {
         speak(`${c.say} Now copy it, letter by letter.`);
         return;
       }
-      setPeekLeft(null);
       setPhase('look');
-      seq.speakThen(c.say, () => startCountdown(entry.word));
+      peek.start(c.say, () => coverWord(entry.word));
     }, SNEEZE_MS);
-  }, [entry, phase, typed, target, round, tries, seq, celebrate, startCountdown]);
+  }, [entry, phase, typed, target, round, tries, seq, celebrate, peek, coverWord]);
 
   const onLetter = useCallback(
     (ch: string) => {
@@ -309,9 +300,14 @@ export function FeedChompy({ words, onFinish, onExit }: GameProps) {
               <div className="fc-word-card fc-peek anim-pop">
                 <span className="fc-card-tag">👀 Peek!</span>
                 <HeartWord entry={entry} size="xl" />
-                <span className="fc-countdown" key={peekLeft ?? 'look'} aria-live="polite">
-                  {peekLeft ?? '👀'}
+                <span className="fc-countdown" key={peek.left} aria-live="polite">
+                  {peek.left || '👀'}
                 </span>
+                {peek.canSkip && (
+                  <button className="big-button next ready-button anim-pop" onClick={peek.skip}>
+                    I'm ready! ▶
+                  </button>
+                )}
               </div>
             )}
 

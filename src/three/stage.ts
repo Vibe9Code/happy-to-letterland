@@ -199,7 +199,10 @@ export interface Stage {
   azimuth(): number;
   /** Objects that can be tapped (their userData identifies them) */
   pickables: THREE.Object3D[];
-  onTap: ((obj: THREE.Object3D | null) => void) | null;
+  /** `point` is where the tap landed: on the object, else on the ground (null = the sky) */
+  onTap: ((obj: THREE.Object3D | null, point: THREE.Vector3 | null) => void) | null;
+  /** The grass board and its wooden base */
+  board: THREE.Group;
   /** Called every frame (after tweens) */
   onFrame: ((now: number) => void) | null;
   tween(dur: number, update: (k: number) => void, done?: () => void, delay?: number): void;
@@ -292,6 +295,7 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
   const tweens: Tween[] = [];
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   const stage: Stage = {
     scene,
@@ -302,6 +306,7 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
     onTap: null,
     onFrame: null,
     shared: { cube },
+    board,
     tween(dur, update, done, delay = 0) {
       tweens.push({ start: performance.now() + delay, dur, update, done });
     },
@@ -324,9 +329,11 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
     disposeObject(obj) {
       obj.traverse((node) => {
         const mesh = node as THREE.Mesh;
-        if (mesh.geometry && mesh.geometry !== cube) mesh.geometry.dispose();
+        // Cached geometry and materials (userData.shared) belong to whoever cached them.
+        if (mesh.geometry && mesh.geometry !== cube && !mesh.geometry.userData.shared) mesh.geometry.dispose();
         const mats = mesh.material ? (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) : [];
         for (const m of mats) {
+          if (m.userData.shared) continue;
           const std = m as THREE.MeshStandardMaterial;
           std.map?.dispose();
           m.dispose();
@@ -392,7 +399,7 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
     const hit = raycaster.intersectObjects(stage.pickables, true)[0];
     let obj: THREE.Object3D | null = hit ? hit.object : null;
     while (obj && !obj.userData.pick) obj = obj.parent;
-    stage.onTap(obj);
+    stage.onTap(obj, hit?.point ?? raycaster.ray.intersectPlane(ground, new THREE.Vector3()));
   };
   canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', move);

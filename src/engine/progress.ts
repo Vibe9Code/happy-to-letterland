@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from 'react';
+import { WORDS_BY_ID } from '../data/words';
+import type { GameId } from '../games/meta';
 import type { WeeklyList } from '../types';
+import { emptyTown, MAX_GIFTS, normalizeTown, type TownState } from './townState';
 
 /**
  * All progress lives in localStorage on this device. Nothing personal is ever sent anywhere.
@@ -93,6 +96,40 @@ export interface AwardOutcome {
   justReachedGoal: boolean;
 }
 
+/** A treat she earned on an earlier day that no grown-up has handed over yet. */
+export interface OwedTreat {
+  date: string;
+  treat: string;
+}
+
+/** Today's Star Quest, saved so she can leave and come back to the same place. */
+export interface QuestState {
+  date: string;
+  /** 0 = the first quest of the day, 1 = the second… */
+  run: number;
+  /** Quest games finished (0–3) */
+  index: number;
+  totals: { correct: number; total: number };
+  outcome: AwardOutcome;
+  done: boolean;
+  /** "One more?" games finished after this quest */
+  bonus: GameId[];
+}
+
+/** One visit to a game or to Word Town (grown-ups' play diary). */
+export interface DiaryEntry {
+  id: string;
+  date: string;
+  activity: string;
+  /** Seconds on screen */
+  sec: number;
+  finished: boolean;
+}
+
+export const MAX_OWED_TREATS = 7;
+export const MAX_DIARY = 300;
+export const QUEST_LENGTH = 3;
+
 export const MAX_PLAYS_PER_GAME_PER_DAY = 2;
 export const DEFAULT_TREAT_GOAL: TreatGoal = {
   enabled: false,
@@ -117,6 +154,10 @@ export interface AppState {
   treatGoal: TreatGoal;
   /** Today's stars & per-game counts toward the treat jar (resets at midnight) */
   daily: DailyProgress;
+  town: TownState;
+  quest: QuestState | null;
+  owedTreats: OwedTreat[];
+  diary: DiaryEntry[];
 }
 
 export const CRITTERS = ['🐝', '🦋', '🐞', '🐌', '🐰', '🐱', '🐦', '🐢', '🦔', '🐿️', '🦄', '🐸', '🦊', '🐼', '🐨', '🦉', '🐥', '🐠', '🐶', '🐉'];
@@ -137,6 +178,53 @@ function initialState(): AppState {
     listOverride: null,
     treatGoal: { ...DEFAULT_TREAT_GOAL },
     daily: emptyDaily(),
+    town: emptyTown(),
+    quest: null,
+    owedTreats: [],
+    diary: [],
+  };
+}
+
+export function emptyOutcome(): AwardOutcome {
+  return { stars: 0, critters: [], dailyAdded: 0, capped: false, dailyStars: 0, justReachedGoal: false };
+}
+
+export function freshQuest(run = 0, date = localDate()): QuestState {
+  return { date, run, index: 0, totals: { correct: 0, total: 0 }, outcome: emptyOutcome(), done: false, bonus: [] };
+}
+
+/** A new day: an earned treat nobody handed over is kept as owed, then the jar empties. */
+function rolled(s: AppState, today = localDate()): AppState {
+  if (s.daily.date === today) return s;
+  const { treatGoal: goal, daily } = s;
+  const owes =
+    goal.enabled && !daily.claimed && daily.stars >= goal.target && !s.owedTreats.some((o) => o.date === daily.date);
+  return {
+    ...s,
+    daily: emptyDaily(today),
+    owedTreats: owes ? [...s.owedTreats, { date: daily.date, treat: goal.treat }].slice(-MAX_OWED_TREATS) : s.owedTreats,
+  };
+}
+
+const count = (v: unknown) => Math.max(0, Math.round(Number(v) || 0));
+
+function normalizeQuest(raw: unknown): QuestState | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const q = raw as Partial<QuestState>;
+  if (typeof q.date !== 'string') return null;
+  const index = Math.min(QUEST_LENGTH, count(q.index));
+  return {
+    date: q.date,
+    run: count(q.run),
+    index,
+    totals: { correct: count(q.totals?.correct), total: count(q.totals?.total) },
+    outcome: {
+      ...emptyOutcome(),
+      ...q.outcome,
+      critters: Array.isArray(q.outcome?.critters) ? q.outcome.critters : [],
+    },
+    done: index >= QUEST_LENGTH,
+    bonus: Array.isArray(q.bonus) ? q.bonus.filter((g) => typeof g === 'string') : [],
   };
 }
 
@@ -147,24 +235,34 @@ function normalizeState(parsed: Partial<AppState>): AppState {
   const pin = typeof rawGoal.pin === 'string' && /^\d{4}$/.test(rawGoal.pin) ? rawGoal.pin : '';
   const treat = typeof rawGoal.treat === 'string' && rawGoal.treat.trim() ? rawGoal.treat : DEFAULT_TREAT_GOAL.treat;
   const rawDaily = parsed.daily;
-  const today = localDate();
+  // Keep the saved day as it is here; rolled() below turns an earlier day into today.
   const daily: DailyProgress =
-    rawDaily && rawDaily.date === today
+    rawDaily && typeof rawDaily.date === 'string'
       ? {
-          date: today,
-          stars: Math.max(0, Math.round(Number(rawDaily.stars) || 0)),
+          date: rawDaily.date,
+          stars: count(rawDaily.stars),
           plays: rawDaily.plays && typeof rawDaily.plays === 'object' ? { ...rawDaily.plays } : {},
           claimed: Boolean(rawDaily.claimed),
         }
-      : emptyDaily(today);
-  return {
+      : emptyDaily();
+  const words = parsed.words && typeof parsed.words === 'object' ? parsed.words : {};
+  return rolled({
     ...base,
     ...parsed,
     version: 1,
+    words,
     settings: { ...base.settings, ...parsed.settings },
     treatGoal: { enabled: Boolean(rawGoal.enabled), target, treat, pin },
     daily,
-  };
+    town: normalizeTown(parsed.town, (id) => id.startsWith('piece:') || Object.hasOwn(WORDS_BY_ID, id) || Object.hasOwn(words, id)),
+    quest: normalizeQuest(parsed.quest),
+    owedTreats: (Array.isArray(parsed.owedTreats) ? parsed.owedTreats : [])
+      .filter((o) => o && typeof o.date === 'string' && typeof o.treat === 'string')
+      .slice(-MAX_OWED_TREATS),
+    diary: (Array.isArray(parsed.diary) ? parsed.diary : [])
+      .filter((d) => d && typeof d.id === 'string' && typeof d.date === 'string' && typeof d.activity === 'string' && d.sec >= 0)
+      .slice(-MAX_DIARY),
+  });
 }
 
 function load(): AppState {
@@ -190,6 +288,12 @@ function commit(next: AppState): void {
     /* storage full / private mode — keep in memory */
   }
   listeners.forEach((l) => l());
+}
+
+/** Change saved state (used by engine/town). Return the same object to change nothing. */
+export function update(change: (s: AppState) => AppState): void {
+  const next = change(state);
+  if (next !== state) commit(next);
 }
 
 export function getState(): AppState {
@@ -312,10 +416,7 @@ export function todayDaily(s: AppState = state): DailyProgress {
 
 /** If the calendar day rolled over while the app stayed open, reset today's jar cleanly. */
 export function refreshDayIfNeeded(): void {
-  const today = localDate();
-  if (state.daily.date !== today) {
-    commit({ ...state, daily: emptyDaily(today) });
-  }
+  update((s) => rolled(s));
 }
 
 /** Split a parent-entered treat like "🍬 1 candy" into an icon, clean display label and speech-safe phrase. */
@@ -333,6 +434,7 @@ export function splitTreat(raw: string): { icon: string; label: string; speech: 
  * (counting each game at most MAX_PLAYS_PER_GAME_PER_DAY times per day so it can't be farmed).
  */
 export function awardStars(n: number, gameId?: string): AwardOutcome {
+  refreshDayIfNeeded();
   const prevDaily = todayDaily(state);
   if (n <= 0) {
     return { stars: 0, critters: [], dailyAdded: 0, capped: false, dailyStars: prevDaily.stars, justReachedGoal: false };
@@ -358,7 +460,11 @@ export function awardStars(n: number, gameId?: string): AwardOutcome {
   const justReachedGoal =
     goal.enabled && !prevDaily.claimed && prevDaily.stars < goal.target && nextDaily.stars >= goal.target;
 
-  commit({ ...state, stars, best, critters: [...state.critters, ...unlocked], daily: nextDaily });
+  // The one place presents are given: every finished game anywhere feeds the town.
+  const town =
+    gameId && gameId !== 'word-town' ? { ...state.town, gifts: Math.min(MAX_GIFTS, state.town.gifts + 1) } : state.town;
+
+  commit({ ...state, stars, best, critters: [...state.critters, ...unlocked], daily: nextDaily, town });
   return { stars: n, critters: unlocked, dailyAdded, capped, dailyStars: nextDaily.stars, justReachedGoal };
 }
 
@@ -368,6 +474,7 @@ export function addStars(n: number, gameId?: string): string[] {
 }
 
 export function updateTreatGoal(patch: Partial<TreatGoal>): void {
+  refreshDayIfNeeded();
   const merged = { ...state.treatGoal, ...patch };
   const target = Math.max(3, Math.min(50, Math.round(Number(merged.target) || DEFAULT_TREAT_GOAL.target)));
   const pin = typeof merged.pin === 'string' && /^\d{4}$/.test(merged.pin) ? merged.pin : merged.pin === '' ? '' : state.treatGoal.pin;
@@ -376,14 +483,42 @@ export function updateTreatGoal(patch: Partial<TreatGoal>): void {
 }
 
 export function claimDailyTreat(): void {
+  refreshDayIfNeeded();
   commit({ ...state, daily: { ...todayDaily(state), claimed: true } });
 }
 
 export function unclaimDailyTreat(): void {
+  refreshDayIfNeeded();
   commit({ ...state, daily: { ...todayDaily(state), claimed: false } });
 }
 
+/** A grown-up handed over the oldest owed treat. */
+export function claimOwedTreat(): void {
+  update((s) => ({ ...s, owedTreats: s.owedTreats.slice(1) }));
+}
+
+/** Today's quest (a fresh one on a new day). */
+export function currentQuest(s: AppState = state): QuestState {
+  return s.quest && s.quest.date === localDate() ? s.quest : freshQuest();
+}
+
+export function saveQuest(quest: QuestState): void {
+  update((s) => ({ ...s, quest }));
+}
+
+/** "Play another": after a finished quest, start the next one of the day. */
+export function startNextQuest(): void {
+  const q = currentQuest();
+  if (q.done) saveQuest(freshQuest(q.run + 1));
+}
+
+/** Add or update one visit in the play diary. */
+export function logVisit(entry: DiaryEntry): void {
+  update((s) => ({ ...s, diary: [...s.diary.filter((d) => d.id !== entry.id), entry].slice(-MAX_DIARY) }));
+}
+
 export function resetDailyProgress(): void {
+  refreshDayIfNeeded();
   commit({ ...state, daily: emptyDaily() });
 }
 

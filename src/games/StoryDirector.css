@@ -206,6 +206,26 @@
   border-radius: 16px;
   background: #fff;
 }
+.sd-pad {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.sd-peek.is-over {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  flex-direction: column;
+  justify-content: center;
+  margin: auto;
+  width: min(420px, 100%);
+  height: fit-content;
+  padding: 14px 12px;
+  border: 3px solid var(--edge);
+  border-bottom-width: 7px;
+  box-shadow: 0 10px 22px rgba(39, 64, 94, 0.18);
+}
 .sd-peek-count {
   font-weight: 700;
   font-size: 1.2rem;

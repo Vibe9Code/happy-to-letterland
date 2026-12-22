@@ -8,7 +8,7 @@ import { FRIEND_ORDER, friendLine, friendName, GAME_FRIEND, type FriendId } from
 import { familyOf } from '../data/words';
 import { sfx, speak } from '../engine/audio';
 import { daysUntil, useActiveList } from '../engine/lists';
-import { STARS_PER_CRITTER, useProgress, wordStatus } from '../engine/progress';
+import { CRITTERS, currentQuest, startNextQuest, STARS_PER_CRITTER, useProgress, wordStatus } from '../engine/progress';
 import { GAME_META, GAME_ORDER, questSequence, SECTIONS, type GameId } from '../games/meta';
 import type { Route } from '../routes';
 import './Home.css';
@@ -24,7 +24,11 @@ function countdownLabel(days: number | null): string | null {
 export function Home({ navigate }: { navigate: (r: Route) => void }) {
   const state = useProgress();
   const { list, entries, levels } = useActiveList();
-  const QUEST_SEQUENCE = questSequence();
+  const quest = currentQuest(state);
+  const sequence = questSequence(undefined, quest.run);
+  const things = state.town.items.length + state.town.toybox.length;
+  const gifts = state.town.gifts;
+  const allFound = state.critters.length >= CRITTERS.length;
   const level = Math.max(...levels, 1);
   const name = state.settings.childName.trim();
   const countdown = countdownLabel(daysUntil(list.dictationDate));
@@ -67,7 +71,8 @@ export function Home({ navigate }: { navigate: (r: Route) => void }) {
           className="home-quest"
           onClick={() => {
             sfx('chime');
-            speak("Today's Star Quest! Let's go!");
+            speak(quest.done ? 'Another Star Quest! Let’s go!' : "Today's Star Quest! Let's go!");
+            startNextQuest();
             navigate({ name: 'quest' });
           }}
         >
@@ -77,12 +82,20 @@ export function Home({ navigate }: { navigate: (r: Route) => void }) {
           <span className="home-quest-text">
             <span className="home-quest-title">Today's Star Quest</span>
             <span className="home-quest-sub">
-              {QUEST_SEQUENCE.length} games · about 5 minutes
+              {quest.done
+                ? 'Quest done! ⭐ Play another'
+                : quest.index > 0
+                  ? `${quest.index} of ${sequence.length} done — keep going!`
+                  : `${sequence.length} games`}
             </span>
             <span className="home-quest-steps" aria-hidden>
-              {QUEST_SEQUENCE.map((id) => (
-                <span key={id} className="home-quest-step" style={{ background: GAME_META[id].color }}>
-                  {GAME_META[id].emoji}
+              {sequence.map((id, i) => (
+                <span
+                  key={id}
+                  className={`home-quest-step${i < quest.index ? ' is-done' : ''}`}
+                  style={{ background: GAME_META[id].color }}
+                >
+                  {i < quest.index ? '⭐' : GAME_META[id].emoji}
                 </span>
               ))}
             </span>
@@ -92,6 +105,31 @@ export function Home({ navigate }: { navigate: (r: Route) => void }) {
           </span>
           <span className="home-quest-friend" aria-hidden>
             <Friend id={GAME_FRIEND.quest} mood="cheer" />
+          </span>
+        </button>
+
+        <button
+          className="home-town"
+          onClick={() => {
+            sfx('tap');
+            speak('Word Town!');
+            navigate({ name: 'town' });
+          }}
+        >
+          <span className="home-town-art" aria-hidden>
+            <span>🏠</span>
+            <span>🌳</span>
+            <span>🐄</span>
+          </span>
+          <span className="home-town-text">
+            <span className="home-town-title">Word Town</span>
+            <span className="home-town-sub">
+              {things === 0 ? 'Spell a word and it comes alive!' : `${things} ${things === 1 ? 'thing' : 'things'}`}
+              {gifts > 0 ? ` · ${gifts} 🎁` : ''}
+            </span>
+          </span>
+          <span className="home-quest-go" aria-hidden>
+            Go ▶
           </span>
         </button>
 
@@ -177,7 +215,7 @@ export function Home({ navigate }: { navigate: (r: Route) => void }) {
                 ⭐ {state.stars} {state.stars === 1 ? 'star' : 'stars'} · {state.critters.length}{' '}
                 {state.critters.length === 1 ? 'friend' : 'friends'}
               </span>
-              <span className="home-card-progress">Next friend in {nextFriendIn} ⭐</span>
+              <span className="home-card-progress">{allFound ? 'You found every friend! 🎉' : `Next friend in ${nextFriendIn} ⭐`}</span>
             </span>
           </button>
 

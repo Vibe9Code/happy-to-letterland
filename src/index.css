@@ -603,6 +603,13 @@ h3 {
   border-color: #7fd98f;
 }
 
+/* "I'm ready!" on a peek card */
+.ready-button {
+  min-height: 52px;
+  font-size: 1.15rem;
+  white-space: nowrap;
+}
+
 /* ---------- Overlay + results card ---------- */
 .overlay {
   position: fixed;
@@ -672,6 +679,11 @@ h3 {
 }
 .result-star:nth-child(2).is-on {
   animation-name: star-pop-mid;
+}
+.result-gift {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
 }
 .result-unlock {
   margin: 0;

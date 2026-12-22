@@ -1,0 +1,515 @@
+/* Word Town: town above, three big buttons below. The wish keyboard covers the town while she spells. */
+
+.word-town {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+.wt-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.wt-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.wt-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.wt-chips {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+.wt-chip {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #172033;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wt-toast {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: min(92%, 520px);
+  margin: 0 auto;
+  padding: 8px 18px;
+  border-radius: 22px;
+  background: #fff;
+  color: #172033;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(39, 64, 94, 0.2);
+  pointer-events: none;
+}
+.wt-toast-friend {
+  flex: none;
+  width: 46px;
+  height: 46px;
+}
+.wt-grew {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 12%;
+  color: #fff;
+  font-size: clamp(1.6rem, 7vw, 2.8rem);
+  font-weight: 700;
+  text-shadow: 0 3px 0 #b35900, 0 0 18px rgba(120, 60, 0, 0.6);
+  pointer-events: none;
+}
+.wt-grew small {
+  font-size: 0.6em;
+}
+
+.wt-turn {
+  position: absolute;
+  bottom: 8px;
+  width: 48px;
+  height: 48px;
+  border: 3px solid var(--edge);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #172033;
+  font-size: 1.5rem;
+}
+.wt-turn.left {
+  left: 10px;
+}
+.wt-turn.right {
+  right: 10px;
+}
+
+/* ---------- Dock ---------- */
+.wt-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 86px;
+  padding: 8px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: rgba(255, 255, 255, 0.75);
+}
+.wt-wish {
+  flex: 1;
+  max-width: 420px;
+  min-height: 66px;
+}
+.wt-side {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 76px;
+  min-height: 66px;
+  padding: 0 8px;
+  font-size: 1.7rem;
+}
+.wt-side b {
+  font-size: 1.1rem;
+}
+.wt-side.has-gift {
+  background: #ffe3f1;
+  animation: wt-wiggle 1.8s ease-in-out infinite;
+}
+@keyframes wt-wiggle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  76% {
+    transform: rotate(-9deg);
+  }
+  84% {
+    transform: rotate(8deg);
+  }
+  92% {
+    transform: rotate(-4deg);
+  }
+}
+.wt-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 520px;
+}
+.wt-bar .wt-small {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+  min-height: 66px;
+  padding: 0 4px;
+  line-height: 1.15;
+}
+.wt-bar .wt-small span {
+  font-size: 1.4rem;
+}
+.wt-small {
+  min-height: 56px;
+  padding: 0 0.7em;
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+.wt-hint {
+  color: #172033;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.wt-round {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border: 3px solid var(--edge);
+  border-bottom-width: 6px;
+  border-radius: 18px;
+  background: #fff;
+  color: #172033;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.wt-round:disabled {
+  opacity: 0.4;
+}
+
+/* ---------- Wishes and toybox ---------- */
+.wt-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 10px;
+  background: rgba(30, 60, 100, 0.25);
+}
+.wt-sheet-card {
+  display: grid;
+  gap: 10px;
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 14px 12px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #cdeeff, #f4fbff);
+  color: #172033;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(20, 40, 70, 0.35);
+}
+.wt-sheet-card h2,
+.wt-sheet-card p {
+  margin: 0;
+}
+.wt-sheet-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.wt-clouds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 24px 2px 8px;
+}
+.wt-cloud {
+  position: relative;
+  height: 100px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 3rem;
+  line-height: 1;
+  filter: drop-shadow(0 6px 8px rgba(60, 120, 170, 0.35));
+  animation: bob 2.6s ease-in-out infinite;
+}
+.wt-cloud::before,
+.wt-cloud::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: #fff;
+}
+.wt-cloud::before {
+  top: -20px;
+  left: 16%;
+  width: 46%;
+  aspect-ratio: 1;
+}
+.wt-cloud::after {
+  top: -8px;
+  right: 10%;
+  width: 36%;
+  aspect-ratio: 1;
+}
+.wt-cloud span {
+  position: relative;
+}
+.wt-toys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 8px;
+  max-height: 46dvh;
+  overflow-y: auto;
+  padding: 4px;
+}
+.wt-toy {
+  aspect-ratio: 1;
+  border: 3px solid var(--edge);
+  border-bottom-width: 6px;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+/* ---------- Spelling a wish ---------- */
+.wt-spell {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: linear-gradient(180deg, #a9e0ff, #eef9ff);
+  color: #172033;
+}
+.wt-spell-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.wt-spell-picture {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  background: #fff;
+  font-size: 2.8rem;
+  box-shadow: 0 5px 0 rgba(18, 21, 28, 0.1);
+}
+.wt-line {
+  margin: 0;
+  max-width: 560px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+.wt-tray-area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+}
+.wt-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 22px 10px;
+  border: 3px solid #ffc27a;
+  border-radius: 22px;
+  background: #fff;
+}
+.wt-card-tag {
+  font-weight: 700;
+}
+.wt-peek {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14%;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+}
+.wt-peek .wt-card {
+  min-width: min(300px, 90%);
+  gap: 10px;
+  padding: 10px 22px 16px;
+  box-shadow: 0 16px 36px rgba(20, 40, 70, 0.3);
+}
+/* a short phone: smaller header and keys, so everything stays in view */
+@media (max-height: 720px) {
+  .wt-spell {
+    gap: 4px;
+    padding-top: 4px;
+  }
+  .wt-spell .wt-round,
+  .wt-spell-picture {
+    width: 50px;
+    height: 50px;
+  }
+  .wt-spell-picture {
+    font-size: 2rem;
+  }
+  .wt-line {
+    font-size: 0.95rem;
+    line-height: 1.2;
+  }
+  .wt-spell .pad-key {
+    min-height: 58px;
+  }
+  .wt-spell .letter-pad {
+    gap: 6px;
+  }
+}
+
+.wt-tray,
+.wt-fly {
+  /* letters shrink so a long word still fits on one line */
+  --cube: min(48px, calc((min(100vw, 860px) - 40px) / var(--n) - 5px));
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  min-height: calc(var(--cube) * 1.15);
+}
+.wt-letter {
+  display: grid;
+  place-items: center;
+  width: var(--cube);
+  height: calc(var(--cube) * 1.15);
+  border: 2px solid var(--edge);
+  border-bottom-width: 5px;
+  border-radius: 10px;
+  background: #fff;
+  font-family: var(--font-letters);
+  font-size: calc(var(--cube) * 0.72);
+  font-weight: 700;
+  line-height: 1;
+}
+.wt-cursor {
+  align-self: flex-end;
+  width: var(--cube);
+  height: 6px;
+  border-radius: 3px;
+  background: var(--primary);
+}
+.wt-fly {
+  gap: 1px;
+}
+.wt-fly .wt-letter {
+  background: #ffe27a;
+  animation: wt-fly 0.8s calc(var(--i) * 0.07s) both cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes wt-fly {
+  from {
+    transform: translate(var(--dx), var(--dy)) rotate(220deg) scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* ---------- Flat town (no WebGL) ---------- */
+.wt-flat {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 44px 8px 6px;
+  container-type: size;
+}
+.wt-grid {
+  display: grid;
+  gap: 2px;
+  width: min(100cqw - 16px, 100cqh - 104px);
+  padding: 6px;
+  border-radius: 14px;
+  background: #8b5e3c;
+}
+.wt-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: #c9f3bb;
+  font-size: calc(min(100cqw, 100cqh - 100px) / 16);
+  line-height: 1;
+}
+.wt-cell.odd {
+  background: #b6eba6;
+}
+.wt-cell.free {
+  background: #ffdf4d;
+}
+.wt-cell.learned {
+  background: #ffd23f;
+  box-shadow: inset 0 0 0 2px #e0a800;
+}
+.wt-cell.selected {
+  box-shadow: inset 0 0 0 3px #ff5fae;
+}
+.wt-cell-thing {
+  display: block;
+}
+.wt-cell-thing.jump {
+  animation: cheer-hop 520ms ease 3;
+}
+.wt-flat-hover {
+  font-size: 2rem;
+  line-height: 1;
+}
+.wt-flat-friend {
+  border: 0;
+  background: transparent;
+  font-size: 1.8rem;
+}
+
+.galaxy-mode .wt-dock {
+  background: rgba(16, 16, 44, 0.85);
+}
+.galaxy-mode .wt-hint {
+  color: #f5f8ff;
+}
+.galaxy-mode .wt-spell {
+  background: linear-gradient(180deg, #12122e, #2a2a66);
+  color: #f5f8ff;
+}
+.galaxy-mode .wt-card {
+  color: #172033;
+}

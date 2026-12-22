@@ -80,6 +80,13 @@ export function SentencePolice({ onFinish, onExit }: GameProps) {
     [seq],
   );
 
+  /** Explain the fix; on the last one, let that finish before reading the clean sentence. */
+  const explain = (say: string, last: boolean) => {
+    if (!last) return speak(say);
+    win();
+    seq.speakThen(say, () => speak(r!.clean));
+  };
+
   const win = useCallback(() => {
     if (!r) return;
     if (stats.current.mistakes === 0) stats.current.correct++;
@@ -87,7 +94,6 @@ export function SentencePolice({ onFinish, onExit }: GameProps) {
     setLine('🚔 Goblin caught! Great police work!');
     sfx('boom');
     seq.later(() => sfx('win'), 300);
-    seq.later(() => speak(r.clean), 900);
   }, [r, seq]);
 
   const tapToken = (i: number) => {
@@ -118,10 +124,9 @@ export function SentencePolice({ onFinish, onExit }: GameProps) {
             ? 'A sentence starts with a capital letter!'
             : 'Names start with a capital letter!'
           : kind === 'sneaky'
-            ? 'No capital letters in the middle of a word!'
+            ? 'No capital letters in the middle of a sentence!'
             : 'Two words need a finger space!';
-      speak(say);
-      if (next.size + (end ? 1 : 0) === total) win();
+      explain(say, next.size + (end ? 1 : 0) === total);
     }, 650);
   };
 
@@ -140,8 +145,7 @@ export function SentencePolice({ onFinish, onExit }: GameProps) {
     sfx('correct');
     const say = mark === '?' ? 'Bonk! An asking sentence ends with a question mark!' : 'Bonk! A telling sentence ends with a full stop!';
     setLine(mark === '?' ? '🪃 Bonk! A question mark for an asking sentence!' : '🔨 Bonk! A full stop for a telling sentence!');
-    speak(say);
-    if (fixed.size + 1 === total) win();
+    explain(say, fixed.size + 1 === total);
   };
 
   const next = () => {
