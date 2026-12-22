@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { cheerLine, type FriendId } from '../data/friends';
 import { sfx, speak } from '../engine/audio';
-import { addStars, starsFor } from '../engine/progress';
+import {
+  awardStars,
+  getState,
+  MAX_PLAYS_PER_GAME_PER_DAY,
+  splitTreat,
+  starsFor,
+  todayDaily,
+  type AwardOutcome,
+} from '../engine/progress';
 import { Friend } from './Friend';
 
 interface Props {
@@ -11,6 +19,8 @@ interface Props {
   bonus?: number;
   /** Records the best stars for this game's home card */
   gameId?: string;
+  /** When QuestRunner already awarded each sub-game's stars, pass the combined outcome here so stars aren't double-counted. */
+  preAwarded?: AwardOutcome;
   friend?: FriendId;
   /** Shows a green "Play again" button */
   onAgain?: () => void;
@@ -20,11 +30,21 @@ interface Props {
 
 /**
  * Results card (Numberblocks-style): the friend cheers, 1–3 stars pop in, stars are added once,
- * and any newly unlocked garden friend is announced.
+ * any newly unlocked garden friend is announced, and daily treat jar progress (or celebration!) is shown.
  */
-export function RewardScreen({ correct, total, bonus = 0, gameId, friend = 'biscuit', onAgain, onDone, doneLabel = 'All games' }: Props) {
-  const stars = starsFor(correct, total, bonus);
-  const [critters, setCritters] = useState<string[]>([]);
+export function RewardScreen({
+  correct,
+  total,
+  bonus = 0,
+  gameId,
+  preAwarded,
+  friend = 'biscuit',
+  onAgain,
+  onDone,
+  doneLabel = 'All games',
+}: Props) {
+  const displayStars = starsFor(correct, total, bonus);
+  const [outcome, setOutcome] = useState<AwardOutcome | null>(preAwarded ?? null);
   const [title] = useState(cheerLine);
   const awarded = useRef(false);
 
@@ -32,13 +52,39 @@ export function RewardScreen({ correct, total, bonus = 0, gameId, friend = 'bisc
     // Award exactly once (StrictMode double-invokes effects in dev; refs survive that).
     if (awarded.current) return;
     awarded.current = true;
-    const unlocked = addStars(stars, gameId);
-    setCritters(unlocked);
+    const res = preAwarded ?? awardStars(displayStars, gameId);
+    if (!preAwarded) setOutcome(res);
     sfx('win');
+
+    const { treatGoal } = getState();
+    const daily = todayDaily();
+    const { speech } = splitTreat(treatGoal.treat);
+    const totalEarned = res.stars || displayStars;
+    let treatLine = '';
+    if (treatGoal.enabled && !daily.claimed) {
+      if (res.justReachedGoal) {
+        treatLine = ` You did it! You earned ${speech}! Go show a grown-up!`;
+      } else if (daily.stars < treatGoal.target) {
+        const left = treatGoal.target - daily.stars;
+        if (res.capped) {
+          treatLine = ` Try a different game to fill your treat jar!`;
+        } else {
+          treatLine = ` ${left} more ${left === 1 ? 'star' : 'stars'} to your ${speech}!`;
+        }
+      }
+    }
+
     speak(
-      `${title} ${stars} ${stars === 1 ? 'star' : 'stars'}!${unlocked.length ? ' A new friend came to your garden!' : ''}`,
+      `${title} ${totalEarned} ${totalEarned === 1 ? 'star' : 'stars'}!${res.critters.length ? ' A new friend came to your garden!' : ''}${treatLine}`,
     );
-  }, [stars, gameId, title]);
+  }, [displayStars, gameId, preAwarded, title]);
+
+  const { treatGoal } = getState();
+  const daily = todayDaily();
+  const treat = splitTreat(treatGoal.treat);
+  const remaining = Math.max(0, treatGoal.target - daily.stars);
+  const critters = outcome?.critters ?? [];
+  const totalEarned = outcome?.stars ?? displayStars;
 
   return (
     <div className="overlay is-open" role="dialog" aria-modal="true" aria-labelledby="result-title">
@@ -46,11 +92,11 @@ export function RewardScreen({ correct, total, bonus = 0, gameId, friend = 'bisc
         <div className="result-friend">
           <Friend id={friend} mood="cheer" />
         </div>
-        <div className="result-stars" aria-label={`${stars} of 3 stars`}>
+        <div className="result-stars" aria-label={`${displayStars} of 3 stars`}>
           {[0, 1, 2].map((i) => (
             <span
               key={i}
-              className={i < stars ? 'result-star is-on' : 'result-star'}
+              className={i < displayStars ? 'result-star is-on' : 'result-star'}
               style={{ animationDelay: `${300 + i * 260}ms` }}
               aria-hidden
             >
@@ -59,6 +105,7 @@ export function RewardScreen({ correct, total, bonus = 0, gameId, friend = 'bisc
           ))}
         </div>
         <h2 id="result-title">{title}</h2>
+        {preAwarded && totalEarned > 3 && <p className="result-quest-total">⭐ +{totalEarned} stars earned in your Quest!</p>}
         {total > 0 && (
           <p className="overlay-sub">
             {correct} of {total} right first time{bonus > 0 ? ' + a bonus star' : ''}
@@ -68,6 +115,36 @@ export function RewardScreen({ correct, total, bonus = 0, gameId, friend = 'bisc
           <p className="result-unlock">
             New garden friend! <span className="big-emoji">{critters.join(' ')}</span>
           </p>
+        )}
+        {treatGoal.enabled && outcome && !daily.claimed && (
+          outcome.justReachedGoal ? (
+            <div className="result-treat is-won" role="status">
+              <span className="result-treat-emoji" aria-hidden>
+                {treat.icon}
+              </span>
+              <strong>🎉 You did it! You earned {treat.label}!</strong>
+              <span>Go show a grown-up!</span>
+            </div>
+          ) : daily.stars >= treatGoal.target ? (
+            <div className="result-treat is-won" role="status">
+              <span>
+                {treat.icon} Your <strong>{treat.label}</strong> is ready! Go show a grown-up!
+              </span>
+            </div>
+          ) : outcome.capped ? (
+            <div className="result-treat is-cap" role="status">
+              <span>
+                {treat.icon} {daily.stars} / {treatGoal.target} stars today · This game counted {MAX_PLAYS_PER_GAME_PER_DAY} times today — try another game for your treat jar!
+              </span>
+            </div>
+          ) : (
+            <div className="result-treat" role="status">
+              <span>
+                {treat.icon} <strong>{daily.stars} / {treatGoal.target}</strong> stars today · {remaining} more{' '}
+                {remaining === 1 ? 'star' : 'stars'} to your {treat.label}!
+              </span>
+            </div>
+          )
         )}
         <div className="result-actions">
           {onAgain && (

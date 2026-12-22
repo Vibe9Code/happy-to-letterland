@@ -4,6 +4,7 @@ import { RewardScreen } from '../components/RewardScreen';
 import { TopBar } from '../components/TopBar';
 import { sfx, speak, stopSpeech } from '../engine/audio';
 import { daysUntil, useActiveList } from '../engine/lists';
+import { awardStars, starsFor, type AwardOutcome } from '../engine/progress';
 import { pickMixed } from '../engine/scheduler';
 import { GAMES, questSequence, type GameId } from '../games/registry';
 import type { GameResult, WordEntry } from '../types';
@@ -12,9 +13,9 @@ import './QuestRunner.css';
 type Phase = 'game' | 'between' | 'done';
 
 /**
- * Daily Star Quest: plays today's questSequence() back to back with fresh scheduler-picked words for each game,
- * shows a short "Next:" card between games, then one RewardScreen for all seeds earned.
- * Seeds are awarded only by RewardScreen (once).
+ * Daily Star Quest: plays today's questSequence() (3 games) back to back with fresh scheduler-picked words.
+ * Each of the 3 games awards its own 1–3 stars (up to 9 stars total for a full quest) and counts as 1 play
+ * of that game toward the daily treat jar cap. RewardScreen displays the combined summary at the end.
  */
 export function QuestRunner({ onExit }: { onExit: () => void }) {
   const { entries, extras, list, loading } = useActiveList();
@@ -23,6 +24,15 @@ export function QuestRunner({ onExit }: { onExit: () => void }) {
   const [phase, setPhase] = useState<Phase>('game');
   const [words, setWords] = useState<WordEntry[] | null>(null);
   const [total, setTotal] = useState({ correct: 0, total: 0 });
+  const [lastEarned, setLastEarned] = useState(0);
+  const [questOutcome, setQuestOutcome] = useState<AwardOutcome>({
+    stars: 0,
+    critters: [],
+    dailyAdded: 0,
+    capped: false,
+    dailyStars: 0,
+    justReachedGoal: false,
+  });
   /** Games already finished — guards against a game calling onFinish twice. */
   const finished = useRef(new Set<number>());
 
@@ -40,12 +50,23 @@ export function QuestRunner({ onExit }: { onExit: () => void }) {
 
   // Announce the next game on the interstitial.
   useEffect(() => {
-    if (nextGame) speak(`Great! Next: ${nextGame.title}!`);
-  }, [nextGame]);
+    if (nextGame) speak(`Great! ${lastEarned} ${lastEarned === 1 ? 'star' : 'stars'}! Next: ${nextGame.title}!`);
+  }, [nextGame, lastEarned]);
 
   const onFinish = (r: GameResult) => {
     if (finished.current.has(index)) return;
     finished.current.add(index);
+    const subStars = starsFor(r.correct, r.total, r.bonus ?? 0);
+    const out = awardStars(subStars, gameId);
+    setLastEarned(subStars);
+    setQuestOutcome((prev) => ({
+      stars: prev.stars + out.stars,
+      critters: [...prev.critters, ...out.critters],
+      dailyAdded: prev.dailyAdded + out.dailyAdded,
+      capped: prev.dailyAdded + out.dailyAdded === 0 && (prev.capped || out.capped),
+      dailyStars: out.dailyStars,
+      justReachedGoal: prev.justReachedGoal || out.justReachedGoal,
+    }));
     setTotal((t) => ({ correct: t.correct + r.correct, total: t.total + r.total }));
     setWords(null);
     setPhase(index + 1 >= QUEST_SEQUENCE.length ? 'done' : 'between');
@@ -59,7 +80,19 @@ export function QuestRunner({ onExit }: { onExit: () => void }) {
     setPhase('game');
   };
 
-  if (phase === 'done') return <RewardScreen correct={total.correct} total={total.total} gameId="quest" friend="biscuit" doneLabel="Home" onDone={onExit} />;
+  if (phase === 'done') {
+    return (
+      <RewardScreen
+        correct={total.correct}
+        total={total.total}
+        gameId="quest"
+        preAwarded={questOutcome}
+        friend="biscuit"
+        doneLabel="Home"
+        onDone={onExit}
+      />
+    );
+  }
 
   if (phase === 'between' && nextGame) {
     const exit = () => {
@@ -80,10 +113,10 @@ export function QuestRunner({ onExit }: { onExit: () => void }) {
             </div>
             <QuestStars done={index + 1} sequence={QUEST_SEQUENCE} />
             <h2 id="quest-great" className="quest-great">
-              Great!
+              Great! +{lastEarned} ⭐
             </h2>
             <p className="overlay-sub">
-              {total.correct} of {total.total} right so far
+              {total.correct} of {total.total} right so far · {questOutcome.stars} ⭐ earned
             </p>
             <div className="result-actions">
               <button className="big-button next quest-next" onClick={goNext}>

@@ -4,7 +4,7 @@ import { TopBar } from '../components/TopBar';
 import { friendName } from '../data/friends';
 import { SPARK_TABS, SPARKS, type SparkTab } from '../data/sentenceGames';
 import { sfx, speak, stopSpeech } from '../engine/audio';
-import { addStars } from '../engine/progress';
+import { awardStars, getState, MAX_PLAYS_PER_GAME_PER_DAY, splitTreat, todayDaily, type AwardOutcome } from '../engine/progress';
 import { letters } from '../games/shared';
 import './BookBuddy.css';
 
@@ -33,6 +33,7 @@ export function BookBuddy({ onExit }: { onExit: () => void }) {
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
   const [hold, setHold] = useState(0);
+  const [outcome, setOutcome] = useState<AwardOutcome | null>(null);
   const startRef = useRef(0);
   const bankRef = useRef(0);
   const holdStart = useRef<number | null>(null);
@@ -86,9 +87,23 @@ export function BookBuddy({ onExit }: { onExit: () => void }) {
         if (k >= 1 && !awarded.current) {
           awarded.current = true;
           holdStart.current = null;
-          addStars(3, 'book-buddy');
+          const res = awardStars(3, 'book-buddy');
+          setOutcome(res);
           sfx('win');
-          speak(`High five! Three stars! You did a whole book page with ${pip}!`);
+          const { treatGoal } = getState();
+          const daily = todayDaily();
+          const { speech } = splitTreat(treatGoal.treat);
+          let treatLine = '';
+          if (treatGoal.enabled && !daily.claimed) {
+            if (res.justReachedGoal) treatLine = ` You did it! You earned ${speech}! Go show a grown-up!`;
+            else if (daily.stars < treatGoal.target) {
+              const left = treatGoal.target - daily.stars;
+              treatLine = res.capped
+                ? ' Try a different game to fill your treat jar!'
+                : ` ${left} more ${left === 1 ? 'star' : 'stars'} to your ${speech}!`;
+            }
+          }
+          speak(`High five! Three stars! You did a whole book page with ${pip}!${treatLine}`);
           setPhase('done');
           return;
         }
@@ -202,22 +217,52 @@ export function BookBuddy({ onExit }: { onExit: () => void }) {
           </div>
         )}
 
-        {phase === 'done' && (
-          <div className="bb-card anim-pop">
-            <div className="bb-friend">
-              <Friend id="pip" mood="cheer" />
+        {phase === 'done' && (() => {
+          const { treatGoal } = getState();
+          const daily = todayDaily();
+          const treat = splitTreat(treatGoal.treat);
+          const remaining = Math.max(0, treatGoal.target - daily.stars);
+          return (
+            <div className="bb-card anim-pop">
+              <div className="bb-friend">
+                <Friend id="pip" mood="cheer" />
+              </div>
+              <div className="bb-stars" aria-label="3 stars">
+                <span>★</span>
+                <span>★</span>
+                <span>★</span>
+              </div>
+              <h2>Book page done! +3 ⭐</h2>
+              {treatGoal.enabled && outcome && !daily.claimed && (
+                outcome.justReachedGoal || daily.stars >= treatGoal.target ? (
+                  <div className="result-treat is-won" role="status">
+                    <span className="result-treat-emoji" aria-hidden>
+                      {treat.icon}
+                    </span>
+                    <strong>🎉 You did it! You earned {treat.label}!</strong>
+                    <span>Go show a grown-up!</span>
+                  </div>
+                ) : outcome.capped ? (
+                  <div className="result-treat is-cap" role="status">
+                    <span>
+                      {treat.icon} {daily.stars} / {treatGoal.target} stars today · Book Buddy counted {MAX_PLAYS_PER_GAME_PER_DAY} times today — try a game for your treat jar!
+                    </span>
+                  </div>
+                ) : (
+                  <div className="result-treat" role="status">
+                    <span>
+                      {treat.icon} <strong>{daily.stars} / {treatGoal.target}</strong> stars today · {remaining} more{' '}
+                      {remaining === 1 ? 'star' : 'stars'} to your {treat.label}!
+                    </span>
+                  </div>
+                )
+              )}
+              <button className="big-button next bb-go" onClick={onExit}>
+                Home
+              </button>
             </div>
-            <div className="bb-stars" aria-label="3 stars">
-              <span>★</span>
-              <span>★</span>
-              <span>★</span>
-            </div>
-            <h2>Book page done! +3 ⭐</h2>
-            <button className="big-button next bb-go" onClick={onExit}>
-              Home
-            </button>
-          </div>
-        )}
+          );
+        })()}
       </main>
     </div>
   );

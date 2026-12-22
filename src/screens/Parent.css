@@ -177,15 +177,18 @@
 
 .parent-toggle {
   display: inline-flex;
+  flex-wrap: wrap;
   width: fit-content;
+  max-width: 100%;
   padding: 4px;
   gap: 4px;
   border-radius: 16px;
   background: #eef3f9;
 }
 .parent-toggle button {
-  min-width: 104px;
+  min-width: 84px;
   min-height: 44px;
+  padding: 0 12px;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -266,6 +269,11 @@
 .parent-btn.primary {
   border-color: rgba(18, 21, 28, 0.15);
   background: var(--primary);
+  color: #fff;
+}
+.parent-btn.good {
+  border-color: rgba(18, 21, 28, 0.15);
+  background: var(--good);
   color: #fff;
 }
 .parent-btn.danger {
@@ -455,6 +463,84 @@
 }
 .parent-mistake {
   white-space: nowrap;
+}
+
+/* Daily treat goal */
+.parent-treat-locked {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.parent-treat-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--panel-soft);
+}
+.parent-treat-open {
+  display: grid;
+  gap: 6px;
+}
+.parent-target-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.parent-target-val {
+  min-width: 68px;
+  text-align: center;
+  font-size: 1.2em;
+}
+.parent-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.parent-chip {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.9em;
+  font-weight: 600;
+}
+.parent-chip.on {
+  border-color: var(--primary);
+  background: #eaf4ff;
+  color: #134a7a;
+}
+.parent-treat-today {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--panel-soft);
+}
+.parent-treat-plays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.parent-play-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.parent-play-pill.is-cap {
+  border-color: #f2c97d;
+  background: #fff9eb;
+  color: #8a4b00;
 }
 
 .parent-foot {

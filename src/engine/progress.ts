@@ -56,6 +56,51 @@ export type InkId = 'classic' | 'rainbow' | 'gold' | 'bubble' | 'galaxy';
 /** Stars needed to unlock each Magic Frosting ink. */
 export const INK_UNLOCK: Record<InkId, number> = { classic: 0, rainbow: 0, gold: 10, bubble: 25, galaxy: 50 };
 
+export interface TreatGoal {
+  /** Off until a grown-up turns it on */
+  enabled: boolean;
+  /** Daily star target (3–50, default 12) */
+  target: number;
+  /** Grown-up-defined treat text, e.g. "🍬 1 candy" */
+  treat: string;
+  /** 4-digit grown-up PIN ('' = not set yet) */
+  pin: string;
+}
+
+export interface DailyProgress {
+  /** Local date YYYY-MM-DD — resets automatically at midnight */
+  date: string;
+  /** Stars counted toward today's treat jar */
+  stars: number;
+  /** Completed plays per game id counted today (capped at MAX_PLAYS_PER_GAME_PER_DAY) */
+  plays: Record<string, number>;
+  /** True once a grown-up taps "Treat given ✓" today */
+  claimed: boolean;
+}
+
+export interface AwardOutcome {
+  /** Total stars added to overall counter */
+  stars: number;
+  /** Newly unlocked garden critters */
+  critters: string[];
+  /** Stars added to today's treat jar (0 if this game already hit its daily cap) */
+  dailyAdded: number;
+  /** True if this game already counted MAX_PLAYS_PER_GAME_PER_DAY times today */
+  capped: boolean;
+  /** Updated treat-jar star total for today */
+  dailyStars: number;
+  /** True if this award just reached today's enabled, unclaimed treat goal */
+  justReachedGoal: boolean;
+}
+
+export const MAX_PLAYS_PER_GAME_PER_DAY = 2;
+export const DEFAULT_TREAT_GOAL: TreatGoal = {
+  enabled: false,
+  target: 12,
+  treat: '🍬 1 candy',
+  pin: '',
+};
+
 export interface AppState {
   version: 1;
   settings: Settings;
@@ -68,10 +113,18 @@ export interface AppState {
   critters: string[];
   /** Parent's on-device override of public/lists/current.json */
   listOverride: WeeklyList | null;
+  /** Adult-configured daily treat goal (protected by a 4-digit PIN) */
+  treatGoal: TreatGoal;
+  /** Today's stars & per-game counts toward the treat jar (resets at midnight) */
+  daily: DailyProgress;
 }
 
 export const CRITTERS = ['🐝', '🦋', '🐞', '🐌', '🐰', '🐱', '🐦', '🐢', '🦔', '🐿️', '🦄', '🐸', '🦊', '🐼', '🐨', '🦉', '🐥', '🐠', '🐶', '🐉'];
 export const STARS_PER_CRITTER = 5;
+
+function emptyDaily(date = localDate()): DailyProgress {
+  return { date, stars: 0, plays: {}, claimed: false };
+}
 
 function initialState(): AppState {
   return {
@@ -82,6 +135,35 @@ function initialState(): AppState {
     best: {},
     critters: [],
     listOverride: null,
+    treatGoal: { ...DEFAULT_TREAT_GOAL },
+    daily: emptyDaily(),
+  };
+}
+
+function normalizeState(parsed: Partial<AppState>): AppState {
+  const base = initialState();
+  const rawGoal = { ...base.treatGoal, ...parsed.treatGoal };
+  const target = Math.max(3, Math.min(50, Math.round(Number(rawGoal.target) || DEFAULT_TREAT_GOAL.target)));
+  const pin = typeof rawGoal.pin === 'string' && /^\d{4}$/.test(rawGoal.pin) ? rawGoal.pin : '';
+  const treat = typeof rawGoal.treat === 'string' && rawGoal.treat.trim() ? rawGoal.treat : DEFAULT_TREAT_GOAL.treat;
+  const rawDaily = parsed.daily;
+  const today = localDate();
+  const daily: DailyProgress =
+    rawDaily && rawDaily.date === today
+      ? {
+          date: today,
+          stars: Math.max(0, Math.round(Number(rawDaily.stars) || 0)),
+          plays: rawDaily.plays && typeof rawDaily.plays === 'object' ? { ...rawDaily.plays } : {},
+          claimed: Boolean(rawDaily.claimed),
+        }
+      : emptyDaily(today);
+  return {
+    ...base,
+    ...parsed,
+    version: 1,
+    settings: { ...base.settings, ...parsed.settings },
+    treatGoal: { enabled: Boolean(rawGoal.enabled), target, treat, pin },
+    daily,
   };
 }
 
@@ -89,9 +171,9 @@ function load(): AppState {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return initialState();
-    const parsed = JSON.parse(raw) as AppState;
+    const parsed = JSON.parse(raw) as Partial<AppState>;
     if (parsed.version !== 1) return initialState();
-    return { ...initialState(), ...parsed, settings: { ...initialState().settings, ...parsed.settings } };
+    return normalizeState(parsed);
   } catch {
     return initialState();
   }
@@ -222,15 +304,87 @@ export function starsFor(correct: number, total: number, bonus = 0): number {
   return Math.min(3, base + bonus);
 }
 
-/** Add stars for a finished game; records the game's best; returns any newly unlocked garden critters. */
-export function addStars(n: number, gameId?: string): string[] {
-  if (n <= 0) return [];
+/** Return today's daily treat progress, resetting automatically after midnight. */
+export function todayDaily(s: AppState = state): DailyProgress {
+  const today = localDate();
+  return s.daily.date === today ? s.daily : emptyDaily(today);
+}
+
+/** If the calendar day rolled over while the app stayed open, reset today's jar cleanly. */
+export function refreshDayIfNeeded(): void {
+  const today = localDate();
+  if (state.daily.date !== today) {
+    commit({ ...state, daily: emptyDaily(today) });
+  }
+}
+
+/** Split a parent-entered treat like "🍬 1 candy" into an icon, clean display label and speech-safe phrase. */
+export function splitTreat(raw: string): { icon: string; label: string; speech: string } {
+  const trimmed = raw.trim() || DEFAULT_TREAT_GOAL.treat;
+  const match = trimmed.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*(.*)$/u);
+  const icon = match ? match[1] : '🎁';
+  const label = (match ? match[2] : trimmed).trim() || 'your treat';
+  const speech = label.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').replace(/\s+/g, ' ').trim() || 'your treat';
+  return { icon, label, speech };
+}
+
+/**
+ * Add stars for a finished game; records the game's best; updates today's treat jar
+ * (counting each game at most MAX_PLAYS_PER_GAME_PER_DAY times per day so it can't be farmed).
+ */
+export function awardStars(n: number, gameId?: string): AwardOutcome {
+  const prevDaily = todayDaily(state);
+  if (n <= 0) {
+    return { stars: 0, critters: [], dailyAdded: 0, capped: false, dailyStars: prevDaily.stars, justReachedGoal: false };
+  }
   const stars = state.stars + n;
   const shouldHave = Math.min(CRITTERS.length, Math.floor(stars / STARS_PER_CRITTER));
   const unlocked = CRITTERS.slice(state.critters.length, shouldHave);
   const best = gameId ? { ...state.best, [gameId]: Math.max(state.best[gameId] ?? 0, Math.min(3, n)) } : state.best;
-  commit({ ...state, stars, best, critters: [...state.critters, ...unlocked] });
-  return unlocked;
+
+  const playKey = gameId || 'other';
+  const prevPlays = prevDaily.plays[playKey] ?? 0;
+  const capped = prevPlays >= MAX_PLAYS_PER_GAME_PER_DAY;
+  const dailyAdded = capped ? 0 : n;
+  const nextDaily: DailyProgress = capped
+    ? prevDaily
+    : {
+        ...prevDaily,
+        stars: prevDaily.stars + dailyAdded,
+        plays: { ...prevDaily.plays, [playKey]: prevPlays + 1 },
+      };
+
+  const goal = state.treatGoal;
+  const justReachedGoal =
+    goal.enabled && !prevDaily.claimed && prevDaily.stars < goal.target && nextDaily.stars >= goal.target;
+
+  commit({ ...state, stars, best, critters: [...state.critters, ...unlocked], daily: nextDaily });
+  return { stars: n, critters: unlocked, dailyAdded, capped, dailyStars: nextDaily.stars, justReachedGoal };
+}
+
+/** Add stars for a finished game; records the game's best; returns any newly unlocked garden critters. */
+export function addStars(n: number, gameId?: string): string[] {
+  return awardStars(n, gameId).critters;
+}
+
+export function updateTreatGoal(patch: Partial<TreatGoal>): void {
+  const merged = { ...state.treatGoal, ...patch };
+  const target = Math.max(3, Math.min(50, Math.round(Number(merged.target) || DEFAULT_TREAT_GOAL.target)));
+  const pin = typeof merged.pin === 'string' && /^\d{4}$/.test(merged.pin) ? merged.pin : merged.pin === '' ? '' : state.treatGoal.pin;
+  const treat = typeof merged.treat === 'string' ? merged.treat : state.treatGoal.treat;
+  commit({ ...state, treatGoal: { enabled: Boolean(merged.enabled), target, treat, pin } });
+}
+
+export function claimDailyTreat(): void {
+  commit({ ...state, daily: { ...todayDaily(state), claimed: true } });
+}
+
+export function unclaimDailyTreat(): void {
+  commit({ ...state, daily: { ...todayDaily(state), claimed: false } });
+}
+
+export function resetDailyProgress(): void {
+  commit({ ...state, daily: emptyDaily() });
 }
 
 export function updateSettings(patch: Partial<Settings>): void {
@@ -242,7 +396,12 @@ export function setListOverride(list: WeeklyList | null): void {
 }
 
 export function resetProgress(): void {
-  commit({ ...initialState(), settings: state.settings, listOverride: state.listOverride });
+  commit({
+    ...initialState(),
+    settings: state.settings,
+    listOverride: state.listOverride,
+    treatGoal: state.treatGoal,
+  });
 }
 
 export function exportBackup(): string {
@@ -251,9 +410,9 @@ export function exportBackup(): string {
 
 export function importBackup(json: string): boolean {
   try {
-    const parsed = JSON.parse(json) as AppState;
+    const parsed = JSON.parse(json) as Partial<AppState>;
     if (parsed.version !== 1 || typeof parsed.words !== 'object') return false;
-    commit({ ...initialState(), ...parsed, settings: { ...initialState().settings, ...parsed.settings } });
+    commit(normalizeState(parsed));
     return true;
   } catch {
     return false;

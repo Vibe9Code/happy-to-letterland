@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type PointerEvent } from 'react';
 import { Friend } from '../components/Friend';
+import { PinModal } from '../components/PinModal';
 import { TopBar } from '../components/TopBar';
 import { FRIEND_ORDER, FRIENDS, friendName, setFriendName, type FriendId } from '../data/friends';
 import { PATTERN_ORDER, PATTERNS } from '../data/patterns';
@@ -8,12 +9,19 @@ import { currentVoiceName, englishVoices, isFemaleVoice, setVoiceName, speak, st
 import { resolveWord } from '../engine/chunker';
 import { useActiveList } from '../engine/lists';
 import {
+  claimDailyTreat,
   exportBackup,
   importBackup,
   localDate,
+  MAX_PLAYS_PER_GAME_PER_DAY,
+  resetDailyProgress,
   resetProgress,
   setListOverride,
+  splitTreat,
+  todayDaily,
+  unclaimDailyTreat,
   updateSettings,
+  updateTreatGoal,
   useProgress,
   wordStatus,
   type Tier,
@@ -116,6 +124,7 @@ function ParentArea({ onExit }: { onExit: () => void }) {
       <TopBar title="Grown-ups" onHome={onExit} />
       <main className="parent">
         <SettingsSection />
+        <TreatGoalSection />
         <VoiceSection />
         <FriendsSection />
         <ListSection />
@@ -171,7 +180,292 @@ function SettingsSection() {
   );
 }
 
-/* 1a. Voice + extra words ------------------------------------------- */
+/* 1a. Daily treat goal (PIN-protected) ------------------------------ */
+
+const TARGET_PRESETS = [6, 9, 12, 15, 18];
+const TREAT_PRESETS = ['🍬 1 candy', '📺 10 min cartoons', '🛝 Trip to the park', '🍦 Ice cream', '📖 Extra story'];
+
+function TreatGoalSection() {
+  const state = useProgress();
+  const { treatGoal } = state;
+  const daily = todayDaily(state);
+  const { icon, label } = splitTreat(treatGoal.treat);
+  const [unlocked, setUnlocked] = useState(false);
+  const [pinDialog, setPinDialog] = useState<null | { mode: 'verify' | 'create'; action: 'unlock' | 'enable' | 'claim' | 'change-pin' }>(null);
+  const [msg, setMsg] = useState('');
+
+  const hasPin = treatGoal.pin.length === 4;
+  const reached = daily.stars >= treatGoal.target;
+  const playEntries = Object.entries(daily.plays).filter(([, count]) => count > 0);
+
+  const handlePinSuccess = (pin: string) => {
+    const action = pinDialog?.action;
+    setPinDialog(null);
+    if (action === 'enable') {
+      updateTreatGoal({ pin, enabled: true });
+      setUnlocked(true);
+      setMsg('Daily treat goal is on! PIN saved.');
+    } else if (action === 'unlock') {
+      if (!hasPin) updateTreatGoal({ pin });
+      setUnlocked(true);
+      setMsg('');
+    } else if (action === 'claim') {
+      if (!hasPin) updateTreatGoal({ pin });
+      claimDailyTreat();
+      setUnlocked(true);
+      setMsg('Marked as given today ✓');
+    } else if (action === 'change-pin') {
+      updateTreatGoal({ pin });
+      setMsg('4-digit PIN updated ✓');
+    }
+  };
+
+  return (
+    <section className="parent-card">
+      <h2>🍬 Daily treat goal</h2>
+      <p className="parent-note">
+        Set a daily star target for a real-life treat. One Star Quest earns up to 9 ⭐ and Book Buddy gives 3 ⭐. Each
+        game counts at most {MAX_PLAYS_PER_GAME_PER_DAY} times a day toward the treat, and the jar resets at midnight.
+      </p>
+
+      {!unlocked ? (
+        <div className="parent-treat-locked">
+          <div className="parent-treat-summary">
+            <span className={`parent-status ${treatGoal.enabled ? (reached && !daily.claimed ? 'growing' : 'mastered') : ''}`}>
+              {treatGoal.enabled ? 'On' : 'Off'}
+            </span>
+            <span>
+              {icon} <strong>{label}</strong> · {treatGoal.target} ⭐ / day
+            </span>
+            {treatGoal.enabled && (
+              <span className="parent-note">
+                Today: <strong>{daily.stars} / {treatGoal.target} ⭐</strong>
+                {daily.claimed ? ' · Treat given ✓' : reached ? ' · Ready for treat!' : ''}
+              </span>
+            )}
+          </div>
+          <div className="parent-actions">
+            {!hasPin && !treatGoal.enabled ? (
+              <button
+                type="button"
+                className="parent-btn primary"
+                onClick={() => {
+                  setMsg('');
+                  setPinDialog({ mode: 'create', action: 'enable' });
+                }}
+              >
+                🔐 Set PIN &amp; turn on
+              </button>
+            ) : (
+              <>
+                {treatGoal.enabled && reached && !daily.claimed && (
+                  <button
+                    type="button"
+                    className="parent-btn good"
+                    onClick={() => {
+                      setMsg('');
+                      setPinDialog({ mode: hasPin ? 'verify' : 'create', action: 'claim' });
+                    }}
+                  >
+                    🔐 Treat given ✓
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="parent-btn primary"
+                  onClick={() => {
+                    setMsg('');
+                    setPinDialog({ mode: hasPin ? 'verify' : 'create', action: 'unlock' });
+                  }}
+                >
+                  🔐 Enter PIN to edit
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="parent-treat-open">
+          <div className="parent-field">
+            <span>Daily treat goal</span>
+            <div className="parent-toggle" role="group" aria-label="Daily treat goal on or off">
+              <button
+                type="button"
+                className={!treatGoal.enabled ? 'active' : ''}
+                aria-pressed={!treatGoal.enabled}
+                onClick={() => updateTreatGoal({ enabled: false })}
+              >
+                Off
+              </button>
+              <button
+                type="button"
+                className={treatGoal.enabled ? 'active' : ''}
+                aria-pressed={treatGoal.enabled}
+                onClick={() => updateTreatGoal({ enabled: true })}
+              >
+                On
+              </button>
+            </div>
+          </div>
+
+          <div className="parent-field">
+            <span>Stars needed each day</span>
+            <div className="parent-target-row">
+              <button
+                type="button"
+                className="parent-btn small"
+                disabled={treatGoal.target <= 3}
+                onClick={() => updateTreatGoal({ target: treatGoal.target - 1 })}
+                aria-label="Decrease target by 1 star"
+              >
+                −
+              </button>
+              <strong className="parent-target-val">⭐ {treatGoal.target}</strong>
+              <button
+                type="button"
+                className="parent-btn small"
+                disabled={treatGoal.target >= 50}
+                onClick={() => updateTreatGoal({ target: treatGoal.target + 1 })}
+                aria-label="Increase target by 1 star"
+              >
+                +
+              </button>
+              <div className="parent-presets" role="group" aria-label="Quick star targets">
+                {TARGET_PRESETS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={treatGoal.target === n ? 'parent-chip on' : 'parent-chip'}
+                    onClick={() => updateTreatGoal({ target: n })}
+                  >
+                    {n} ⭐
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <label className="parent-field">
+            <span>Treat (shown on the home screen and celebration)</span>
+            <input
+              type="text"
+              value={treatGoal.treat}
+              maxLength={40}
+              autoComplete="off"
+              placeholder="🍬 1 candy"
+              onChange={(e) => updateTreatGoal({ treat: e.target.value })}
+            />
+          </label>
+          <div className="parent-presets" aria-label="Treat ideas">
+            {TREAT_PRESETS.map((idea) => (
+              <button
+                key={idea}
+                type="button"
+                className={treatGoal.treat.trim() === idea ? 'parent-chip on' : 'parent-chip'}
+                onClick={() => updateTreatGoal({ treat: idea })}
+              >
+                {idea}
+              </button>
+            ))}
+          </div>
+
+          <div className="parent-treat-today">
+            <div>
+              <strong>Today:</strong> ⭐ {daily.stars} / {treatGoal.target}
+              {daily.claimed ? ' · Treat given ✓' : reached ? ' · 🎉 Goal reached!' : ''}
+            </div>
+            {playEntries.length > 0 && (
+              <div className="parent-treat-plays">
+                {playEntries.map(([gid, count]) => (
+                  <span key={gid} className={count >= MAX_PLAYS_PER_GAME_PER_DAY ? 'parent-play-pill is-cap' : 'parent-play-pill'}>
+                    {gameName(gid)}: {count}/{MAX_PLAYS_PER_GAME_PER_DAY}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="parent-actions">
+              {!daily.claimed && reached && (
+                <button
+                  type="button"
+                  className="parent-btn good"
+                  onClick={() => {
+                    claimDailyTreat();
+                    setMsg('Treat marked as given today ✓');
+                  }}
+                >
+                  Treat given ✓
+                </button>
+              )}
+              {daily.claimed && (
+                <button
+                  type="button"
+                  className="parent-btn small"
+                  onClick={() => {
+                    unclaimDailyTreat();
+                    setMsg('Treat unmarked.');
+                  }}
+                >
+                  Undo treat given
+                </button>
+              )}
+              {(daily.stars > 0 || daily.claimed) && (
+                <button
+                  type="button"
+                  className="parent-btn small"
+                  onClick={() => {
+                    resetDailyProgress();
+                    setMsg("Today's treat jar reset to 0.");
+                  }}
+                >
+                  Reset today's jar
+                </button>
+              )}
+              <button
+                type="button"
+                className="parent-btn small"
+                onClick={() => {
+                  setMsg('');
+                  setPinDialog({ mode: 'create', action: 'change-pin' });
+                }}
+              >
+                🔑 Change 4-digit PIN
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {msg && <p className="parent-msg ok">{msg}</p>}
+
+      {pinDialog && (
+        <PinModal
+          mode={pinDialog.mode}
+          expectedPin={treatGoal.pin}
+          title={
+            pinDialog.action === 'enable'
+              ? 'Choose a 4-digit PIN'
+              : pinDialog.action === 'change-pin'
+                ? 'Choose a new 4-digit PIN'
+                : pinDialog.action === 'claim'
+                  ? 'Mark treat given'
+                  : 'Enter grown-up PIN'
+          }
+          subtitle={
+            pinDialog.action === 'enable'
+              ? 'This PIN protects the treat goal and "Treat given" button.'
+              : pinDialog.action === 'claim'
+                ? `Enter your PIN after giving ${label}.`
+                : undefined
+          }
+          onSuccess={handlePinSuccess}
+          onCancel={() => setPinDialog(null)}
+        />
+      )}
+    </section>
+  );
+}
+
+/* 1b. Voice + extra words ------------------------------------------- */
 
 function VoiceSection() {
   const { settings } = useProgress();
@@ -560,7 +854,7 @@ function ProgressSection() {
     <section className="parent-card">
       <h2>📈 Progress &amp; mistakes</h2>
       <p className="parent-note">
-        A word is <strong>mastered</strong> after it is spelled correctly from memory (Spell It, or Write It in Test mode) on 2 different
+        A word is <strong>mastered</strong> after it is spelled correctly from memory (Feed Chompy!, Story Director, or Magic Frosting in Test mode) on 2 different
         days. A miss sends it back to box 1. Stars: {state.stars} · Garden friends: {state.critters.join(' ') || 'none yet'}
       </p>
       {ids.length === 0 ? (
