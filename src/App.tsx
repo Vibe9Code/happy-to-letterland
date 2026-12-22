@@ -3,7 +3,7 @@ import { SkyBackdrop } from './components/Decor';
 import { RewardScreen } from './components/RewardScreen';
 import { setMuted, setVoiceName, unlockAudio } from './engine/audio';
 import { daysUntil, useActiveList } from './engine/lists';
-import { requestPersistentStorage, useProgress } from './engine/progress';
+import { refreshDayIfNeeded, requestPersistentStorage, useProgress } from './engine/progress';
 import { pickMixed } from './engine/scheduler';
 import { GAMES, type GameId } from './games/registry';
 import { useRoute } from './routes';
@@ -33,11 +33,17 @@ export default function App() {
 
   useEffect(() => {
     requestPersistentStorage();
+    refreshDayIfNeeded();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshDayIfNeeded();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     // iOS: audio can only start inside a user gesture.
     const unlock = () => unlockAudio();
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
     return () => {
+      document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };

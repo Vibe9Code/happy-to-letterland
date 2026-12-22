@@ -3,6 +3,7 @@ import { BlockLogo } from '../components/Decor';
 import { Friend } from '../components/Friend';
 import { HeartWord } from '../components/HeartWord';
 import { TopBar } from '../components/TopBar';
+import { TreatJar } from '../components/TreatJar';
 import { FRIEND_ORDER, friendLine, friendName, GAME_FRIEND, type FriendId } from '../data/friends';
 import { familyOf } from '../data/words';
 import { sfx, speak } from '../engine/audio';
@@ -59,6 +60,8 @@ export function Home({ navigate }: { navigate: (r: Route) => void }) {
         </div>
 
         <FriendBand />
+
+        <TreatJar />
 
         <button
           className="home-quest"
