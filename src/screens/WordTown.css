@@ -45,6 +45,7 @@
 }
 .wt-toast {
   position: absolute;
+  z-index: 3;
   top: 44px;
   left: 0;
   right: 0;
@@ -106,6 +107,65 @@
   right: 10px;
 }
 
+/* things floating over the town: other land, lift the roof */
+.wt-sidebar {
+  position: absolute;
+  top: 44px;
+  left: 8px;
+  display: grid;
+  gap: 8px;
+}
+.wt-float,
+.wt-move {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 3px solid var(--edge);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #172033;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.wt-float.on {
+  background: #ffe27a;
+}
+.wt-move {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  opacity: 0.85;
+  font-size: 1.15rem;
+}
+.wt-move.up {
+  top: 44px;
+  left: calc(50% - 22px);
+}
+.wt-move.down {
+  bottom: 8px;
+  left: calc(50% - 22px);
+}
+.wt-move.west {
+  top: calc(50% - 22px);
+  left: 8px;
+}
+.wt-move.east {
+  top: calc(50% - 22px);
+  right: 8px;
+}
+.wt-chip.wt-bag {
+  background: #fff3c4;
+}
+.wt-chip.wt-bag.big {
+  font-size: 1.15rem;
+}
+.wt-stage.island {
+  background: linear-gradient(180deg, transparent 30%, rgba(91, 188, 242, 0.45));
+}
+
 /* ---------- Dock ---------- */
 .wt-dock {
   display: flex;
@@ -121,6 +181,128 @@
   max-width: 420px;
   min-height: 66px;
 }
+@media (max-width: 480px) {
+  .wt-long {
+    display: none;
+  }
+  .wt-dock {
+    gap: 6px;
+  }
+  .wt-dock .wt-wish {
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 1.05rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
+  .wt-dock .wt-side {
+    min-width: 62px;
+    padding: 0 4px;
+  }
+}
+.wt-side.wt-build {
+  flex-direction: column;
+  gap: 0;
+  background: #ffe9d2;
+  line-height: 1.1;
+}
+.wt-side.wt-build b {
+  font-size: 0.95rem;
+}
+
+/* ---------- Building ---------- */
+.wt-builder {
+  display: grid;
+  gap: 8px;
+  width: min(560px, 100%);
+}
+.wt-blocks {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.wt-block {
+  flex: 1 0 52px;
+  max-width: 72px;
+  height: 56px;
+  padding: 2px;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+}
+.wt-block img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.wt-block.on {
+  border-color: #ff5fae;
+  background: #ffe3f1;
+}
+.wt-tools {
+  display: flex;
+  gap: 6px;
+}
+.wt-tool {
+  flex: 1;
+  min-width: 0;
+  height: 54px;
+  padding: 0;
+  border: 3px solid var(--edge);
+  border-bottom-width: 6px;
+  border-radius: 16px;
+  background: #fff;
+  color: #172033;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.wt-tool:disabled {
+  opacity: 0.4;
+}
+.wt-tool.on {
+  border-color: #ff5fae;
+  background: #ffe3f1;
+}
+.wt-tool.wt-more {
+  background: #ffd84f;
+}
+.wt-tool.wt-more small {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.wt-tool.wt-more.empty {
+  animation: wt-wiggle 1.4s ease-in-out infinite;
+}
+.wt-tool.wt-ok {
+  background: #b9f0ae;
+}
+.wt-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+}
+.wt-plan {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border: 3px solid var(--edge);
+  border-bottom-width: 6px;
+  border-radius: 20px;
+  background: #fff;
+  color: #172033;
+  font-size: 2.6rem;
+  line-height: 1.1;
+}
+.wt-plan small {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.wt-bar .wt-gold {
+  background: #ffe27a;
+}
+
 .wt-side {
   position: relative;
   display: flex;
@@ -138,6 +320,12 @@
 .wt-side.has-gift {
   background: #ffe3f1;
   animation: wt-wiggle 1.8s ease-in-out infinite;
+}
+@media (max-width: 480px) {
+  .wt-bar .wt-small {
+    font-size: 0.92rem;
+    white-space: normal;
+  }
 }
 @keyframes wt-wiggle {
   0%,
@@ -473,6 +661,40 @@
 }
 .wt-cell.odd {
   background: #b6eba6;
+}
+.wt-cell.sand {
+  background: #fbebc0;
+}
+.wt-cell.sand.odd {
+  background: #f5dfa6;
+}
+.wt-cell {
+  position: relative;
+  background-position: center;
+  background-size: 100%;
+}
+.wt-cell.todo {
+  box-shadow: inset 0 0 0 2px #3b8cff;
+  background-color: #bcd9ff;
+}
+.wt-cell-shine,
+.wt-cell-height {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font-size: 0.6em;
+  font-style: normal;
+  font-weight: 700;
+  color: #172033;
+}
+.wt-cell-height {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.85);
+}
+.wt-flat-row {
+  display: flex;
+  gap: 12px;
 }
 .wt-cell.free {
   background: #ffdf4d;

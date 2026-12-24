@@ -11,7 +11,9 @@ import { useActiveList } from '../engine/lists';
 import {
   claimDailyTreat,
   exportBackup,
+  hasCopyBeforeV7,
   importBackup,
+  restoreCopyBeforeV7,
   localDate,
   MAX_PLAYS_PER_GAME_PER_DAY,
   resetDailyProgress,
@@ -1027,6 +1029,12 @@ function BackupSection() {
     }
   };
 
+  const goBack = () => {
+    if (!window.confirm('Go back to the copy from before the block update? Everything saved since then is replaced: blocks, new things, stars and words. Download a backup first if you are not sure.')) return;
+    const ok = restoreCopyBeforeV7();
+    setMsg(ok ? { ok: true, text: 'The copy from before the update is back.' } : { ok: false, text: 'The copy could not be read.' });
+  };
+
   const reset = () => {
     if (window.confirm('Reset all progress, stars, garden, Word Town and waiting treats? The name, keyboard and word list are kept. This cannot be undone.')) {
       resetProgress();
@@ -1049,6 +1057,11 @@ function BackupSection() {
           Restore backup…
         </button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => void restore(e)} />
+        {hasCopyBeforeV7() && (
+          <button className="parent-btn" onClick={goBack}>
+            Go back to the copy from before the update…
+          </button>
+        )}
         <button className="parent-btn danger" onClick={reset}>
           Reset progress
         </button>

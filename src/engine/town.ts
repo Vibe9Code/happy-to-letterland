@@ -1,24 +1,83 @@
-import { awardStars, getState, starsFor, update, type AwardOutcome } from './progress';
 import { PIECES } from '../data/town';
-import { shuffle } from './chunker';
-import type { TownState } from './townState';
+import type { WordEntry } from '../types';
+import { fillPlanColumn, planSpot, putBlock, settle, takeBlock, type Cell } from './blocks';
+import { resolveWord, shuffle } from './chunker';
+import { awardStars, getState, isMastered, localDate, starsFor, update, type AppState, type AwardOutcome } from './progress';
+import { BLOCKS_FOR, logDay, type TownState } from './townState';
 
 /** Changes to Word Town. Every word or present goes into the toybox first, so nothing can be lost. */
 
 /** Words between two star rewards. */
 export const WORDS_PER_AWARD = 3;
 
-const change = (fn: (t: TownState) => TownState) => update((s) => ({ ...s, town: fn(s.town) }));
+const change = (fn: (t: TownState) => TownState, lazy = false) =>
+  update((s) => {
+    const town = fn(s.town);
+    return town === s.town ? s : { ...s, town };
+  }, lazy);
 const newUid = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
-/** A spelled word becomes a thing. Every 3rd word also earns stars. */
-export function addWish(id: string, firstTry: boolean): { uid: string; award: AwardOutcome | null } {
-  const uid = newUid();
-  change((t) => ({ ...t, toybox: [...t.toybox, { uid, id }], spelled: t.spelled + 1, clean: Math.min(3, t.clean + (firstTry ? 1 : 0)) }));
+/** What a spelled word earned: blocks now, and stars after every 3rd word. */
+export interface Earned {
+  blocks: number;
+  award: AwardOutcome | null;
+}
+
+function wordSpelled(firstTry: boolean, blocks: number, gold: number): Earned {
+  change((t) => ({
+    ...t,
+    spelled: t.spelled + 1,
+    clean: Math.min(3, t.clean + (firstTry ? 1 : 0)),
+    bag: t.bag + blocks,
+    days: logDay(t.days, localDate(), { words: 1, gold }),
+  }));
   const { spelled, clean } = getState().town;
-  if (spelled % WORDS_PER_AWARD !== 0) return { uid, award: null };
+  if (spelled % WORDS_PER_AWARD !== 0) return { blocks, award: null };
   change((t) => ({ ...t, clean: 0 }));
-  return { uid, award: awardStars(starsFor(clean, WORDS_PER_AWARD), 'word-town') };
+  return { blocks, award: awardStars(starsFor(clean, WORDS_PER_AWARD), 'word-town') };
+}
+
+/** A spelled word becomes a thing and some blocks. */
+export function addWish(id: string, firstTry: boolean): Earned & { uid: string } {
+  const uid = newUid();
+  change((t) => ({ ...t, toybox: [...t.toybox, { uid, id }] }));
+  return { uid, ...wordSpelled(firstTry, firstTry ? BLOCKS_FOR.firstTry : BLOCKS_FOR.later, 0) };
+}
+
+/** She spelled a thing's word again. On its second right day it turns gold, for good. */
+export function polish(id: string, firstTry: boolean): Earned & { gold: boolean } {
+  const s = getState();
+  const gold = firstTry && isMastered(s.words[id]) && !s.town.gold.includes(id);
+  if (gold) change((t) => ({ ...t, gold: [...t.gold, id] }));
+  const blocks = gold ? BLOCKS_FOR.gold : firstTry ? BLOCKS_FOR.firstTry : BLOCKS_FOR.later;
+  return { gold, ...wordSpelled(firstTry, blocks, gold ? 1 : 0) };
+}
+
+/** Words she learned in any game turn their things gold too. */
+export function syncGold(): void {
+  change((t) => {
+    const { words } = getState();
+    const more = [...new Set([...t.items, ...t.toybox].map((i) => i.id))].filter((id) => isMastered(words[id]) && !t.gold.includes(id));
+    return more.length ? { ...t, gold: [...t.gold, ...more] } : t;
+  });
+}
+
+/**
+ * Things ready to be spelled again: seen on an earlier day, not gold, and not tried today.
+ * The ones that would turn gold come first, then this week's homework. At most `limit` shine at once.
+ */
+export function shinyThings(s: AppState, land: number, homework: string[], limit = 6): Map<string, WordEntry> {
+  const today = localDate();
+  const seen = new Set<string>();
+  const ready = s.town.items.flatMap((i) => {
+    const p = s.words[i.id];
+    if (i.land !== land || i.id.startsWith('piece:') || !p || seen.has(i.id) || s.town.gold.includes(i.id)) return [];
+    if (p.lastSeenAt === 0 || localDate(p.lastSeenAt) === today) return [];
+    seen.add(i.id);
+    return [{ uid: i.uid, entry: resolveWord(i.id), score: p.recallDays.length * 2 + (homework.includes(i.id) ? 1 : 0) }];
+  });
+  ready.sort((a, b) => b.score - a.score);
+  return new Map(ready.slice(0, limit).map((r) => [r.uid, r.entry]));
 }
 
 /** Open a present: a surprise builder piece (the kinds she has fewest of come first). */
@@ -33,15 +92,16 @@ export function openGift(): { uid: string; id: string } | null {
   return thing;
 }
 
-/** Put a thing on a free cell (from the toybox, or move it). */
-export function placeThing(uid: string, x: number, z: number): void {
+/** Put a thing on a free cell (from the toybox, or move it). `y` is the level its feet stand on. */
+export function placeThing(uid: string, land: number, x: number, y: number, z: number): void {
   change((t) => {
     const thing = t.items.find((i) => i.uid === uid) ?? t.toybox.find((i) => i.uid === uid);
-    if (!thing || t.items.some((i) => i.uid !== uid && i.x === x && i.z === z)) return t;
+    if (!thing || t.items.some((i) => i.uid !== uid && i.land === land && i.x === x && i.z === z)) return t;
+    if (settle(t.blocks[land], x, y, z) !== y) return t;
     const rot = 'rot' in thing ? (thing.rot as number) : 0;
     return {
       ...t,
-      items: [...t.items.filter((i) => i.uid !== uid), { uid, id: thing.id, x, z, rot }],
+      items: [...t.items.filter((i) => i.uid !== uid), { uid, id: thing.id, land, x, y, z, rot }],
       toybox: t.toybox.filter((i) => i.uid !== uid),
     };
   });
@@ -61,4 +121,39 @@ export function putAway(uid: string): void {
 
 export function foundSecret(id: string): void {
   change((t) => (t.secrets.includes(id) ? t : { ...t, secrets: [...t.secrets, id] }));
+}
+
+export function welcomed(): void {
+  change((t) => (t.welcomed ? t : { ...t, welcomed: true }));
+}
+
+/* ---------- building (saved a moment later, so quick tapping stays smooth) ---------- */
+
+export const build = {
+  put: (land: number, cell: Cell, ch: string) => change((t) => putBlock(t, land, cell, ch), true),
+  take: (land: number, cell: Cell) => change((t) => takeBlock(t, land, cell), true),
+  fill: (x: number, z: number) => change((t) => fillPlanColumn(t, x, z), true),
+};
+
+/** Put a blueprint on the nearest free place. false = no room on this land. */
+export function startPlan(id: string, land: number, near: { x: number; z: number }): boolean {
+  const plan = planSpot(getState().town, land, id, near);
+  if (plan) change((t) => ({ ...t, plan }));
+  return plan !== null;
+}
+
+export function endPlan(): void {
+  change((t) => (t.plan ? { ...t, plan: null } : t));
+}
+
+/** What building can change. Undo puts these back together, so no block is made or lost. */
+export type BuildStep = Pick<TownState, 'blocks' | 'bag' | 'items' | 'plan'>;
+
+export function buildStep(): BuildStep {
+  const { blocks, bag, items, plan } = getState().town;
+  return { blocks, bag, items, plan };
+}
+
+export function undoTo(step: BuildStep): void {
+  change((t) => ({ ...t, ...step }), true);
 }

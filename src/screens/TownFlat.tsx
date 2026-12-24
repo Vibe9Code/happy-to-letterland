@@ -1,10 +1,14 @@
 import { useEffect, useImperativeHandle, useState } from 'react';
+import { BLOCK_BY_CH } from '../data/blocks';
 import { lookFor, wordFor } from '../data/town';
+import { blockAt, HEIGHT, LIFTED_LEVELS, standAt } from '../engine/blocks';
 import { landBounds } from '../engine/townState';
+import { blockIcon } from '../three/blockArt';
 import type { TownViewProps } from './townView';
 
-/** The town without WebGL: a flat grid of picture tiles with the same rules. */
-export function TownFlat({ ref, size, items, learned, placing, selected, onCell, onThing, onFriend }: TownViewProps) {
+/** The town without WebGL: a flat grid seen from above, with the same rules. */
+export function TownFlat(props: TownViewProps) {
+  const { ref, land, size, items, grid, lifted, learned, shiny, placing, building, ghost, selected, bridge } = props;
   const [jumping, setJumping] = useState<string[]>([]);
 
   useEffect(() => {
@@ -15,31 +19,63 @@ export function TownFlat({ ref, size, items, learned, placing, selected, onCell,
 
   useImperativeHandle(
     ref,
-    () => ({ trick: (uid) => setJumping([uid]), surprise: (_secret, a, b) => setJumping([a, b]), turn: () => undefined }),
+    () => ({
+      trick: (uid) => setJumping([uid]),
+      surprise: (_secret, a, b) => setJumping([a, b]),
+      golden: (uid) => setJumping([uid]),
+      turn: () => undefined,
+      nudge: () => undefined,
+      look: () => undefined,
+      middle: () => ({ x: 6, z: 6 }),
+    }),
     [],
   );
 
+  const levels = lifted ? LIFTED_LEVELS : HEIGHT;
   const [min] = landBounds(size);
   const cells = Array.from({ length: size * size }, (_, n) => {
     const x = min + (n % size);
     const z = min + Math.floor(n / size);
-    const item = items.find((i) => i.x === x && i.z === z && i.uid !== placing?.uid);
+    let top = levels;
+    while (top > 0 && !blockAt(grid, x, top - 1, z)) top--;
+    const ch = top > 0 ? blockAt(grid, x, top - 1, z) : '';
+    const taken = items.find((i) => i.x === x && i.z === z && i.uid !== placing?.uid);
+    const item = taken && taken.y >= top && taken.y < levels ? taken : undefined;
+    const free = placing && !taken && standAt(grid, x, z, lifted) !== null;
+    const todo = building && ghost.some((c) => c.x === x && c.z === z);
     const cls = [
       'wt-cell',
       (x + z) % 2 ? 'odd' : '',
-      placing && !item ? 'free' : '',
+      land > 0 ? 'sand' : '',
+      free ? 'free' : '',
+      todo ? 'todo' : '',
       item && learned.has(item.id) ? 'learned' : '',
       item && selected === item.uid ? 'selected' : '',
     ];
+    const tap = () => {
+      if (building) {
+        if (todo) props.onBuild({ on: 'ghost', x, z });
+        else if (item) props.onBuild({ on: 'thing', uid: item.uid });
+        else if (top > 0) props.onBuild({ on: 'block', block: { x, y: top - 1, z }, next: { x, y: top, z } });
+        else props.onBuild({ on: 'ground', next: { x, y: 0, z } });
+      } else if (placing) {
+        if (free) props.onCell(x, z);
+      } else if (item) props.onThing(item.uid);
+      else props.onGround();
+    };
+    const label = item ? wordFor(item.id) : ch ? `${BLOCK_BY_CH[ch].name}, ${top} high` : 'Empty spot';
     return (
       <button
         key={`${x},${z}`}
         className={cls.filter(Boolean).join(' ')}
-        aria-label={item ? wordFor(item.id) : 'Empty spot'}
+        aria-label={label}
         data-cell={`${x},${z}`}
-        onClick={() => (placing ? !item && onCell(x, z) : item && onThing(item.uid))}
+        style={ch && !free ? { backgroundImage: `url(${blockIcon(ch)})` } : undefined}
+        onClick={tap}
       >
         {item && <span className={jumping.includes(item.uid) ? 'wt-cell-thing jump' : 'wt-cell-thing'}>{lookFor(item.id).emoji}</span>}
+        {item && shiny.has(item.uid) && <i className="wt-cell-shine">✨</i>}
+        {!item && top > 1 && <i className="wt-cell-height">{top}</i>}
       </button>
     );
   });
@@ -53,9 +89,16 @@ export function TownFlat({ ref, size, items, learned, placing, selected, onCell,
       <div className="wt-grid" style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}>
         {cells}
       </div>
-      <button className="wt-flat-friend" onClick={onFriend} aria-label="Say hello">
-        🐶
-      </button>
+      <div className="wt-flat-row">
+        <button className="wt-flat-friend" onClick={props.onFriend} aria-label="Say hello">
+          🐶
+        </button>
+        {bridge && (
+          <button className="wt-flat-friend" onClick={props.onBridge} aria-label="Go to the other land">
+            🌉
+          </button>
+        )}
+      </div>
     </div>
   );
 }

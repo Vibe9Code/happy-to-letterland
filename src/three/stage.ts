@@ -50,7 +50,13 @@ export interface StageOptions {
   /** Where the camera looks */
   center?: [number, number, number];
   elevation?: number;
+  /** Two fingers zoom and move the view (Word Town) */
+  zoom?: boolean;
+  ground?: 'grass' | 'sand';
 }
+
+/** Closest zoom (framing radius) */
+const MIN_RADIUS = 3;
 
 export const easeOutBack = (t: number) => {
   const c1 = 1.70158;
@@ -66,18 +72,23 @@ function canvasTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
   return tex;
 }
 
-function boardTexture(size: number): THREE.CanvasTexture {
+const GROUND = {
+  grass: { light: '#C9F3BB', dark: '#B6EBA6', line: 'rgba(60, 140, 70, 0.45)' },
+  sand: { light: '#FBEBC0', dark: '#F5DFA6', line: 'rgba(190, 140, 60, 0.4)' },
+};
+
+function boardTexture(size: number, look: keyof typeof GROUND): THREE.CanvasTexture {
   const cell = 64;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = cell * size;
   const ctx = canvas.getContext('2d')!;
   for (let x = 0; x < size; x++) {
     for (let z = 0; z < size; z++) {
-      ctx.fillStyle = (x + z) % 2 ? '#B6EBA6' : '#C9F3BB';
+      ctx.fillStyle = (x + z) % 2 ? GROUND[look].dark : GROUND[look].light;
       ctx.fillRect(x * cell, z * cell, cell, cell);
     }
   }
-  ctx.strokeStyle = 'rgba(60, 140, 70, 0.45)';
+  ctx.strokeStyle = GROUND[look].line;
   ctx.lineWidth = 3;
   for (let i = 0; i <= size; i++) {
     ctx.beginPath();
@@ -200,7 +211,7 @@ export interface Stage {
   /** Objects that can be tapped (their userData identifies them) */
   pickables: THREE.Object3D[];
   /** `point` is where the tap landed: on the object, else on the ground (null = the sky) */
-  onTap: ((obj: THREE.Object3D | null, point: THREE.Vector3 | null) => void) | null;
+  onTap: ((obj: THREE.Object3D | null, point: THREE.Vector3 | null, hit?: THREE.Intersection) => void) | null;
   /** The grass board and its wooden base */
   board: THREE.Group;
   /** Called every frame (after tweens) */
@@ -208,6 +219,12 @@ export interface Stage {
   tween(dur: number, update: (k: number) => void, done?: () => void, delay?: number): void;
   turn(dir: -1 | 1): void;
   frame(opts: { radius: number; center?: [number, number, number]; elevation?: number }): void;
+  /** Move the camera there softly */
+  glide(opts: { radius?: number; center?: [number, number, number]; elevation?: number }): void;
+  /** Move the view over the ground, in screen directions (world units) */
+  nudge(right: number, forward: number): void;
+  /** Where the camera is heading */
+  lookingAt(): THREE.Vector3;
   /** Remove + free everything under root (keeps the board) */
   clear(): void;
   /** Free one object's geometry/materials/textures (shared ones are skipped) */
@@ -248,7 +265,7 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
 
   // Board: grass checkerboard on a wooden base
   const size = opts.boardSize;
-  const boardTex = boardTexture(size);
+  const boardTex = boardTexture(size, opts.ground ?? 'grass');
   const top = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.9 }));
   top.rotation.x = -Math.PI / 2;
   top.position.y = 0.002;
@@ -271,7 +288,13 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
     elTarget: opts.elevation ?? 0.62,
     dist: 12,
     radius: opts.radius,
+    radiusTarget: opts.radius,
     center: new THREE.Vector3(...(opts.center ?? [0, 0.6, 0])),
+    centerTarget: new THREE.Vector3(...(opts.center ?? [0, 0.6, 0])),
+  };
+  const maxRadius = opts.radius * 1.15;
+  const zoomTo = (radius: number) => {
+    view.radiusTarget = Math.min(maxRadius, Math.max(MIN_RADIUS, radius));
   };
 
   const fit = () => {
@@ -321,11 +344,25 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
       view.azTarget += (dir * Math.PI) / 4;
     },
     frame(f) {
-      view.radius = f.radius;
-      if (f.center) view.center.set(...f.center);
+      view.radius = view.radiusTarget = f.radius;
+      if (f.center) view.centerTarget.copy(view.center.set(...f.center));
       if (f.elevation !== undefined) view.el = view.elTarget = f.elevation;
       fit();
     },
+    glide(g) {
+      if (g.radius !== undefined) view.radiusTarget = g.radius;
+      if (g.center) view.centerTarget.set(...g.center);
+      if (g.elevation !== undefined) view.elTarget = g.elevation;
+    },
+    nudge(right, forward) {
+      const sin = Math.sin(view.az);
+      const cos = Math.cos(view.az);
+      const half = size / 2;
+      const c = view.centerTarget;
+      c.x = Math.max(-half, Math.min(half, c.x + right * cos - forward * sin));
+      c.z = Math.max(-half, Math.min(half, c.z - right * sin - forward * cos));
+    },
+    lookingAt: () => view.centerTarget.clone(),
     disposeObject(obj) {
       obj.traverse((node) => {
         const mesh = node as THREE.Mesh;
@@ -357,6 +394,7 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);
       canvas.removeEventListener('pointercancel', up);
+      canvas.removeEventListener('wheel', wheel);
       stage.clear();
       stage.disposeObject(board);
       boardTex.dispose();
@@ -369,7 +407,24 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
 
   // ---- pointer: drag to orbit (if enabled), tap to pick
   let pointer: { id: number; x: number; y: number; moved: boolean; az: number; el: number } | null = null;
+  // ---- two fingers: zoom and move (if enabled)
+  const fingers = new Map<number, { x: number; y: number }>();
+  let pinch: { gap: number; x: number; y: number } | null = null;
+  const pinchNow = () => {
+    const [a, b] = [...fingers.values()];
+    return { gap: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  };
   const down = (e: PointerEvent) => {
+    if (opts.zoom) {
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 2) {
+        // The first finger was not a tap or a turn after all.
+        pointer = null;
+        pinch = pinchNow();
+        return;
+      }
+      if (fingers.size > 2) return;
+    }
     if (pointer) return;
     pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, az: view.azTarget, el: view.elTarget };
     try {
@@ -379,6 +434,15 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
     }
   };
   const move = (e: PointerEvent) => {
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && fingers.size >= 2) {
+      const now = pinchNow();
+      zoomTo((view.radiusTarget * pinch.gap) / now.gap);
+      const unit = (view.radiusTarget * 2) / Math.max(1, Math.min(canvas.clientWidth, canvas.clientHeight));
+      stage.nudge((pinch.x - now.x) * unit, (now.y - pinch.y) * unit);
+      pinch = now;
+      return;
+    }
     if (!pointer || e.pointerId !== pointer.id) return;
     const dx = e.clientX - pointer.x;
     const dy = e.clientY - pointer.y;
@@ -389,6 +453,8 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
     }
   };
   const up = (e: PointerEvent) => {
+    fingers.delete(e.pointerId);
+    if (fingers.size < 2) pinch = null;
     if (!pointer || e.pointerId !== pointer.id) return;
     const tapped = !pointer.moved && e.type === 'pointerup';
     pointer = null;
@@ -399,8 +465,13 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
     const hit = raycaster.intersectObjects(stage.pickables, true)[0];
     let obj: THREE.Object3D | null = hit ? hit.object : null;
     while (obj && !obj.userData.pick) obj = obj.parent;
-    stage.onTap(obj, hit?.point ?? raycaster.ray.intersectPlane(ground, new THREE.Vector3()));
+    stage.onTap(obj, hit?.point ?? raycaster.ray.intersectPlane(ground, new THREE.Vector3()), hit);
   };
+  const wheel = (e: WheelEvent) => {
+    e.preventDefault();
+    zoomTo(view.radiusTarget * (1 + Math.max(-0.2, Math.min(0.2, e.deltaY * 0.002))));
+  };
+  if (opts.zoom) canvas.addEventListener('wheel', wheel, { passive: false });
   canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', move);
   canvas.addEventListener('pointerup', up);
@@ -409,11 +480,20 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
   // ---- loop
   let alive = true;
   let raf = 0;
+  let last = performance.now();
   const loop = (now: number) => {
     if (!alive) return;
     raf = requestAnimationFrame(loop);
     view.az += (view.azTarget - view.az) * 0.14;
     view.el += (view.elTarget - view.el) * 0.14;
+    // Same speed on slow and fast screens
+    const ease = 1 - Math.pow(0.84, Math.min(6, (now - last) / 16.7));
+    last = now;
+    view.center.lerp(view.centerTarget, ease);
+    if (Math.abs(view.radiusTarget - view.radius) > 0.002) {
+      view.radius += (view.radiusTarget - view.radius) * ease;
+      fit();
+    }
     for (let i = tweens.length - 1; i >= 0; i--) {
       const t = tweens[i];
       if (now < t.start) continue;
@@ -433,7 +513,7 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
   };
   raf = requestAnimationFrame(loop);
 
-  if (import.meta.env.DEV) (window as unknown as { __stage?: Stage }).__stage = stage;
+  if (import.meta.env.DEV) (window as unknown as { __stage?: Stage }).__stage = Object.assign(stage, { renderer });
   return stage;
 }
 
