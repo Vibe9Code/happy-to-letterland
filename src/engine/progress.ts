@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { WORDS_BY_ID } from '../data/words';
 import type { GameId } from '../games/meta';
 import type { WeeklyList } from '../types';
-import { emptyTown, MAX_GIFTS, normalizeTown, type TownState } from './townState';
+import { BLOCKS_FOR, emptyTown, MAX_GIFTS, normalizeTown, type TownState } from './townState';
 
 /**
  * All progress lives in localStorage on this device. Nothing personal is ever sent anywhere.
@@ -14,6 +14,12 @@ import { emptyTown, MAX_GIFTS, normalizeTown, type TownState } from './townState
  */
 
 const KEY = 'htl.progress.v1';
+/** A copy of what was saved before blocks came to Word Town (v7), made once. */
+const BEFORE_V7_KEY = 'htl.progress.backup-v6';
+/** Saved text that could not be read, kept instead of being overwritten. */
+const UNREADABLE_KEY = 'htl.progress.unreadable';
+/** Building saves at most this often. */
+const LAZY_SAVE_MS = 400;
 
 /** Leitner box → days until next review. */
 export const BOX_INTERVAL_DAYS = [0, 0, 1, 3, 7, 14] as const;
@@ -265,35 +271,62 @@ function normalizeState(parsed: Partial<AppState>): AppState {
   });
 }
 
-function load(): AppState {
+function keep(key: string, raw: string): void {
   try {
-    const raw = localStorage.getItem(KEY);
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, raw);
+  } catch {
+    /* no room for a copy */
+  }
+}
+
+function load(): AppState {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(KEY);
     if (!raw) return initialState();
     const parsed = JSON.parse(raw) as Partial<AppState>;
-    if (parsed.version !== 1) return initialState();
-    return normalizeState(parsed);
+    if (parsed.version !== 1) throw new Error('unknown version');
+    const loaded = normalizeState(parsed);
+    if (parsed.town?.bag === undefined) keep(BEFORE_V7_KEY, raw);
+    return loaded;
   } catch {
+    if (raw) keep(UNREADABLE_KEY, raw);
     return initialState();
   }
 }
 
 let state: AppState = load();
 const listeners = new Set<() => void>();
+let saveTimer = 0;
 
-function commit(next: AppState): void {
-  state = next;
+function save(): void {
+  window.clearTimeout(saveTimer);
+  saveTimer = 0;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     /* storage full / private mode — keep in memory */
   }
+}
+
+/** `lazy`: show it now, write it within LAZY_SAVE_MS (for quick block after block). */
+function commit(next: AppState, lazy = false): void {
+  state = next;
+  if (!lazy) save();
+  else if (!saveTimer) saveTimer = window.setTimeout(save, LAZY_SAVE_MS);
   listeners.forEach((l) => l());
 }
 
+const saveNow = () => {
+  if (saveTimer) save();
+};
+window.addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', saveNow);
+
 /** Change saved state (used by engine/town). Return the same object to change nothing. */
-export function update(change: (s: AppState) => AppState): void {
+export function update(change: (s: AppState) => AppState, lazy = false): void {
   const next = change(state);
-  if (next !== state) commit(next);
+  if (next !== state) commit(next, lazy);
 }
 
 export function getState(): AppState {
@@ -460,9 +493,11 @@ export function awardStars(n: number, gameId?: string): AwardOutcome {
   const justReachedGoal =
     goal.enabled && !prevDaily.claimed && prevDaily.stars < goal.target && nextDaily.stars >= goal.target;
 
-  // The one place presents are given: every finished game anywhere feeds the town.
+  // The one place presents and blocks are given: every finished game anywhere feeds the town.
   const town =
-    gameId && gameId !== 'word-town' ? { ...state.town, gifts: Math.min(MAX_GIFTS, state.town.gifts + 1) } : state.town;
+    gameId && gameId !== 'word-town'
+      ? { ...state.town, gifts: Math.min(MAX_GIFTS, state.town.gifts + 1), bag: state.town.bag + BLOCKS_FOR.game }
+      : state.town;
 
   commit({ ...state, stars, best, critters: [...state.critters, ...unlocked], daily: nextDaily, town });
   return { stars: n, critters: unlocked, dailyAdded, capped, dailyStars: nextDaily.stars, justReachedGoal };
@@ -531,6 +566,12 @@ export function setListOverride(list: WeeklyList | null): void {
 }
 
 export function resetProgress(): void {
+  try {
+    localStorage.removeItem(BEFORE_V7_KEY);
+    localStorage.removeItem(UNREADABLE_KEY);
+  } catch {
+    /* nothing kept */
+  }
   commit({
     ...initialState(),
     settings: state.settings,
@@ -552,4 +593,18 @@ export function importBackup(json: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Is there a copy from before the block update? */
+export function hasCopyBeforeV7(): boolean {
+  try {
+    return localStorage.getItem(BEFORE_V7_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Go back to that copy. The copy itself stays. */
+export function restoreCopyBeforeV7(): boolean {
+  return importBackup(localStorage.getItem(BEFORE_V7_KEY) ?? '');
 }

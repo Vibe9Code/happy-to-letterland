@@ -1,92 +1,105 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Friend } from '../components/Friend';
 import { TopBar } from '../components/TopBar';
-import { hasModel, lookFor, SECRETS, wordFor, type Secret } from '../data/town';
+import { BLOCK_BY_CH, BLUEPRINT_BY_ID, STARTER_BLOCKS } from '../data/blocks';
+import { SECRETS, wordFor } from '../data/town';
 import { sfx, speak, stopSpeech } from '../engine/audio';
-import { shuffle } from '../engine/chunker';
+import { LIFTED_LEVELS, planMissing, putProblem, standAt, topOf, type Cell, type PutProblem } from '../engine/blocks';
 import { useDiary } from '../engine/diary';
 import { daysUntil, useActiveList } from '../engine/lists';
 import { getState, isMastered, splitTreat, useProgress } from '../engine/progress';
-import { pickWords } from '../engine/scheduler';
-import { addWish, foundSecret, openGift, placeThing, putAway, turnThing } from '../engine/town';
-import { landSize, thingCount, type PlacedThing } from '../engine/townState';
+import {
+  addWish,
+  build,
+  buildStep,
+  endPlan,
+  foundSecret,
+  openGift,
+  placeThing,
+  polish,
+  putAway,
+  shinyThings,
+  startPlan,
+  syncGold,
+  turnThing,
+  undoTo,
+  welcomed,
+  type BuildStep,
+  type Earned,
+} from '../engine/town';
+import { neighbours, pickWishes, type SecretHit } from '../engine/townRules';
+import { islandOpen, landSize, sizeOf, thingCount } from '../engine/townState';
 import { useSequencer } from '../games/shared';
 import { webglAvailable } from '../three/stage';
 import type { WordEntry } from '../types';
 import { Town3D } from './Town3D';
+import { BuildDock, ThingBar, TownDock } from './TownDock';
 import { TownFlat } from './TownFlat';
-import type { TownViewHandle } from './townView';
+import { PlanSheet, ToyboxSheet, WishSheet } from './TownSheets';
+import type { BuildTap, TownViewHandle } from './townView';
 import { WishSpell } from './WishSpell';
 import './WordTown.css';
 
-type Mode = 'town' | 'wishes' | 'spell' | 'toybox';
+type Mode = 'town' | 'wishes' | 'spell' | 'toybox' | 'build' | 'plans';
 
-const HELLOS = ['Woof! I love your town!', 'Make a wish! What shall we build?', 'Put friends next to each other. Something funny might happen!'];
+const HELLOS = [
+  'Woof! I love your town!',
+  'Make a wish! What shall we build?',
+  'Put friends next to each other. Something funny might happen!',
+  'Let us build a house with blocks!',
+];
+const MAX_UNDO = 20;
+const PROBLEMS: Record<PutProblem, string | null> = {
+  edge: null,
+  full: null,
+  high: 'Wow, that is as high as the sky!',
+  thing: 'Somebody is standing there!',
+  bag: 'Your block bag is empty! Spell a word to fill it up!',
+};
 
-/**
- * Three things to wish for: at least one homework word, and words she does not have in town come first.
- * One of the others is preferably a word with its own cube model.
- */
-function pickWishes(homework: WordEntry[], extras: WordEntry[], have: Set<string>, days: number | null): WordEntry[] {
-  const unique = [...new Map([...homework, ...extras].map((w) => [w.id, w])).values()];
-  const fresh = (list: WordEntry[]) => list.filter((w) => !have.has(w.id));
-  const hw = fresh(homework);
-  const out = pickWords(hw.length ? hw : homework, 1, days);
-  const add = (pool: WordEntry[]) => {
-    const open = pool.filter((w) => !out.some((o) => o.id === w.id));
-    out.push(...pickWords(open, Math.min(1, open.length), days));
-  };
-  const rest = fresh(unique).length >= 3 ? fresh(unique) : unique;
-  add(rest.filter((w) => hasModel(w.id)));
-  while (out.length < Math.min(3, unique.length)) {
-    const before = out.length;
-    add(rest);
-    if (out.length === before) add(unique);
-  }
-  return shuffle(out);
-}
-
-/** Pairs of neighbours that match a secret (only those touching `uid`, when given). */
-function neighbours(items: PlacedThing[], uid?: string): { secret: Secret; a: string; b: string }[] {
-  const found: { secret: Secret; a: string; b: string }[] = [];
-  for (const x of items) {
-    for (const y of items) {
-      if (Math.abs(x.x - y.x) + Math.abs(x.z - y.z) !== 1) continue;
-      if (uid && x.uid !== uid && y.uid !== uid) continue;
-      const secret = SECRETS.find((s) => s.a === lookFor(x.id).key && s.b === lookFor(y.id).key);
-      if (secret) found.push({ secret, a: x.uid, b: y.uid });
-    }
-  }
-  return found;
-}
-
-/** Word Town: whatever she spells comes alive in her own cube town. */
+/** Word Town: whatever she spells comes alive in her own cube town, and gives her blocks to build with. */
 export function WordTown({ onExit }: { onExit: () => void }) {
   const state = useProgress();
   const { town, settings } = state;
   const { list, entries, extras, loading } = useActiveList();
   const [gl] = useState(() => webglAvailable());
   const [mode, setMode] = useState<Mode>('town');
+  const [land, setLand] = useState(0);
   const [wishes, setWishes] = useState<WordEntry[]>([]);
-  const [wish, setWish] = useState<WordEntry | null>(null);
+  /** The word she is spelling; with a uid it is a thing she wants to turn gold */
+  const [wish, setWish] = useState<{ entry: WordEntry; uid?: string } | null>(null);
   const [placingUid, setPlacingUid] = useState<string | null>(null);
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [grew, setGrew] = useState<number | null>(null);
+  const [tool, setTool] = useState(STARTER_BLOCKS[0]);
+  const [lifted, setLifted] = useState(false);
+  const [undo, setUndo] = useState<BuildStep[]>([]);
   const view = useRef<TownViewHandle>(null);
   const played = useRef(new Set<string>());
   const toastTimer = useRef(0);
+  /** She came from Build to spell a word: go back there afterwards. */
+  const backToBuild = useRef(false);
   const seq = useSequencer();
   useDiary('word-town', true);
 
   const things = thingCount(town);
-  const size = landSize(things);
+  const size = sizeOf(town, land);
+  const grid = town.blocks[land];
+  const building = mode === 'build' || mode === 'plans';
+  const items = useMemo(() => town.items.filter((i) => i.land === land), [town.items, land]);
   const placing = [...town.items, ...town.toybox].find((t) => t.uid === placingUid) ?? null;
-  const selected = town.items.find((t) => t.uid === selectedUid) ?? null;
+  const selected = items.find((t) => t.uid === selectedUid) ?? null;
+  const twoLands = islandOpen(town);
   const learned = useMemo(
-    () => new Set([...town.items, ...town.toybox].map((t) => t.id).filter((id) => isMastered(state.words[id]))),
-    [town.items, town.toybox, state.words],
+    () => new Set([...town.items, ...town.toybox].map((t) => t.id).filter((id) => town.gold.includes(id) || isMastered(state.words[id]))),
+    [town.items, town.toybox, town.gold, state.words],
   );
+  const ghost = useMemo(() => (town.plan?.land === land ? planMissing(town, town.plan) : []), [town, land]);
+  const homework = entries.map((e) => e.id).join(' ');
+  const shiny = useMemo(() => shinyThings(state, land, homework.split(' ')), [state, land, homework]);
+  const shinyUids = useMemo(() => new Set(shiny.keys()), [shiny]);
+  const tall = useMemo(() => items.some((i) => i.y >= LIFTED_LEVELS) || [...grid.slice(144 * LIFTED_LEVELS)].some((ch) => ch !== '.'), [items, grid]);
 
   const say = useCallback((text: string, ms = 3500) => {
     window.clearTimeout(toastTimer.current);
@@ -96,7 +109,7 @@ export function WordTown({ onExit }: { onExit: () => void }) {
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   const playSecret = useCallback(
-    (hit: { secret: Secret; a: string; b: string }) => {
+    (hit: SecretHit) => {
       if (played.current.has(hit.secret.id)) return;
       played.current.add(hit.secret.id);
       foundSecret(hit.secret.id);
@@ -108,25 +121,38 @@ export function WordTown({ onExit }: { onExit: () => void }) {
     [say],
   );
 
-  // Friends already side by side show off when she visits.
+  // First visit since blocks came: show her the full bag. Otherwise friends side by side show off.
   useEffect(() => {
+    syncGold();
     const t = window.setTimeout(() => {
-      const hit = neighbours(getState().town.items).find((h) => !played.current.has(h.secret.id));
+      const now = getState().town;
+      if (!now.welcomed) {
+        welcomed();
+        sfx('win');
+        const line = `Something new! You have ${now.bag} blocks! Tap Build!`;
+        speak(line);
+        say(`🧱 ${line}`, 7000);
+        return;
+      }
+      const hit = neighbours(now.items.filter((i) => i.land === 0)).find((h) => !played.current.has(h.secret.id));
       if (hit) playSecret(hit);
     }, 1800);
     return () => window.clearTimeout(t);
-  }, [playSecret]);
+  }, [playSecret, say]);
 
   const quiet = () => {
     seq.next();
     stopSpeech();
   };
 
+  /* ---------- wishes ---------- */
+
   const makeWish = () => {
     quiet();
     sfx('chime');
     setSelectedUid(null);
     setPlacingUid(null);
+    backToBuild.current = mode === 'build';
     const have = new Set([...town.items, ...town.toybox].map((t) => t.id));
     const next = pickWishes(entries, extras, have, daysUntil(list.dictationDate));
     setWishes(next);
@@ -134,48 +160,95 @@ export function WordTown({ onExit }: { onExit: () => void }) {
     speak(`Make a wish! ${next.map((w) => w.word).join(', or ')}?`);
   };
 
+  const closeSheet = () => {
+    quiet();
+    setWish(null);
+    setMode(backToBuild.current ? 'build' : 'town');
+  };
+
   /** Hold a thing over the land until she taps a free spot. */
   const startPlacing = (uid: string, line: string) => {
     setMode('town');
     setSelectedUid(null);
     const t = getState().town;
-    if (t.items.length >= landSize(thingCount(t)) ** 2 && !t.items.some((i) => i.uid === uid)) {
+    const here = t.items.filter((i) => i.land === land);
+    if (here.length >= sizeOf(t, land) ** 2 && !here.some((i) => i.uid === uid)) {
       say('Your land is full! Put something away first.');
       return;
     }
+    view.current?.look(null);
     setPlacingUid(uid);
     speak(line);
   };
 
   /** A new thing: celebrate if the land just grew, then place it. */
   const arrived = (uid: string, before: number, line: string) => {
-    const after = landSize(thingCount(getState().town));
+    const count = thingCount(getState().town);
+    const after = landSize(count);
     if (after > before) {
       setGrew(after);
       sfx('win');
-      startPlacing(uid, `Wow! Your land grew bigger! ${line}`);
+      const island = after === 12 ? ' And there is a bridge to Block Island!' : '';
+      startPlacing(uid, `Wow! Your land grew bigger!${island} ${line}`);
       window.setTimeout(() => setGrew(null), 3200);
     } else startPlacing(uid, line);
   };
 
+  const showEarned = ({ blocks, award }: Earned) => {
+    const treat = award?.justReachedGoal ? ` You earned ${splitTreat(getState().treatGoal.treat).label}! Go show a grown-up!` : '';
+    say(`🧱 +${blocks} blocks!${award ? ` ⭐ +${award.stars}` : ''}${treat}`, 4500);
+  };
+
   const wishDone = (firstTry: boolean) => {
     if (!wish) return;
-    const before = landSize(thingCount(getState().town));
-    const { uid, award } = addWish(wish.id, firstTry);
+    const { entry, uid: old } = wish;
     setWish(null);
-    sfx('pop');
-    arrived(uid, before, `Here is your ${wish.word}! Tap a glowing spot!`);
-    if (award) {
-      const treat = award.justReachedGoal ? ` You earned ${splitTreat(getState().treatGoal.treat).label}! Go show a grown-up!` : '';
-      say(`⭐ +${award.stars} ${award.stars === 1 ? 'star' : 'stars'}!${treat}`, 4500);
+    if (old) {
+      const earned = polish(entry.id, firstTry);
+      setMode('town');
+      setSelectedUid(null);
+      showEarned(earned);
+      window.setTimeout(() => (earned.gold ? view.current?.golden(old) : view.current?.trick(old)), 250);
+      sfx(earned.gold ? 'win' : 'pop');
+      if (earned.gold) speak(`Hooray! Your ${entry.word} turned to gold!`);
+      else speak(firstTry ? `Great! Spell ${entry.word} again another day, and it turns to gold!` : `Well done! Let us try ${entry.word} again tomorrow.`);
+      return;
     }
+    const before = landSize(thingCount(getState().town));
+    const { uid, ...earned } = addWish(entry.id, firstTry);
+    sfx('pop');
+    arrived(uid, before, `Here is your ${entry.word}! Tap a glowing spot!`);
+    showEarned(earned);
+  };
+
+  const makeGold = (uid: string) => {
+    const entry = shiny.get(uid);
+    if (!entry) return;
+    quiet();
+    sfx('chime');
+    backToBuild.current = false;
+    setWish({ entry, uid });
+    setMode('spell');
+  };
+
+  /* ---------- things ---------- */
+
+  const settled = () => {
+    setPlacingUid(null);
+    if (backToBuild.current) window.setTimeout(startBuild, 900);
   };
 
   const onCell = (x: number, z: number) => {
     if (!placing) return;
+    const y = standAt(grid, x, z, lifted);
+    if (y === null) {
+      say('There is no room there.');
+      return;
+    }
     const { uid, id } = placing;
-    placeThing(uid, x, z);
-    setPlacingUid(null);
+    placeThing(uid, land, x, y, z);
+    if (!getState().town.items.some((i) => i.uid === uid && i.land === land && i.x === x && i.z === z)) return;
+    settled();
     sfx('boing');
     seq.next();
     seq.later(() => speak(`${wordFor(id)}!`), 400);
@@ -204,17 +277,118 @@ export function WordTown({ onExit }: { onExit: () => void }) {
       return;
     }
     sfx('win');
+    backToBuild.current = false;
     arrived(thing.uid, before, `A present! It is a ${wordFor(thing.id)}! Tap a glowing spot!`);
+  };
+
+  const travel = () => {
+    quiet();
+    sfx('whoosh');
+    setSelectedUid(null);
+    setUndo([]);
+    setLifted(false);
+    if (mode === 'build') setMode('town');
+    const next = land === 0 ? 1 : 0;
+    setLand(next);
+    speak(next ? 'Welcome to Block Island!' : 'Welcome back to your town!');
+  };
+
+  /* ---------- building ---------- */
+
+  const startBuild = () => {
+    backToBuild.current = false;
+    setSelectedUid(null);
+    setPlacingUid(null);
+    setUndo([]);
+    setMode('build');
+    const t = getState().town;
+    const print = t.plan?.land === land ? BLUEPRINT_BY_ID[t.plan.id] : null;
+    view.current?.look(print && t.plan ? { x: t.plan.x + (print.w - 1) / 2, z: t.plan.z + (print.d - 1) / 2 } : view.current.middle());
+  };
+
+  const stopBuild = () => {
+    sfx('chime');
+    setMode('town');
+    setUndo([]);
+    view.current?.look(null);
+  };
+
+  const refuse = (why: PutProblem) => {
+    const line = PROBLEMS[why];
+    if (!line) return;
+    sfx('squeak');
+    speak(line);
+    say(line);
+  };
+
+  /** One building step that can be undone. */
+  const step = (change: () => void): boolean => {
+    const before = buildStep();
+    change();
+    const after = getState().town;
+    if (after.blocks === before.blocks) return false;
+    setUndo((u) => [...u, before].slice(-MAX_UNDO));
+    if (after.plan?.land === land && planMissing(after, after.plan).length === 0) {
+      const { name, emoji } = BLUEPRINT_BY_ID[after.plan.id];
+      endPlan();
+      sfx('win');
+      speak(`Hooray! You built a ${name}!`);
+      say(`${emoji} You built a ${name}!`, 5000);
+    }
+    return true;
+  };
+
+  const put = (cell: Cell) => {
+    const why = putProblem(getState().town, land, cell);
+    if (why) refuse(why);
+    else if (step(() => build.put(land, cell, tool))) sfx('pop');
+  };
+
+  const onBuild = (tap: BuildTap) => {
+    if (tap.on === 'thing') {
+      view.current?.trick(tap.uid);
+      if (tool !== 'take') refuse('thing');
+    } else if (tool === 'take') {
+      if (tap.on === 'block' && step(() => build.take(land, tap.block))) sfx('whoosh');
+    } else if (tap.on === 'ghost') {
+      if (getState().town.bag === 0) refuse('bag');
+      else if (step(() => build.fill(tap.x, tap.z))) sfx('pop');
+    } else put(tap.next);
+  };
+
+  const choosePlan = (id: string) => {
+    quiet();
+    const near = view.current?.middle() ?? { x: 6, z: 6 };
+    setMode('build');
+    if (!startPlan(id, land, near)) {
+      const line = twoLands && land === 0 ? 'No room here! Try Block Island!' : 'No room here! Move something first.';
+      speak(line);
+      say(line);
+      return;
+    }
+    const plan = getState().town.plan!;
+    const print = BLUEPRINT_BY_ID[id];
+    view.current?.look({ x: plan.x + (print.w - 1) / 2, z: plan.z + (print.d - 1) / 2 });
+    if (tool === 'take') setTool(STARTER_BLOCKS[0]);
+    sfx('chime');
+    speak(`Let us build a ${print.name}! Tap the blue shape!`);
   };
 
   const viewProps = {
     ref: view,
+    land,
     size,
-    items: town.items,
+    items,
+    grid,
+    lifted,
     learned,
+    shiny: shinyUids,
     night: settings.galaxy,
     placing,
+    building,
+    ghost,
     selected: selected?.uid ?? null,
+    bridge: twoLands && !building && !placing,
     onCell,
     onThing,
     onFriend: () => {
@@ -224,12 +398,21 @@ export function WordTown({ onExit }: { onExit: () => void }) {
       say(line);
     },
     onGround: () => setSelectedUid(null),
+    onBridge: travel,
+    onBuild,
   };
+  const looking = mode === 'town' || mode === 'build';
+  const moves = [
+    ['up', '⬆', 0, 1],
+    ['down', '⬇', 0, -1],
+    ['west', '⬅', -1, 0],
+    ['east', '➡', 1, 0],
+  ] as const;
 
   return (
     <div className="word-town">
       <TopBar
-        title="Word Town"
+        title={land ? 'Block Island' : 'Word Town'}
         color="#9be88f"
         onHome={() => {
           quiet();
@@ -237,17 +420,45 @@ export function WordTown({ onExit }: { onExit: () => void }) {
         }}
       />
       <div className="wt-body">
-        <div className="wt-stage">
+        <div className={`wt-stage${land ? ' island' : ''}`}>
           {gl ? <Town3D {...viewProps} /> : <TownFlat {...viewProps} />}
 
           <div className="wt-chips">
             <span className="wt-chip">
               🏠 {things} {things === 1 ? 'thing' : 'things'}
             </span>
-            <span className="wt-chip">
-              🔎 {town.secrets.length} of {SECRETS.length} secrets found
+            <span className={`wt-chip wt-bag${building ? ' big' : ''}`} aria-label={`${town.bag} blocks in your bag`}>
+              🧱 {town.bag}
             </span>
+            {!building && (
+              <span className="wt-chip">
+                🔎 {town.secrets.length} of {SECRETS.length}
+                <span className="wt-long"> secrets found</span>
+              </span>
+            )}
           </div>
+          {looking && (
+            <div className="wt-sidebar">
+              {twoLands && !placing && !building && (
+                <button className="wt-float" onClick={travel} aria-label={land ? 'Go to my town' : 'Go to Block Island'}>
+                  {land ? '🏘️' : '🏝️'}
+                </button>
+              )}
+              {tall && (
+                <button
+                  className={`wt-float${lifted ? ' on' : ''}`}
+                  onClick={() => {
+                    sfx('tap');
+                    setLifted((l) => !l);
+                  }}
+                  aria-label="Lift the roof"
+                  aria-pressed={lifted}
+                >
+                  👁
+                </button>
+              )}
+            </div>
+          )}
           {toast && (
             <div className="wt-toast anim-pop" role="status" key={toast}>
               <span className="wt-toast-friend" aria-hidden>
@@ -265,7 +476,7 @@ export function WordTown({ onExit }: { onExit: () => void }) {
               </small>
             </div>
           )}
-          {gl && mode === 'town' && (
+          {gl && looking && (
             <>
               <button className="wt-turn left" aria-label="Turn left" onClick={() => view.current?.turn(-1)}>
                 ⟲
@@ -275,151 +486,115 @@ export function WordTown({ onExit }: { onExit: () => void }) {
               </button>
             </>
           )}
+          {gl &&
+            mode === 'build' &&
+            moves.map(([name, arrow, right, forward]) => (
+              <button key={name} className={`wt-move ${name}`} aria-label={`Look ${name}`} onClick={() => view.current?.nudge(right * 1.6, forward * 1.6)}>
+                {arrow}
+              </button>
+            ))}
         </div>
 
         <div className="wt-dock">
           {placing ? (
             <>
               <span className="wt-hint">👇 Tap a glowing spot!</span>
-              <button className="big-button wt-small" onClick={() => setPlacingUid(null)}>
+              <button className="big-button wt-small" onClick={settled}>
                 Later
               </button>
             </>
+          ) : building ? (
+            <BuildDock
+              bag={town.bag}
+              known={STARTER_BLOCKS}
+              tool={tool}
+              canUndo={undo.length > 0}
+              planning={town.plan?.land === land}
+              onTool={(next) => {
+                sfx('tap');
+                setTool(next);
+                speak(next === 'take' ? 'Tap a block to take it back.' : BLOCK_BY_CH[next].name);
+              }}
+              onUndo={() => {
+                sfx('whoosh');
+                undoTo(undo[undo.length - 1]);
+                setUndo((u) => u.slice(0, -1));
+              }}
+              onPlans={() => {
+                sfx('tap');
+                backToBuild.current = true;
+                setMode('plans');
+                speak('What shall we build?');
+              }}
+              onWish={makeWish}
+              onDone={stopBuild}
+            />
           ) : selected ? (
-            <div className="wt-bar" aria-label="Things to do">
-              <button className="big-button wt-small" onClick={() => startPlacing(selected.uid, 'Tap a glowing spot!')}>
-                <span aria-hidden>✋</span> Move
-              </button>
-              <button
-                className="big-button wt-small"
-                onClick={() => {
-                  sfx('pop');
-                  turnThing(selected.uid);
-                }}
-              >
-                <span aria-hidden>🔄</span> Turn
-              </button>
-              <button
-                className="big-button wt-small"
-                onClick={() => {
-                  sfx('whoosh');
-                  putAway(selected.uid);
-                  setSelectedUid(null);
-                  say('🧸 Safe in your toybox!');
-                }}
-              >
-                <span aria-hidden>🧸</span> Put away
-              </button>
-              <button className="wt-round" onClick={() => setSelectedUid(null)} aria-label="Done">
-                ✓
-              </button>
-            </div>
+            <ThingBar
+              shiny={shiny.has(selected.uid)}
+              onGold={() => makeGold(selected.uid)}
+              onMove={() => startPlacing(selected.uid, 'Tap a glowing spot!')}
+              onTurn={() => {
+                sfx('pop');
+                turnThing(selected.uid);
+              }}
+              onPutAway={() => {
+                sfx('whoosh');
+                putAway(selected.uid);
+                setSelectedUid(null);
+                say('🧸 Safe in your toybox!');
+              }}
+              onDone={() => setSelectedUid(null)}
+            />
           ) : (
-            <>
-              <button className="big-button next wt-wish" style={{ '--game-color': '#ffd84f' } as CSSProperties} onClick={makeWish} disabled={loading}>
-                ✨ Make a wish
-              </button>
-              <button
-                className="big-button wt-side"
-                onClick={() => {
-                  quiet();
-                  sfx('tap');
-                  setMode('toybox');
-                }}
-                aria-label={`Toybox, ${town.toybox.length}`}
-              >
-                <span aria-hidden>🧸</span>
-                <b>{town.toybox.length}</b>
-              </button>
-              <button className={`big-button wt-side${town.gifts > 0 ? ' has-gift' : ''}`} onClick={gift} aria-label={`Presents, ${town.gifts}`}>
-                <span aria-hidden>🎁</span>
-                <b>{town.gifts}</b>
-              </button>
-            </>
+            <TownDock
+              loading={loading}
+              toys={town.toybox.length}
+              gifts={town.gifts}
+              onWish={makeWish}
+              onBuild={() => {
+                quiet();
+                sfx('tap');
+                startBuild();
+                speak(topOf(grid, 6, 6) ? 'Let us build!' : 'Let us build! Tap the grass!');
+              }}
+              onToybox={() => {
+                quiet();
+                sfx('tap');
+                backToBuild.current = false;
+                setMode('toybox');
+              }}
+              onGift={gift}
+            />
           )}
         </div>
 
         {mode === 'wishes' && (
-          <div className="wt-sheet" role="dialog" aria-label="Make a wish">
-            <div className="wt-sheet-card anim-pop">
-              <h2>What do you wish for?</h2>
-              <div className="wt-clouds">
-                {wishes.map((w, i) => (
-                  <button
-                    key={w.id}
-                    className="wt-cloud"
-                    style={{ animationDelay: `${-i * 0.8}s` }}
-                    aria-label={`Wish ${i + 1}`}
-                    onClick={() => {
-                      quiet();
-                      sfx('pop');
-                      setWish(w);
-                      setMode('spell');
-                    }}
-                  >
-                    <span aria-hidden>{w.emoji}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="wt-sheet-actions">
-                <button className="big-button wt-small" onClick={() => speak(`${wishes.map((w) => w.word).join(', or ')}?`)}>
-                  🔊 Hear them
-                </button>
-                <button
-                  className="big-button wt-small"
-                  onClick={() => {
-                    quiet();
-                    setMode('town');
-                  }}
-                >
-                  ✕ Close
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {mode === 'toybox' && (
-          <div className="wt-sheet" role="dialog" aria-label="Toybox">
-            <div className="wt-sheet-card anim-pop">
-              <h2>🧸 Toybox</h2>
-              {town.toybox.length === 0 ? (
-                <p>Empty! Things you put away wait here.</p>
-              ) : (
-                <div className="wt-toys">
-                  {town.toybox.map((t) => (
-                    <button
-                      key={t.uid}
-                      className="wt-toy"
-                      aria-label={wordFor(t.id)}
-                      onClick={() => startPlacing(t.uid, `${wordFor(t.id)}! Tap a glowing spot!`)}
-                    >
-                      <span aria-hidden>{lookFor(t.id).emoji}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div className="wt-sheet-actions">
-                <button className="big-button wt-small" onClick={() => setMode('town')}>
-                  ✕ Close
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {mode === 'spell' && wish && (
-          <WishSpell
-            key={wish.id}
-            entry={wish}
-            onDone={wishDone}
-            onBack={() => {
+          <WishSheet
+            wishes={wishes}
+            onHear={() => speak(`${wishes.map((w) => w.word).join(', or ')}?`)}
+            onClose={closeSheet}
+            onPick={(entry) => {
               quiet();
-              setWish(null);
-              setMode('town');
+              sfx('pop');
+              setWish({ entry });
+              setMode('spell');
             }}
           />
         )}
+        {mode === 'toybox' && <ToyboxSheet toys={town.toybox} onPick={(t) => startPlacing(t.uid, `${wordFor(t.id)}! Tap a glowing spot!`)} onClose={closeSheet} />}
+        {mode === 'plans' && (
+          <PlanSheet
+            active={town.plan !== null}
+            onPick={choosePlan}
+            onStop={() => {
+              endPlan();
+              closeSheet();
+            }}
+            onClose={closeSheet}
+          />
+        )}
+        {mode === 'spell' && wish && <WishSpell key={wish.entry.id} entry={wish.entry} gold={!!wish.uid} onDone={wishDone} onBack={closeSheet} />}
       </div>
     </div>
   );
