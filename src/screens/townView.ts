@@ -1,7 +1,7 @@
 import type { Ref } from 'react';
 import type { Secret } from '../data/town';
 import type { Cell } from '../engine/blocks';
-import type { PlacedThing, TownThing } from '../engine/townState';
+import type { PlacedThing, Resident, TownThing } from '../engine/townState';
 
 /** What both town views (3D, and flat when there is no WebGL) can do. */
 export interface TownViewHandle {
@@ -11,6 +11,8 @@ export interface TownViewHandle {
   surprise(secret: Secret, a: string, b: string): void;
   /** Fireworks: its word is learned */
   golden(uid: string): void;
+  /** A critter is happy */
+  dance(critter: string): void;
   turn(dir: -1 | 1): void;
   /** Move the view a little, in screen directions */
   nudge(right: number, forward: number): void;
@@ -50,6 +52,16 @@ export interface TownViewProps {
   /** Blueprint cells still to fill */
   ghost: (Cell & { ch: string })[];
   selected: string | null;
+  /** Critters who live on this land */
+  critters: Resident[];
+  /** Critters who want to ask something (their ids) */
+  asking: Set<string>;
+  /** Footprints of the critter who might move in next */
+  tracks: { x: number; z: number } | null;
+  /** The light turns golden: it is almost bedtime */
+  dusk: boolean;
+  /** Everybody sleeps until tomorrow */
+  asleep: boolean;
   /** The way to the other land is open */
   bridge: boolean;
   onCell: (x: number, z: number) => void;
@@ -57,5 +69,7 @@ export interface TownViewProps {
   onFriend: () => void;
   onGround: () => void;
   onBridge: () => void;
+  onCritter: (id: string) => void;
+  onTracks: () => void;
   onBuild: (tap: BuildTap) => void;
 }

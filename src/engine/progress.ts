@@ -58,7 +58,11 @@ export interface Settings {
   galaxy: boolean;
   /** Magic Frosting ink chosen in Write It */
   ink: InkId;
+  /** Minutes a day before the sun sets in Word Town (0 = no limit) */
+  townMinutes: number;
 }
+
+export const TOWN_MINUTES = [10, 15, 20, 30, 0] as const;
 
 export type Tier = 'auto' | 1 | 2 | 3;
 export type InkId = 'classic' | 'rainbow' | 'gold' | 'bubble' | 'galaxy';
@@ -176,7 +180,7 @@ function emptyDaily(date = localDate()): DailyProgress {
 function initialState(): AppState {
   return {
     version: 1,
-    settings: { childName: '', keyboard: 'abc', sound: true, voiceName: '', familyWords: true, tier: 'auto', galaxy: false, ink: 'rainbow' },
+    settings: { childName: '', keyboard: 'abc', sound: true, voiceName: '', familyWords: true, tier: 'auto', galaxy: false, ink: 'rainbow', townMinutes: 20 },
     words: {},
     stars: 0,
     best: {},

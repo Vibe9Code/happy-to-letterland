@@ -112,7 +112,7 @@
   position: absolute;
   top: 44px;
   left: 8px;
-  display: grid;
+  display: flex; /* a row, so nothing on the land is covered */
   gap: 8px;
 }
 .wt-float,
@@ -155,6 +155,15 @@
 .wt-move.east {
   top: calc(50% - 22px);
   right: 8px;
+}
+.wt-stage {
+  transition: background 2s;
+}
+.wt-stage.dusk {
+  background: linear-gradient(180deg, #ffb27a, #ffe0b0 60%, transparent);
+}
+.wt-stage.asleep {
+  background: linear-gradient(180deg, #14163a, #34377e);
 }
 .wt-chip.wt-bag {
   background: #fff3c4;
@@ -480,6 +489,172 @@
   background: #fff;
   font-size: 2rem;
   line-height: 1;
+}
+
+/* ---------- Critters ---------- */
+.wt-center {
+  align-items: center;
+}
+.wt-critter {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+}
+.wt-critter.big {
+  justify-self: center;
+  width: min(200px, 34dvh);
+  height: min(200px, 34dvh);
+}
+.wt-brings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.wt-brings img {
+  width: 64px;
+  height: 64px;
+}
+.wt-ask {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.wt-bubble {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 130px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 26px;
+  background: #fff;
+  color: #172033;
+  font-weight: 700;
+}
+.wt-bubble::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 9px);
+  left: -14px;
+  border: 9px solid transparent;
+  border-right-color: #fff;
+}
+.wt-ask-picture {
+  font-size: 3.6rem;
+  line-height: 1.1;
+}
+.wt-ask-blocks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.4rem;
+}
+.wt-ask-blocks img {
+  width: 58px;
+}
+.wt-ask-tower {
+  display: grid;
+}
+.wt-ask-tower img {
+  width: 40px;
+  margin-top: -14px;
+}
+.wt-ask-tower img:first-child {
+  margin-top: 0;
+}
+.wt-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.wt-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 26px;
+  background: #fff;
+}
+.wt-portrait.dark {
+  background: #dfe9f5;
+}
+.wt-portrait.dark b {
+  position: absolute;
+  color: #fff;
+  font-size: 2.6rem;
+}
+.wt-sheet-card p.wt-name {
+  font-family: var(--font-letters);
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+.wt-hearts {
+  font-size: 1.3rem;
+  letter-spacing: 3px;
+}
+.wt-family {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.wt-family img {
+  width: 38px;
+}
+.wt-needs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.wt-need {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-height: 96px;
+  padding: 6px;
+  border: 3px dashed #8fb4dc;
+  border-radius: 20px;
+  background: #fff;
+  color: #172033;
+  font-size: 2.6rem;
+  line-height: 1.1;
+}
+.wt-need.have {
+  border: 3px solid #5fc873;
+  background: #eaffe6;
+}
+.wt-need img {
+  width: 50px;
+}
+.wt-need small {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.wt-together {
+  padding: 10px;
+  border: 0;
+  border-radius: 18px;
+  background: #ffe27a;
+  color: #172033;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.wt-cell-critter {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.wt-cell-critter.jump {
+  animation: cheer-hop 520ms ease 3;
 }
 
 /* ---------- Spelling a wish ---------- */

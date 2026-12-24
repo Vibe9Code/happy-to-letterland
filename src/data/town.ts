@@ -43,18 +43,18 @@ const GREY = '#aab4c3';
 const DARKGREY = '#69748a';
 const LIGHT = '#ffe57a';
 
-const box = (x: number, y: number, z: number, w: number, h: number, d: number, color: string, glow?: 1): Box => [x, y, z, w, h, d, color, glow];
+export const box = (x: number, y: number, z: number, w: number, h: number, d: number, color: string, glow?: 1): Box => [x, y, z, w, h, d, color, glow];
 /** The same box on the left and the right. */
-const pair = (x: number, y: number, z: number, w: number, h: number, d: number, color: string): Box[] => [
+export const pair = (x: number, y: number, z: number, w: number, h: number, d: number, color: string): Box[] => [
   box(-x, y, z, w, h, d, color),
   box(x, y, z, w, h, d, color),
 ];
 /** Two friendly eyes on a face whose front is at z. */
-const eyes = (x: number, y: number, z: number, spread = 1.1, size = 1.1): Box[] => [
+export const eyes = (x: number, y: number, z: number, spread = 1.1, size = 1.1): Box[] => [
   ...pair(spread, y, z, size + 0.5, size + 0.5, 0.4, WHITE).map((b): Box => [b[0] + x, b[1], b[2], b[3], b[4], b[5], b[6]]),
   ...pair(spread, y + 0.1, z + 0.25, size * 0.7, size * 0.9, 0.3, INK).map((b): Box => [b[0] + x, b[1], b[2], b[3], b[4], b[5], b[6]]),
 ];
-const legs = (x: number, z: number, h: number, color: string, w = 1.3): Box[] => [
+export const legs = (x: number, z: number, h: number, color: string, w = 1.3): Box[] => [
   ...pair(x, 0, z, w, h, w, color),
   ...pair(x, 0, -z, w, h, w, color),
 ];
@@ -1181,5 +1181,16 @@ export const SECRETS: Secret[] = [
   { id: 'hop', a: 'horse', b: 'piece:fence', move: 'jump', bits: '⭐', line: 'Neigh! Watch the horse jump!' },
   { id: 'dingdong', a: 'bell', b: 'church', move: 'sing', bits: '🔔', line: 'Ding dong! Ding dong!' },
   { id: 'moonwalk', a: 'owl', b: 'piece:lamp', move: 'dance', bits: '🌟', line: 'Twit twoo! The owl is having a disco!' },
+  // Critters come over to a thing within 3 tiles of their home.
+  { id: 'dewboat', a: 'critter:dew', b: 'boat', move: 'jump', bits: '💦', line: 'Dew is a sailor! Splash!' },
+  { id: 'coiljump', a: 'critter:coil', b: 'cake', move: 'launch', bits: '🍰', line: 'Boing! Coil jumped over the cake!' },
+  { id: 'feathersing', a: 'critter:feather', b: 'trombone', move: 'sing', bits: '🎵', line: 'Feather plays the trombone! Toot!' },
+  { id: 'boltbike', a: 'critter:bolt', b: 'bike', move: 'sweep', bits: '💨', line: 'Zoom! Bolt is super fast!' },
+  { id: 'honeywasp', a: 'critter:honey', b: 'wasp', move: 'love', bits: '🍯', line: 'Honey and the wasp share the honey!' },
+  { id: 'curlhop', a: 'critter:curl', b: 'piece:fence', move: 'jump', bits: '💤', line: 'One sheep! Two sheep! Curl jumps the fence!' },
+  { id: 'stormcorn', a: 'critter:storm', b: 'popcorn', move: 'dance', bits: '🍿', line: 'Pop pop pop! Storm makes popcorn!' },
+  { id: 'midnightlamp', a: 'critter:midnight', b: 'lighthouse', move: 'dance', bits: '🌟', line: 'Midnight dances in the light!' },
+  { id: 'pawball', a: 'critter:paw', b: 'ball', move: 'jump', bits: '🐾', line: 'Paw caught the ball!' },
+  { id: 'cupcakeparty', a: 'critter:cupcake', b: 'popcorn', move: 'love', bits: '🎉', line: 'Cupcake is having a party!' },
   { id: 'jam', a: 'strawberry', b: 'bread', move: 'love', bits: '💖', line: 'Yum! Strawberry jam sandwich!' },
 ];

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { BLOCKS } from '../data/blocks';
 import { blockIcon } from '../three/blockArt';
 
@@ -72,9 +72,13 @@ export function BuildDock(props: {
   onWish: () => void;
   onDone: () => void;
 }) {
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    row.current?.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [props.tool]);
   return (
     <div className="wt-builder">
-      <div className="wt-blocks" role="group" aria-label="Blocks">
+      <div ref={row} className="wt-blocks" role="group" aria-label="Blocks">
         {BLOCKS.filter((b) => props.known.includes(b.ch)).map((b) => (
           <button key={b.ch} className={`wt-block${props.tool === b.ch ? ' on' : ''}`} aria-label={b.name} aria-pressed={props.tool === b.ch} onClick={() => props.onTool(b.ch)}>
             <img src={blockIcon(b.ch)} alt="" draggable={false} />
@@ -99,5 +103,17 @@ export function BuildDock(props: {
         </button>
       </div>
     </div>
+  );
+}
+
+/** The sun has set: everybody sleeps until tomorrow. */
+export function SleepDock({ onHome }: { onHome: () => void }) {
+  return (
+    <>
+      <span className="wt-hint">😴 Good night! See you tomorrow!</span>
+      <button className="big-button wt-small" onClick={onHome}>
+        🏠 Home
+      </button>
+    </>
   );
 }

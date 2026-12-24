@@ -4,11 +4,12 @@ import { lookFor, wordFor } from '../data/town';
 import { blockAt, HEIGHT, LIFTED_LEVELS, standAt } from '../engine/blocks';
 import { landBounds } from '../engine/townState';
 import { blockIcon } from '../three/blockArt';
+import { critterPicture } from '../three/critterArt';
 import type { TownViewProps } from './townView';
 
 /** The town without WebGL: a flat grid seen from above, with the same rules. */
 export function TownFlat(props: TownViewProps) {
-  const { ref, land, size, items, grid, lifted, learned, shiny, placing, building, ghost, selected, bridge } = props;
+  const { ref, land, size, items, grid, lifted, learned, shiny, placing, building, ghost, selected, bridge, critters, asking, tracks, asleep } = props;
   const [jumping, setJumping] = useState<string[]>([]);
 
   useEffect(() => {
@@ -23,6 +24,7 @@ export function TownFlat(props: TownViewProps) {
       trick: (uid) => setJumping([uid]),
       surprise: (_secret, a, b) => setJumping([a, b]),
       golden: (uid) => setJumping([uid]),
+      dance: (id) => setJumping([`critter:${id}`]),
       turn: () => undefined,
       nudge: () => undefined,
       look: () => undefined,
@@ -30,6 +32,22 @@ export function TownFlat(props: TownViewProps) {
     }),
     [],
   );
+
+  // Critters stand at home, or beside it when something is in the way.
+  const spots = new Map<string, string>();
+  for (const c of critters) {
+    const [lo, hi] = landBounds(size);
+    let best: { key: string; far: number } | null = null;
+    for (let x = lo; x <= hi; x++) {
+      for (let z = lo; z <= hi; z++) {
+        const far = Math.abs(x - c.x) + Math.abs(z - c.z);
+        const key = `${x},${z}`;
+        if ((best && far >= best.far) || spots.has(key) || blockAt(grid, x, 0, z) || items.some((i) => i.x === x && i.z === z)) continue;
+        best = { key, far };
+      }
+    }
+    if (best) spots.set(best.key, c.id);
+  }
 
   const levels = lifted ? LIFTED_LEVELS : HEIGHT;
   const [min] = landBounds(size);
@@ -41,6 +59,8 @@ export function TownFlat(props: TownViewProps) {
     const ch = top > 0 ? blockAt(grid, x, top - 1, z) : '';
     const taken = items.find((i) => i.x === x && i.z === z && i.uid !== placing?.uid);
     const item = taken && taken.y >= top && taken.y < levels ? taken : undefined;
+    const critter = !item && top === 0 ? spots.get(`${x},${z}`) : undefined;
+    const prints = tracks?.x === x && tracks.z === z && !placing && !building;
     const free = placing && !taken && standAt(grid, x, z, lifted) !== null;
     const todo = building && ghost.some((c) => c.x === x && c.z === z);
     const cls = [
@@ -61,9 +81,11 @@ export function TownFlat(props: TownViewProps) {
       } else if (placing) {
         if (free) props.onCell(x, z);
       } else if (item) props.onThing(item.uid);
+      else if (critter) props.onCritter(critter);
+      else if (prints) props.onTracks();
       else props.onGround();
     };
-    const label = item ? wordFor(item.id) : ch ? `${BLOCK_BY_CH[ch].name}, ${top} high` : 'Empty spot';
+    const label = item ? wordFor(item.id) : critter ? 'A friend' : prints ? 'Footprints' : ch ? `${BLOCK_BY_CH[ch].name}, ${top} high` : 'Empty spot';
     return (
       <button
         key={`${x},${z}`}
@@ -75,6 +97,9 @@ export function TownFlat(props: TownViewProps) {
       >
         {item && <span className={jumping.includes(item.uid) ? 'wt-cell-thing jump' : 'wt-cell-thing'}>{lookFor(item.id).emoji}</span>}
         {item && shiny.has(item.uid) && <i className="wt-cell-shine">✨</i>}
+        {critter && <img className={jumping.includes(`critter:${critter}`) ? 'wt-cell-critter jump' : 'wt-cell-critter'} src={critterPicture(critter)} alt="" />}
+        {critter && (asleep || asking.has(critter)) && <i className="wt-cell-shine">{asleep ? '💤' : '💬'}</i>}
+        {prints && !item && !critter && <span>👣</span>}
         {!item && top > 1 && <i className="wt-cell-height">{top}</i>}
       </button>
     );

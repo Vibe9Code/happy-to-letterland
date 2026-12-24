@@ -53,6 +53,8 @@ export interface StageOptions {
   /** Two fingers zoom and move the view (Word Town) */
   zoom?: boolean;
   ground?: 'grass' | 'sand';
+  /** Redraw the shadows only every n-th frame (a big town has many) */
+  shadowEvery?: number;
 }
 
 /** Closest zoom (framing radius) */
@@ -481,6 +483,7 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
   let alive = true;
   let raf = 0;
   let last = performance.now();
+  let frames = 0;
   const loop = (now: number) => {
     if (!alive) return;
     raf = requestAnimationFrame(loop);
@@ -509,6 +512,10 @@ export function createStage(host: HTMLElement, opts: StageOptions): Stage {
     const cosEl = Math.cos(view.el);
     camera.position.set(c.x + view.dist * cosEl * Math.sin(view.az), c.y + view.dist * Math.sin(view.el), c.z + view.dist * cosEl * Math.cos(view.az));
     camera.lookAt(c);
+    if (opts.shadowEvery) {
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = frames++ % opts.shadowEvery === 0;
+    }
     renderer.render(scene, camera);
   };
   raf = requestAnimationFrame(loop);

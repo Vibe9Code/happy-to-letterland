@@ -29,6 +29,10 @@ Design notes and reasoning live in [PLAN.md](PLAN.md) and [PLAN_REVIEW.md](PLAN_
   - **🧱 Build:** stack blocks up to 6 high into houses, towers and bridges, or fill in one of 5 see-through shapes. Blocks come only from spelling (10 for a word right first time, 6 after a mistake) and finished games. Taking blocks back, undo and moving things are free. 👁 lifts the roof to look inside.
   - **✨ Turn it gold:** things from earlier days shine. Spell the word again; on its second right day the thing turns gold for good (15 blocks).
   - **🏝️ Block Island:** a second, empty land that opens at 40 things.
+  - **🐾 Critters:** 12 cube critters, one for each sound family, each named with a real word from it (Dew, Coin, Paw…). One moves in when its two things and 4 blocks of one kind stand close together, and it brings a new kind of block. Critters walk about, sit on benches, meet each other and sleep at bedtime.
+  - **📖 Critter book:** who has moved in, and what the others need, as pictures. Tap a missing picture to spell that word now, or spell a friend's name for a heart. Footprints in the town show who is closest to moving in.
+  - **💬 Requests:** up to 3 at a time and 6 a day: make me a… (homework words first), make it gold, or build me something. Each earns a heart and 10 blocks. Nobody is sad if one is left.
+  - **🌅 Bedtime:** Word Town has a daily time (20 minutes unless a grown-up changes it). The light turns golden 2 minutes before the end; then she can look around but not build until tomorrow. The other games stay open.
 - **📖 Book Buddy:** "Do 1 Book Page with Pip!" A 5-minute sand timer and block tower keep her company while she does a real workbook page; a grown-up's 2-second high-five hold gives +3 ⭐ 🎲 **Need a sentence idea?** opens the Silly Idea Spark for open writing questions (*because · so · if · WH ? · 🌦️ Weather*): it rolls a picture and a sentence *starter*, plus 2–3 helper words she can tap to hear spelled. It never shows a whole sentence to copy.
 - **🍬 Daily treat goal (optional, grown-up PIN):** turn it on in Grown-ups, set a daily star target (default 12 ⭐) and type any real-life treat (e.g. "🍬 1 candy"). A treat jar fills on the home screen as she plays (each game counts up to 2 times a day toward the treat, so she tries different games; Star Quest awards 1–3 ⭐ per game for up to 9 ⭐ total). When she hits the target, a celebration stays on Home until a grown-up enters the 4-digit PIN and taps **Treat given ✓**. The jar resets at midnight, but a treat she earned and has not been given is kept: it waits above the jar (oldest first, up to 7) until a grown-up enters the PIN.
 - **🌙 Galaxy mode:** the moon button in the top bar switches to a dark starry sky.
@@ -55,6 +59,8 @@ Design notes and reasoning live in [PLAN.md](PLAN.md) and [PLAN_REVIEW.md](PLAN_
 - Words in the built-in word bank (`src/data/words.ts`) come with hand-made sound splits and coaching. Any other lowercase word works too; it is split into sounds automatically.
 
 **On the device:** tap the small **Grown-ups** button on the home screen and press and hold for 2 seconds. There you can set the child's name and keyboard layout (ABC or QWERTY), choose the speaking voice and the word mix, pick this week's words and dictation date (this overrides the published list on that device only), see the play diary, progress and recent mistakes, and download / restore a backup.
+
+**🌅 Word Town time per day:** 10, 15, 20 or 30 minutes, or no limit. A small table shows Word Town minutes, words spelled and things turned gold for each day, so you can see whether she is still learning or only building.
 
 **⏱️ Play diary:** minutes played on each of the last 14 days, and for each game how often it was played, the average length and how often it was left before the end. It counts only time on screen.
 

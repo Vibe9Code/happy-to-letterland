@@ -1,4 +1,5 @@
-import { BLUEPRINT_BY_ID } from '../data/blocks';
+import { BLOCK_BY_CH, BLUEPRINT_BY_ID } from '../data/blocks';
+import { CRITTER_BY_ID, MAX_HEARTS } from '../data/critters';
 import { blocksOn, EMPTY_LAND, GRID, HEIGHT, normalizeLand, settle, type Plan } from './blocks';
 
 /**
@@ -24,11 +25,41 @@ export interface PlacedThing extends TownThing {
   rot: number;
 }
 
-/** What she did in Word Town on one day (grown-ups' page). */
+/** What she did in Word Town on one day (grown-ups' page, and the sunset). */
 export interface TownDay {
   date: string;
   words: number;
   gold: number;
+  /** Seconds on screen */
+  sec: number;
+}
+
+/** A critter who moved in. It stays for good, whatever happens to its home. */
+export interface Resident {
+  id: string;
+  land: number;
+  x: number;
+  z: number;
+  /** 1–5 */
+  hearts: number;
+  /** She has spelled its name */
+  named: boolean;
+}
+
+/** Something a critter asks for. */
+export type Ask = { uid: string; critter: string } & (
+  | { kind: 'make' | 'gold'; word: string }
+  /** `n` more blocks of one kind near its home; `from` is how many there were */
+  | { kind: 'build'; block: string; n: number; from: number }
+  /** A stack `n` blocks high near its home */
+  | { kind: 'tower'; n: number }
+);
+
+export interface AskDay {
+  date: string;
+  /** Asks made today, open and done */
+  made: number;
+  open: Ask[];
 }
 
 export interface TownState {
@@ -54,6 +85,8 @@ export interface TownState {
   /** The first blocks were shown to her */
   welcomed: boolean;
   days: TownDay[];
+  critters: Resident[];
+  asks: AskDay;
 }
 
 export { GRID };
@@ -63,7 +96,7 @@ export const MAX_GIFTS = 20;
 export const ISLAND_AT = 40;
 const MAX_DAYS = 30;
 /** What fills the block bag. Blocks come only from spelling and from finished games. */
-export const BLOCKS_FOR = { firstTry: 10, later: 6, gold: 15, game: 10 } as const;
+export const BLOCKS_FOR = { firstTry: 10, later: 6, gold: 15, game: 10, ask: 10 } as const;
 
 /** Blocks everybody starts with: 2 for each thing already made, 20–100. */
 export const starterBlocks = (things: number) => Math.max(20, Math.min(100, things * 2));
@@ -82,6 +115,8 @@ export function emptyTown(): TownState {
     gold: [],
     welcomed: false,
     days: [],
+    critters: [],
+    asks: { date: '', made: 0, open: [] },
   };
 }
 
@@ -109,9 +144,9 @@ export function islandOpen(t: TownState): boolean {
   return thingCount(t) >= ISLAND_AT || blocksOn(t.blocks[1]) > 0 || t.items.some((i) => i.land === 1);
 }
 
-export function logDay(days: TownDay[], date: string, add: { words?: number; gold?: number }): TownDay[] {
-  const today = days.find((d) => d.date === date) ?? { date, words: 0, gold: 0 };
-  const next = { date, words: today.words + (add.words ?? 0), gold: today.gold + (add.gold ?? 0) };
+export function logDay(days: TownDay[], date: string, add: Partial<Omit<TownDay, 'date'>>): TownDay[] {
+  const today = days.find((d) => d.date === date) ?? { date, words: 0, gold: 0, sec: 0 };
+  const next = { date, words: today.words + (add.words ?? 0), gold: today.gold + (add.gold ?? 0), sec: today.sec + (add.sec ?? 0) };
   return [...days.filter((d) => d.date !== date), next].slice(-MAX_DAYS);
 }
 
@@ -125,6 +160,35 @@ function normalizePlan(raw: unknown): Plan | null {
   if (!print) return null;
   const plan = { id: print.id, land: whole(p.land, LANDS - 1), x: whole(p.x), z: whole(p.z) };
   return plan.x + print.w <= GRID && plan.z + print.d <= GRID ? plan : null;
+}
+
+function normalizeCritters(raw: unknown): Resident[] {
+  const seen = new Set<string>();
+  return (Array.isArray(raw) ? raw : []).flatMap((c: Partial<Resident> | null) => {
+    if (!c || typeof c.id !== 'string' || !CRITTER_BY_ID[c.id] || seen.has(c.id)) return [];
+    seen.add(c.id);
+    return [
+      {
+        id: c.id,
+        land: whole(c.land, LANDS - 1),
+        x: whole(c.x, GRID - 1),
+        z: whole(c.z, GRID - 1),
+        hearts: Math.max(1, whole(c.hearts, MAX_HEARTS)),
+        named: c.named === true,
+      },
+    ];
+  });
+}
+
+function normalizeAsks(raw: unknown, critters: Resident[], known: (id: string) => boolean): AskDay {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<AskDay>;
+  const open = (Array.isArray(r.open) ? r.open : []).filter((a) => {
+    if (!a || typeof a.uid !== 'string' || !critters.some((c) => c.id === a.critter)) return false;
+    if (a.kind === 'make' || a.kind === 'gold') return typeof a.word === 'string' && known(a.word);
+    if (a.kind === 'tower') return whole(a.n) > 0;
+    return a.kind === 'build' && whole(a.n) > 0 && !!BLOCK_BY_CH[a.block];
+  });
+  return { date: typeof r.date === 'string' ? r.date : '', made: whole(r.made), open };
 }
 
 /** Validate saved town data: unknown ids are dropped; off-land or overlapping things go to the toybox. */
@@ -155,9 +219,12 @@ export function normalizeTown(raw: unknown, known: (id: string) => boolean): Tow
       items.push({ uid: t.uid, id: t.id, land, x: t.x, z: t.z, y, rot: whole(t.rot) % 4 });
     } else toybox.push({ uid: t.uid, id: t.id });
   }
+  const critters = normalizeCritters(r.critters);
   return {
     items,
     toybox,
+    critters,
+    asks: normalizeAsks(r.asks, critters, known),
     gifts: whole(r.gifts, MAX_GIFTS),
     secrets: strings(r.secrets),
     spelled: whole(r.spelled),
@@ -170,7 +237,7 @@ export function normalizeTown(raw: unknown, known: (id: string) => boolean): Tow
     welcomed: r.welcomed === true,
     days: (Array.isArray(r.days) ? r.days : [])
       .filter((d) => d && typeof d.date === 'string')
-      .map((d) => ({ date: d.date, words: whole(d.words), gold: whole(d.gold) }))
+      .map((d) => ({ date: d.date, words: whole(d.words), gold: whole(d.gold), sec: whole(d.sec) }))
       .slice(-MAX_DAYS),
   };
 }

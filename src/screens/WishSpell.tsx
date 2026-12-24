@@ -21,10 +21,10 @@ type Phase = 'typing' | 'oops' | 'look' | 'copy' | 'done';
  * Spell a wish from memory. The word's length is never shown. First submission = the recall attempt;
  * after a miss a peek card and another go; after 3 misses she copies it. She always gets her thing.
  */
-export function WishSpell({ entry, gold = false, onDone, onBack }: { entry: WordEntry; gold?: boolean; onDone: (firstTry: boolean) => void; onBack: () => void }) {
+export function WishSpell({ entry, gold = false, title, onDone, onBack }: { entry: WordEntry; gold?: boolean; title?: string; onDone: (firstTry: boolean) => void; onBack: () => void }) {
   const [typed, setTyped] = useState('');
   const [phase, setPhase] = useState<Phase>('typing');
-  const [line, setLine] = useState(gold ? '✨ Spell it to make it gold! ✨' : 'Spell your wish!');
+  const [line, setLine] = useState(title ?? (gold ? '✨ Spell it to make it gold! ✨' : 'Spell your wish!'));
   const [wobble, setWobble] = useState(false);
   const tries = useRef(0);
   const done = useRef(false);
@@ -43,14 +43,14 @@ export function WishSpell({ entry, gold = false, onDone, onBack }: { entry: Word
       done.current = true;
       seq.next();
       setPhase('done');
-      setLine(gold ? '✨ Well done! ✨' : '✨ Your wish is coming! ✨');
+      setLine(gold || title ? '✨ Well done! ✨' : '✨ Your wish is coming! ✨');
       sfx('win');
       const word = () => {
         if (done.current) seq.later(() => onDone(firstTry), 250);
       };
       seq.speakThen(`${letters(entry.word)}. ${entry.word}!`, word);
     },
-    [entry, gold, onDone, seq],
+    [entry, gold, title, onDone, seq],
   );
 
   const cover = useCallback(() => {

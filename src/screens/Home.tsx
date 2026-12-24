@@ -28,6 +28,7 @@ export function Home({ navigate }: { navigate: (r: Route) => void }) {
   const sequence = questSequence(undefined, quest.run);
   const things = state.town.items.length + state.town.toybox.length;
   const gifts = state.town.gifts;
+  const pals = state.town.critters.length;
   const allFound = state.critters.length >= CRITTERS.length;
   const level = Math.max(...levels, 1);
   const name = state.settings.childName.trim();
@@ -125,6 +126,7 @@ export function Home({ navigate }: { navigate: (r: Route) => void }) {
             <span className="home-town-title">Word Town</span>
             <span className="home-town-sub">
               {things === 0 ? 'Spell a word and it comes alive!' : `${things} ${things === 1 ? 'thing' : 'things'}`}
+              {pals > 0 ? ` · ${pals} ${pals === 1 ? 'friend' : 'friends'}` : ''}
               {gifts > 0 ? ` · ${gifts} 🎁` : ''}
             </span>
           </span>

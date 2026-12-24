@@ -133,6 +133,30 @@ A small house needs about 40 blocks: 4–6 words.
 
 ---
 
+## Status: both milestones built (25 December 2026)
+
+**What the checks showed**
+
+| Check | Result |
+|---|---|
+| 20,000 random building steps | no block or thing created or lost |
+| v6 save with 44 things | same places and turns, 88 starter blocks once, copy made and restored |
+| 12 critters, 20 random runs | all reached, with about 24 spelled words |
+| 14 simulated days, 15-minute visits | 10 words at least, 11 on average; every homework word asked at least every 2 days |
+| Full land (400 blocks, 60 things, 12 critters) | 155 draw calls per frame on average, 233 at most; 1 canvas after 10 visits |
+
+**Different from the plan**
+- **Shadows** in Word Town are redrawn every third frame. That is what keeps a full land under 300 draw calls.
+- **Requests** stop at 6 a day, so they stay special. A "make me a…" picks the homework word she has not seen for longest.
+- **Spell my name** was added to the critter book: a friend's name, spelled from memory, gives a heart.
+- **A miss on a gold try** restarts the two-day count for that word, as a miss does in every other game.
+- **Block Island** opens with the 🏝️ button and with a bridge at the edge of the land.
+- There are 10 new secret pairs with critters (the plan asked for 8).
+
+**Not checked:** a real iPhone or iPad (touch, voices, speed). All tests ran in a desktop browser at phone and tablet sizes.
+
+---
+
 ## Not in this goal (v8 ideas)
 Decide after about a week with the play diary.
 - **Walk around inside the town** as one of the pups, with the camera behind.

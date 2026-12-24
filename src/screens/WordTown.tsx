@@ -2,22 +2,29 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Friend } from '../components/Friend';
 import { TopBar } from '../components/TopBar';
 import { BLOCK_BY_CH, BLUEPRINT_BY_ID, STARTER_BLOCKS } from '../data/blocks';
+import { CRITTER_BY_ID } from '../data/critters';
 import { SECRETS, wordFor } from '../data/town';
 import { sfx, speak, stopSpeech } from '../engine/audio';
 import { LIFTED_LEVELS, planMissing, putProblem, standAt, topOf, type Cell, type PutProblem } from '../engine/blocks';
+import { resolveWord } from '../engine/chunker';
+import { askBuilt, closest, critterSecrets, knownBlocks, tracks } from '../engine/critters';
 import { useDiary } from '../engine/diary';
 import { daysUntil, useActiveList } from '../engine/lists';
 import { getState, isMastered, splitTreat, useProgress } from '../engine/progress';
 import {
   addWish,
+  askDone,
   build,
   buildStep,
+  critterNamed,
   endPlan,
   foundSecret,
+  moveIn,
   openGift,
   placeThing,
   polish,
   putAway,
+  refreshAsks,
   shinyThings,
   startPlan,
   syncGold,
@@ -28,19 +35,21 @@ import {
   type Earned,
 } from '../engine/town';
 import { neighbours, pickWishes, type SecretHit } from '../engine/townRules';
-import { islandOpen, landSize, sizeOf, thingCount } from '../engine/townState';
+import { BLOCKS_FOR, islandOpen, landSize, sizeOf, thingCount, type Ask, type Resident } from '../engine/townState';
 import { useSequencer } from '../games/shared';
 import { webglAvailable } from '../three/stage';
-import type { WordEntry } from '../types';
+import type { Level, WordEntry } from '../types';
+import { ArrivalSheet, AskSheet, CritterBook } from './CritterSheets';
 import { Town3D } from './Town3D';
-import { BuildDock, ThingBar, TownDock } from './TownDock';
+import { BuildDock, SleepDock, ThingBar, TownDock } from './TownDock';
 import { TownFlat } from './TownFlat';
 import { PlanSheet, ToyboxSheet, WishSheet } from './TownSheets';
 import type { BuildTap, TownViewHandle } from './townView';
+import { useTownClock } from './useTownClock';
 import { WishSpell } from './WishSpell';
 import './WordTown.css';
 
-type Mode = 'town' | 'wishes' | 'spell' | 'toybox' | 'build' | 'plans';
+type Mode = 'town' | 'wishes' | 'spell' | 'toybox' | 'build' | 'plans' | 'book' | 'ask' | 'arrival';
 
 const HELLOS = [
   'Woof! I love your town!',
@@ -61,13 +70,16 @@ const PROBLEMS: Record<PutProblem, string | null> = {
 export function WordTown({ onExit }: { onExit: () => void }) {
   const state = useProgress();
   const { town, settings } = state;
-  const { list, entries, extras, loading } = useActiveList();
+  const { list, entries, extras, levels, loading } = useActiveList();
   const [gl] = useState(() => webglAvailable());
   const [mode, setMode] = useState<Mode>('town');
   const [land, setLand] = useState(0);
   const [wishes, setWishes] = useState<WordEntry[]>([]);
-  /** The word she is spelling; with a uid it is a thing she wants to turn gold */
-  const [wish, setWish] = useState<{ entry: WordEntry; uid?: string } | null>(null);
+  /** The word she is spelling: for a new thing, to turn a thing (uid) gold, or a critter's name */
+  const [wish, setWish] = useState<{ entry: WordEntry; uid?: string; critter?: string } | null>(null);
+  const [bookAt, setBookAt] = useState('');
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const [guest, setGuest] = useState<Resident | null>(null);
   const [placingUid, setPlacingUid] = useState<string | null>(null);
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -82,6 +94,7 @@ export function WordTown({ onExit }: { onExit: () => void }) {
   const backToBuild = useRef(false);
   const seq = useSequencer();
   useDiary('word-town', true);
+  const { dusk, up } = useTownClock();
 
   const things = thingCount(town);
   const size = sizeOf(town, land);
@@ -91,6 +104,11 @@ export function WordTown({ onExit }: { onExit: () => void }) {
   const placing = [...town.items, ...town.toybox].find((t) => t.uid === placingUid) ?? null;
   const selected = items.find((t) => t.uid === selectedUid) ?? null;
   const twoLands = islandOpen(town);
+  /** Bedtime. She may finish the word or the block step she is on. */
+  const asleep = up && mode === 'town' && !placing;
+  const critters = useMemo(() => town.critters.filter((c) => c.land === land), [town.critters, land]);
+  const asking = useMemo(() => new Set(asleep ? [] : town.asks.open.map((a) => a.critter)), [town.asks.open, asleep]);
+  const prints = useMemo(() => tracks(town, land), [town, land]);
   const learned = useMemo(
     () => new Set([...town.items, ...town.toybox].map((t) => t.id).filter((id) => town.gold.includes(id) || isMastered(state.words[id]))),
     [town.items, town.toybox, town.gold, state.words],
@@ -134,11 +152,59 @@ export function WordTown({ onExit }: { onExit: () => void }) {
         say(`🧱 ${line}`, 7000);
         return;
       }
-      const hit = neighbours(now.items.filter((i) => i.land === 0)).find((h) => !played.current.has(h.secret.id));
+      const here = now.items.filter((i) => i.land === 0);
+      const hit = [...neighbours(here), ...critterSecrets(now.critters, here)].find((h) => !played.current.has(h.secret.id));
       if (hit) playSecret(hit);
+      else if (now.critters.length === 0 && tracks(now, 0)) {
+        const line = 'Footprints! Who was here? Tap them!';
+        speak(line);
+        say(`👣 ${line}`, 5000);
+      }
     }, 1800);
     return () => window.clearTimeout(t);
   }, [playSecret, say]);
+
+  // Critters ask for things once the word list is known, and again on a new day.
+  const levelKey = levels.join();
+  useEffect(() => {
+    if (!loading) refreshAsks(homework.split(' ').map(resolveWord), levelKey.split(',').map(Number) as Level[]);
+  }, [loading, homework, levelKey, town.critters.length, town.asks.open.length]);
+
+  // Bedtime
+  const modeNow = useRef(mode);
+  useEffect(() => {
+    modeNow.current = mode;
+  }, [mode]);
+  useEffect(() => {
+    if (!dusk) return;
+    const t = window.setTimeout(() => {
+      const line = 'The sun is going down. It is almost bedtime!';
+      say(`🌇 ${line}`, 6000);
+      if (modeNow.current !== 'spell') speak(line);
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [dusk, say]);
+  useEffect(() => {
+    if (!up || !building) return;
+    const soon = window.setTimeout(() => say('🌙 One more block! Then it is bedtime.', 8000), 0);
+    const now = window.setTimeout(() => {
+      setMode('town');
+      setUndo([]);
+      view.current?.look(null);
+    }, 20000);
+    return () => {
+      window.clearTimeout(soon);
+      window.clearTimeout(now);
+    };
+  }, [up, building, say]);
+  useEffect(() => {
+    if (!asleep) return;
+    const t = window.setTimeout(() => {
+      setToast(null);
+      speak('Good night, Word Town! Everybody is sleeping. See you tomorrow!');
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, [asleep]);
 
   const quiet = () => {
     seq.next();
@@ -164,6 +230,135 @@ export function WordTown({ onExit }: { onExit: () => void }) {
     quiet();
     setWish(null);
     setMode(backToBuild.current ? 'build' : 'town');
+  };
+
+  /* ---------- critters ---------- */
+
+  /** Is somebody's home ready? Then they move in, with a little show. */
+  const lookForNewcomer = () => {
+    if (!['town', 'build'].includes(modeNow.current)) return;
+    const who = moveIn();
+    if (!who) return;
+    const c = CRITTER_BY_ID[who.id];
+    if (modeNow.current === 'build') backToBuild.current = true;
+    setSelectedUid(null);
+    setLand(who.land);
+    setGuest(who);
+    setMode('arrival');
+    sfx('win');
+    speak(`A new friend! Hello! I am ${c.name}! I brought you ${BLOCK_BY_CH[c.brings].name} blocks!`);
+  };
+
+  const guestSettled = () => {
+    const id = guest?.id;
+    setGuest(null);
+    const again = backToBuild.current;
+    if (id) setTool(CRITTER_BY_ID[id].brings);
+    setMode('town');
+    if (again) startBuild();
+    if (!id) return;
+    window.setTimeout(() => view.current?.dance(id), 500);
+    speak(CRITTER_BY_ID[id].hello);
+    window.setTimeout(lookForNewcomer, 2500);
+  };
+
+  const askLine = (a: Ask) => {
+    const { name } = CRITTER_BY_ID[a.critter];
+    if ('word' in a) return `${name} asks: Can you spell ${wordFor(a.word)} ${a.kind === 'gold' ? 'again' : 'for me'}?`;
+    if (a.kind === 'build') return `${name} asks: Can you put ${a.n} more ${BLOCK_BY_CH[a.block].name} blocks near my home?`;
+    return `${name} asks: Can you build a tower for me? ${a.n} blocks high!`;
+  };
+
+  const onCritter = (id: string) => {
+    const { name, hello } = CRITTER_BY_ID[id];
+    if (asleep) {
+      speak('Shh! Sleeping!');
+      return;
+    }
+    sfx('squeak');
+    setSelectedUid(null);
+    const wants = town.asks.open.find((a) => a.critter === id);
+    if (!wants) {
+      view.current?.dance(id);
+      speak(`Hello! I am ${name}! ${hello}`);
+      return;
+    }
+    quiet();
+    backToBuild.current = false;
+    setAsk(wants);
+    setMode('ask');
+    speak(askLine(wants));
+  };
+
+  const doAsk = () => {
+    if (!ask) return;
+    quiet();
+    const home = town.critters.find((c) => c.id === ask.critter);
+    if (ask.kind === 'make' || ask.kind === 'gold') {
+      const thing = ask.kind === 'gold' ? town.items.find((i) => i.id === ask.word) : undefined;
+      if (thing) setLand(thing.land);
+      setWish({ entry: resolveWord(ask.word), uid: thing?.uid });
+      setMode('spell');
+    } else {
+      if (ask.kind === 'build') setTool(ask.block);
+      else if (tool === 'take') setTool(STARTER_BLOCKS[0]);
+      startBuild(home);
+      speak('Let us build!');
+    }
+    setAsk(null);
+  };
+
+  /** Asks that are now done. Returns the thank-you line. */
+  const thank = (isDone: (a: Ask) => boolean): string => {
+    const done = getState().town.asks.open.filter(isDone);
+    for (const a of done) {
+      askDone(a.uid);
+      window.setTimeout(() => view.current?.dance(a.critter), 700);
+    }
+    return done.map((a) => `${CRITTER_BY_ID[a.critter].name} says thank you!`).join(' ');
+  };
+  const thanked = (id: string) => (a: Ask) => 'word' in a && a.word === id;
+
+  const openBook = (at: string) => {
+    quiet();
+    sfx('tap');
+    setSelectedUid(null);
+    backToBuild.current = false;
+    setBookAt(at);
+    setMode('book');
+    const c = CRITTER_BY_ID[at];
+    speak(town.critters.some((r) => r.id === at) ? `This is ${c.name}!` : 'Who is coming next? Make a home for a new friend!');
+  };
+
+  const bookThing = (critter: string, id: string, have: boolean) => {
+    quiet();
+    if (!have) {
+      sfx('pop');
+      setWish({ entry: resolveWord(id) });
+      setMode('spell');
+      return;
+    }
+    const placed = town.items.find((i) => i.id === id);
+    const uid = placed?.uid ?? town.toybox.find((i) => i.id === id)?.uid;
+    if (!uid) return;
+    const other = town.items.find((i) => i.id !== id && CRITTER_BY_ID[critter].needs.includes(i.id));
+    if (other) setLand(other.land);
+    else if (placed) setLand(placed.land);
+    startPlacing(uid, `Here is your ${wordFor(id)}! Put it close to the other things!`);
+  };
+
+  const bookBlocks = (critter: string) => {
+    const c = CRITTER_BY_ID[critter];
+    const thing = town.items.find((i) => c.needs.includes(i.id));
+    quiet();
+    setTool(c.block);
+    if (thing && thing.land !== land) {
+      // The other land has to be drawn first.
+      setLand(thing.land);
+      setMode('build');
+      window.setTimeout(() => startBuild(thing), 900);
+    } else startBuild(thing);
+    speak(`Put 4 ${BLOCK_BY_CH[c.block].name} blocks here!`);
   };
 
   /** Hold a thing over the land until she taps a free spot. */
@@ -194,31 +389,43 @@ export function WordTown({ onExit }: { onExit: () => void }) {
     } else startPlacing(uid, line);
   };
 
-  const showEarned = ({ blocks, award }: Earned) => {
+  const showEarned = ({ blocks: earned, award }: Earned, thanks = '') => {
     const treat = award?.justReachedGoal ? ` You earned ${splitTreat(getState().treatGoal.treat).label}! Go show a grown-up!` : '';
-    say(`🧱 +${blocks} blocks!${award ? ` ⭐ +${award.stars}` : ''}${treat}`, 4500);
+    say(`${thanks ? '❤️ ' : ''}🧱 +${earned + (thanks ? BLOCKS_FOR.ask : 0)} blocks!${award ? ` ⭐ +${award.stars}` : ''}${treat}`, 4500);
   };
 
   const wishDone = (firstTry: boolean) => {
     if (!wish) return;
-    const { entry, uid: old } = wish;
+    const { entry, uid: old, critter } = wish;
     setWish(null);
+    if (critter) {
+      const earned = polish(entry.id, firstTry);
+      critterNamed(critter);
+      showEarned(earned);
+      sfx('win');
+      setMode('town');
+      speak(`You can write my name! I am ${CRITTER_BY_ID[critter].name}!`);
+      window.setTimeout(() => view.current?.dance(critter), 300);
+      return;
+    }
     if (old) {
       const earned = polish(entry.id, firstTry);
+      const thanks = thank(thanked(entry.id));
       setMode('town');
       setSelectedUid(null);
-      showEarned(earned);
+      showEarned(earned, thanks);
       window.setTimeout(() => (earned.gold ? view.current?.golden(old) : view.current?.trick(old)), 250);
       sfx(earned.gold ? 'win' : 'pop');
-      if (earned.gold) speak(`Hooray! Your ${entry.word} turned to gold!`);
-      else speak(firstTry ? `Great! Spell ${entry.word} again another day, and it turns to gold!` : `Well done! Let us try ${entry.word} again tomorrow.`);
+      if (earned.gold) speak(`${thanks} Hooray! Your ${entry.word} turned to gold!`);
+      else speak(`${thanks} ${firstTry ? `Great! Spell ${entry.word} again another day, and it turns to gold!` : `Well done! Let us try ${entry.word} again tomorrow.`}`);
       return;
     }
     const before = landSize(thingCount(getState().town));
     const { uid, ...earned } = addWish(entry.id, firstTry);
     sfx('pop');
-    arrived(uid, before, `Here is your ${entry.word}! Tap a glowing spot!`);
-    showEarned(earned);
+    const thanks = thank(thanked(entry.id));
+    arrived(uid, before, `${thanks} Here is your ${entry.word}! Tap a glowing spot!`);
+    showEarned(earned, thanks);
   };
 
   const makeGold = (uid: string) => {
@@ -235,7 +442,8 @@ export function WordTown({ onExit }: { onExit: () => void }) {
 
   const settled = () => {
     setPlacingUid(null);
-    if (backToBuild.current) window.setTimeout(startBuild, 900);
+    if (backToBuild.current && !up) window.setTimeout(() => startBuild(), 900);
+    backToBuild.current = false;
   };
 
   const onCell = (x: number, z: number) => {
@@ -253,15 +461,18 @@ export function WordTown({ onExit }: { onExit: () => void }) {
     seq.next();
     seq.later(() => speak(`${wordFor(id)}!`), 400);
     seq.later(() => {
-      const hit = neighbours(getState().town.items, uid).find((h) => !played.current.has(h.secret.id));
+      const now = getState().town;
+      const thing = now.items.filter((i) => i.uid === uid);
+      const hit = [...neighbours(now.items, uid), ...critterSecrets(now.critters, thing)].find((h) => !played.current.has(h.secret.id));
       if (hit) playSecret(hit);
+      seq.later(lookForNewcomer, hit ? 3500 : 300);
     }, 1400);
   };
 
   const onThing = (uid: string) => {
     const item = town.items.find((i) => i.uid === uid);
     if (!item) return;
-    setSelectedUid(uid);
+    if (!asleep) setSelectedUid(uid);
     view.current?.trick(uid);
     sfx('squeak');
     speak(`${wordFor(item.id)}!`);
@@ -295,7 +506,7 @@ export function WordTown({ onExit }: { onExit: () => void }) {
 
   /* ---------- building ---------- */
 
-  const startBuild = () => {
+  const startBuild = (near?: { x: number; z: number }) => {
     backToBuild.current = false;
     setSelectedUid(null);
     setPlacingUid(null);
@@ -303,7 +514,7 @@ export function WordTown({ onExit }: { onExit: () => void }) {
     setMode('build');
     const t = getState().town;
     const print = t.plan?.land === land ? BLUEPRINT_BY_ID[t.plan.id] : null;
-    view.current?.look(print && t.plan ? { x: t.plan.x + (print.w - 1) / 2, z: t.plan.z + (print.d - 1) / 2 } : view.current.middle());
+    view.current?.look(near ? { x: near.x, z: near.z } : print && t.plan ? { x: t.plan.x + (print.w - 1) / 2, z: t.plan.z + (print.d - 1) / 2 } : view.current.middle());
   };
 
   const stopBuild = () => {
@@ -335,6 +546,15 @@ export function WordTown({ onExit }: { onExit: () => void }) {
       speak(`Hooray! You built a ${name}!`);
       say(`${emoji} You built a ${name}!`, 5000);
     }
+    const thanks = thank((a) => askBuilt(after, a));
+    if (thanks) {
+      sfx('win');
+      speak(thanks);
+      say(`❤️ ${thanks} 🧱 +${BLOCKS_FOR.ask}`, 5000);
+      // The gift is not part of what undo takes back.
+      setUndo([]);
+    }
+    window.setTimeout(lookForNewcomer, 700);
     return true;
   };
 
@@ -383,7 +603,12 @@ export function WordTown({ onExit }: { onExit: () => void }) {
     lifted,
     learned,
     shiny: shinyUids,
-    night: settings.galaxy,
+    night: settings.galaxy || asleep,
+    critters,
+    asking,
+    tracks: prints,
+    dusk,
+    asleep,
     placing,
     building,
     ghost,
@@ -399,6 +624,8 @@ export function WordTown({ onExit }: { onExit: () => void }) {
     },
     onGround: () => setSelectedUid(null),
     onBridge: travel,
+    onCritter,
+    onTracks: () => prints && openBook(prints.critter),
     onBuild,
   };
   const looking = mode === 'town' || mode === 'build';
@@ -420,7 +647,7 @@ export function WordTown({ onExit }: { onExit: () => void }) {
         }}
       />
       <div className="wt-body">
-        <div className={`wt-stage${land ? ' island' : ''}`}>
+        <div className={`wt-stage${land ? ' island' : ''}${dusk ? ' dusk' : ''}${asleep ? ' asleep' : ''}`}>
           {gl ? <Town3D {...viewProps} /> : <TownFlat {...viewProps} />}
 
           <div className="wt-chips">
@@ -442,6 +669,11 @@ export function WordTown({ onExit }: { onExit: () => void }) {
               {twoLands && !placing && !building && (
                 <button className="wt-float" onClick={travel} aria-label={land ? 'Go to my town' : 'Go to Block Island'}>
                   {land ? '🏘️' : '🏝️'}
+                </button>
+              )}
+              {mode === 'town' && !placing && !asleep && (
+                <button className="wt-float" onClick={() => openBook(closest(town)?.id ?? town.critters[0].id)} aria-label="Friends book">
+                  📖
                 </button>
               )}
               {tall && (
@@ -503,10 +735,17 @@ export function WordTown({ onExit }: { onExit: () => void }) {
                 Later
               </button>
             </>
+          ) : asleep ? (
+            <SleepDock
+              onHome={() => {
+                quiet();
+                onExit();
+              }}
+            />
           ) : building ? (
             <BuildDock
               bag={town.bag}
-              known={STARTER_BLOCKS}
+              known={knownBlocks(town)}
               tool={tool}
               canUndo={undo.length > 0}
               planning={town.plan?.land === land}
@@ -594,7 +833,25 @@ export function WordTown({ onExit }: { onExit: () => void }) {
             onClose={closeSheet}
           />
         )}
-        {mode === 'spell' && wish && <WishSpell key={wish.entry.id} entry={wish.entry} gold={!!wish.uid} onDone={wishDone} onBack={closeSheet} />}
+        {mode === 'book' && (
+          <CritterBook
+            town={town}
+            first={bookAt}
+            onThing={bookThing}
+            onBlocks={bookBlocks}
+            onTogether={() => speak('Great! Now put the two things and the blocks close together!')}
+            onName={(id) => {
+              quiet();
+              setWish({ entry: resolveWord(id), critter: id });
+              setMode('spell');
+            }}
+            onHello={(id) => speak(`I am ${CRITTER_BY_ID[id].name}! ${CRITTER_BY_ID[id].hello}`)}
+            onClose={closeSheet}
+          />
+        )}
+        {mode === 'ask' && ask && <AskSheet ask={ask} onYes={doAsk} onHear={() => speak(askLine(ask))} onClose={closeSheet} />}
+        {mode === 'arrival' && guest && <ArrivalSheet guest={guest} onClose={guestSettled} />}
+        {mode === 'spell' && wish && <WishSpell key={wish.entry.id} entry={wish.entry} gold={!!wish.uid} title={wish.critter ? 'Spell my name!' : undefined} onDone={wishDone} onBack={closeSheet} />}
       </div>
     </div>
   );
