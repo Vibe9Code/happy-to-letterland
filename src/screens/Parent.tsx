@@ -21,6 +21,7 @@ import {
   setListOverride,
   splitTreat,
   todayDaily,
+  TOWN_MINUTES,
   unclaimDailyTreat,
   updateSettings,
   updateTreatGoal,
@@ -925,7 +926,7 @@ const DIARY_DAYS = 14;
 const minutes = (sec: number) => (sec < 570 ? Math.round(sec / 6) / 10 : Math.round(sec / 60));
 
 function DiarySection() {
-  const { diary } = useProgress();
+  const { diary, settings, town } = useProgress();
   const days = Array.from({ length: DIARY_DAYS }, (_, i) => {
     const d = new Date();
     d.setHours(12, 0, 0, 0);
@@ -947,9 +948,54 @@ function DiarySection() {
     .sort((a, b) => b.times - a.times);
   const worst = games.filter((g) => g.left > 0).sort((a, b) => b.left - a.left || b.left / b.times - a.left / a.times)[0];
 
+  const townDays = days
+    .map((d) => {
+      const t = town.days.find((x) => x.date === d.date);
+      return { date: d.date, sec: t?.sec ?? 0, words: t?.words ?? 0, gold: t?.gold ?? 0 };
+    })
+    .filter((d) => d.sec > 0 || d.words > 0)
+    .reverse();
+
   return (
     <section className="parent-card">
       <h2>⏱️ Play diary</h2>
+      <label className="parent-field">
+        <span>Word Town time per day (then the sun sets and the critters go to sleep)</span>
+        <select value={settings.townMinutes} onChange={(e) => updateSettings({ townMinutes: Number(e.target.value) })}>
+          {TOWN_MINUTES.map((m) => (
+            <option key={m} value={m}>
+              {m ? `${m} minutes` : 'No limit'}
+            </option>
+          ))}
+        </select>
+      </label>
+      {townDays.length > 0 && (
+        <>
+          <p className="parent-note">Word Town: is she spelling, or only building? About 10 words in 15 minutes is good.</p>
+          <div className="parent-table-wrap">
+            <table className="parent-table town-table">
+              <thead>
+                <tr>
+                  <th>Day</th>
+                  <th>Minutes</th>
+                  <th>Words</th>
+                  <th>Turned gold</th>
+                </tr>
+              </thead>
+              <tbody>
+                {townDays.map((d) => (
+                  <tr key={d.date}>
+                    <td>{d.date.slice(5).replace('-', '/')}</td>
+                    <td>{minutes(d.sec)}</td>
+                    <td>{d.words}</td>
+                    <td>{d.gold}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
       {diary.length === 0 ? (
         <p>Nothing yet. Visits to games and Word Town show up here.</p>
       ) : (

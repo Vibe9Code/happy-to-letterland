@@ -1,4 +1,5 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { CRITTER_BY_ID } from '../data/critters';
 import { friendBoxes, lookFor, type Box, type Look } from '../data/town';
 import type { FriendId } from '../data/friends';
 import { THREE } from './stage';
@@ -23,6 +24,7 @@ export interface Thing {
 export interface TownKit {
   make(id: string, mastered: boolean): Thing;
   pup(id: FriendId): Thing;
+  critter(id: string): Thing;
   /** A floating emoji (little bits for surprises) */
   sprite(emoji: string): THREE.Sprite;
   dispose(): void;
@@ -161,6 +163,7 @@ export function createTownKit(night: boolean): TownKit {
         const cube = new THREE.Mesh(geometry('toy-cube', () => new THREE.BoxGeometry(0.68, 0.68, 0.68).translate(0, 0.52, 0)), face);
         cube.castShadow = true;
         const extras = mesh('toy-extras', TOY_EXTRAS);
+        extras.castShadow = false;
         cube.scale.setScalar(MODEL_SCALE);
         extras.scale.setScalar(MODEL_SCALE);
         body = [cube, extras];
@@ -185,6 +188,12 @@ export function createTownKit(night: boolean): TownKit {
       const m = mesh(`friend:${id}`, friendBoxes(id));
       m.scale.setScalar(MODEL_SCALE);
       return thing(look, [m], 0);
+    },
+    critter(id) {
+      const { boxes, kind } = CRITTER_BY_ID[id];
+      const m = mesh(`critter:${id}`, boxes);
+      m.scale.setScalar(MODEL_SCALE);
+      return thing({ key: `critter:${id}`, kind, emoji: '🐾', model: null }, [m], 0);
     },
     sprite(emoji) {
       const mat = material(`sprite:${emoji}`, () => new THREE.SpriteMaterial({ map: emojiTexture(emoji, null), depthWrite: false }));

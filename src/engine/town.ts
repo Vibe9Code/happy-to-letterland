@@ -1,9 +1,12 @@
 import { PIECES } from '../data/town';
-import type { WordEntry } from '../types';
+import { CRITTER_BY_ID, MAX_HEARTS } from '../data/critters';
+import { WORD_BANK } from '../data/words';
+import type { Level, WordEntry } from '../types';
 import { fillPlanColumn, planSpot, putBlock, settle, takeBlock, type Cell } from './blocks';
 import { resolveWord, shuffle } from './chunker';
+import { newcomer, nextAsk } from './critters';
 import { awardStars, getState, isMastered, localDate, starsFor, update, type AppState, type AwardOutcome } from './progress';
-import { BLOCKS_FOR, logDay, type TownState } from './townState';
+import { BLOCKS_FOR, logDay, type Resident, type TownState } from './townState';
 
 /** Changes to Word Town. Every word or present goes into the toybox first, so nothing can be lost. */
 
@@ -126,6 +129,63 @@ export function foundSecret(id: string): void {
 export function welcomed(): void {
   change((t) => (t.welcomed ? t : { ...t, welcomed: true }));
 }
+
+/* ---------- critters ---------- */
+
+/** Let the next critter move in, if a home is ready. */
+export function moveIn(): Resident | null {
+  const who = newcomer(getState().town);
+  if (who) change((t) => ({ ...t, critters: [...t.critters, who] }));
+  return who;
+}
+
+/** A new day clears yesterday's asks; then critters ask for things until three are open. */
+export function refreshAsks(homework: WordEntry[], levels: Level[]): void {
+  const today = localDate();
+  change((t) => {
+    const s = getState();
+    let town = t.asks.date === today ? t : { ...t, asks: { date: today, made: 0, open: [] } };
+    // A word asked for may have turned gold in another game, or its thing may be put away: that is fine, any spelling counts.
+    const lastSeen = (w: WordEntry) => s.words[w.id]?.lastSeenAt ?? 0;
+    const fresh = (w: WordEntry) => lastSeen(w) === 0 || localDate(lastSeen(w)) !== today;
+    const family = (id: string) =>
+      WORD_BANK.filter((w) => w.pattern === CRITTER_BY_ID[id].family && levels.includes(w.level) && !isMastered(s.words[w.id]));
+    const ready = [0, 1].flatMap((land) => [...shinyThings(s, land, homework.map((w) => w.id)).values()].map((w) => w.id));
+    for (;;) {
+      const ask = nextAsk(town, { homework, family, ready, fresh, lastSeen, uid: newUid() });
+      if (!ask) break;
+      town = { ...town, asks: { ...town.asks, made: town.asks.made + 1, open: [...town.asks.open, ask] } };
+    }
+    return town;
+  });
+}
+
+/** Thank you! A heart and some blocks. */
+export function askDone(uid: string): void {
+  change((t) => {
+    const ask = t.asks.open.find((a) => a.uid === uid);
+    if (!ask) return t;
+    return {
+      ...t,
+      bag: t.bag + BLOCKS_FOR.ask,
+      asks: { ...t.asks, open: t.asks.open.filter((a) => a.uid !== uid) },
+      critters: t.critters.map((c) => (c.id === ask.critter ? { ...c, hearts: Math.min(MAX_HEARTS, c.hearts + 1) } : c)),
+    };
+  });
+}
+
+/** She spelled a critter's name. */
+export function critterNamed(id: string): void {
+  change((t) => ({ ...t, critters: t.critters.map((c) => (c.id === id ? { ...c, named: true } : c)) }));
+}
+
+/* ---------- time in town ---------- */
+
+export function addTownTime(sec: number): void {
+  change((t) => ({ ...t, days: logDay(t.days, localDate(), { sec }) }), true);
+}
+
+export const secondsToday = (t: TownState) => t.days.find((d) => d.date === localDate())?.sec ?? 0;
 
 /* ---------- building (saved a moment later, so quick tapping stays smooth) ---------- */
 

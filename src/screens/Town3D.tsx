@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useRef } from 'react';
 import { blockAt, HEIGHT, LIFTED_LEVELS, standAt, topOf } from '../engine/blocks';
-import { landBounds } from '../engine/townState';
+import { NEAR } from '../engine/critters';
+import { landBounds, type Resident } from '../engine/townState';
 import { at, cellOf, createBlockView, tappedCells, type BlockView } from '../three/blockMesh';
 import { burst, createStage, easeInOut, easeOutBack, THREE, type Stage } from '../three/stage';
 import { createTownKit, type Thing, type TownKit } from '../three/townModels';
@@ -33,6 +34,21 @@ interface Rec extends Thing {
   learned: boolean;
 }
 
+/** Somebody who walks about: Biscuit, or a critter who stays near its home. */
+interface Walker extends Thing {
+  x: number;
+  z: number;
+  next: number;
+  phase: number;
+  busy: number;
+  home: Resident | null;
+  /** 💬 it wants to ask something, 💤 it sleeps */
+  sign: { emoji: string; sprite: THREE.Sprite } | null;
+}
+
+/** Things and walkers can both take part in a surprise. */
+type Mover = Pick<Rec, 'group' | 'inner' | 'yaw' | 'busy'>;
+
 interface World {
   stage: Stage;
   kit: TownKit;
@@ -41,7 +57,10 @@ interface World {
   ring: THREE.Mesh;
   blocks: BlockView;
   bridge: THREE.Group;
-  friend: Thing & { x: number; z: number; next: number };
+  friend: Walker;
+  critters: Map<string, Walker>;
+  tracks: THREE.Sprite;
+  dusk: boolean;
   sync: () => void;
 }
 
@@ -53,7 +72,7 @@ export function Town3D(props: TownViewProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const world = useRef<World | null>(null);
   const latest = useRef(props);
-  const { ref, land, size, night, items, grid, lifted, placing, building, ghost, selected, learned, shiny, bridge } = props;
+  const { ref, land, size, night, items, grid, lifted, placing, building, ghost, selected, learned, shiny, bridge, critters, asking, tracks, dusk, asleep } = props;
 
   useEffect(() => {
     latest.current = props;
@@ -64,7 +83,7 @@ export function Town3D(props: TownViewProps) {
     const rect = host.getBoundingClientRect();
     const tall = rect.width / Math.max(1, rect.height) < 0.95;
     const overview = { radius: size * (tall ? 0.6 : 0.5), center: [0, 0.2, 0] as [number, number, number], elevation: tall ? 1.02 : 0.74 };
-    const stage = createStage(host, { boardSize: size, orbit: true, zoom: true, ground: land > 0 ? 'sand' : 'grass', ...overview });
+    const stage = createStage(host, { boardSize: size, orbit: true, zoom: true, shadowEvery: 3, ground: land > 0 ? 'sand' : 'grass', ...overview });
     const kit = createTownKit(night);
     if (land > 0) stage.board.add(sea());
     if (night) moonlight(stage);
@@ -90,14 +109,18 @@ export function Town3D(props: TownViewProps) {
     stage.root.add(way);
 
     // One friend strolls about, so even a brand-new town is alive.
-    const pup = kit.pup('biscuit');
-    const friend = { ...pup, x: 6, z: 6, next: performance.now() + 2500 };
+    const friend: Walker = { ...kit.pup('biscuit'), x: 6, z: 6, next: performance.now() + 2500, phase: 0, busy: 0, home: null, sign: null };
     friend.group.userData.pick = 'friend';
     friend.group.position.set(at(6), 0, at(6));
     stage.root.add(friend.group);
 
+    const prints = kit.sprite('👣');
+    prints.userData.pick = 'tracks';
+    prints.visible = false;
+    stage.root.add(prints);
+
     const things = new Map<string, Rec>();
-    const w: World = { stage, kit, things, tiles, ring, blocks, bridge: way, friend, sync: () => sync(w, latest.current) };
+    const w: World = { stage, kit, things, tiles, ring, blocks, bridge: way, friend, critters: new Map(), tracks: prints, dusk: false, sync: () => sync(w, latest.current) };
     world.current = w;
 
     stage.onTap = (obj, point, hit) => {
@@ -124,6 +147,8 @@ export function Town3D(props: TownViewProps) {
         hop(w.stage, w.friend.inner);
         p.onFriend();
       } else if (pick === 'bridge') p.onBridge();
+      else if (pick === 'tracks') p.onTracks();
+      else if (pick?.startsWith('critter:')) p.onCritter(pick.slice(8));
       else if (pick && pick !== 'block') p.onThing(pick);
       else p.onGround();
     };
@@ -142,7 +167,7 @@ export function Town3D(props: TownViewProps) {
 
   useEffect(() => {
     world.current?.sync();
-  }, [items, grid, lifted, placing, building, ghost, selected, learned, shiny, bridge]);
+  }, [items, grid, lifted, placing, building, ghost, selected, learned, shiny, bridge, critters, asking, tracks, dusk, asleep]);
 
   useImperativeHandle(
     ref,
@@ -182,9 +207,31 @@ export function Town3D(props: TownViewProps) {
       },
       surprise(secret, a, b) {
         const w = world.current;
-        const first = w?.things.get(a);
         const second = w?.things.get(b);
-        if (w && first && second) surprise(w, secret.move, secret.bits, first, second);
+        if (!w || !second) return;
+        const first = w.things.get(a);
+        if (first) surprise(w, secret.move, secret.bits, first, second);
+        const guest = w.critters.get(a.slice(8));
+        if (guest) visit(w, latest.current, guest, second, () => surprise(w, secret.move, secret.bits, guest, second));
+      },
+      dance(id) {
+        const w = world.current;
+        const c = w?.critters.get(id);
+        if (!w || !c || c.busy) return;
+        c.busy++;
+        bits(w, '💕', c.group.position.clone().setY(c.group.position.y + 0.8), 0);
+        w.stage.tween(
+          2200,
+          (k) => {
+            c.inner.rotation.y = easeInOut(k) * Math.PI * 6;
+            c.inner.position.y = Math.abs(Math.sin(k * Math.PI * 5)) * 0.6;
+          },
+          () => {
+            c.busy--;
+            c.inner.rotation.y = 0;
+            c.inner.position.y = 0;
+          },
+        );
       },
     }),
     [],
@@ -202,6 +249,14 @@ function sea(): THREE.Mesh {
   mesh.position.y = -0.42;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/** Golden light before bedtime. */
+function sunset(stage: Stage, on: boolean): void {
+  for (const light of stage.scene.children) {
+    if (light instanceof THREE.HemisphereLight) light.color.set(on ? 0xffd9ae : 0xffffff);
+    else if (light instanceof THREE.DirectionalLight) light.color.set(on ? 0xffa552 : 0xffffff);
+  }
 }
 
 function moonlight(stage: Stage): void {
@@ -305,18 +360,65 @@ function sync(w: World, p: TownViewProps): void {
   w.blocks.show(p.grid, levels, true);
   w.blocks.ghost(p.building ? p.ghost : [], levels);
   w.bridge.visible = p.bridge;
+  if (!p.night && w.dusk !== p.dusk) sunset(stage, (w.dusk = p.dusk));
+  syncWalkers(w, p, levels);
   const seen = [...things.values()].filter((r) => r.group.visible).map((r) => r.group);
+  const walkers = [w.friend, ...w.critters.values()].filter((c) => c.group.visible).map((c) => c.group);
   if (p.placing) stage.pickables = w.blocks.meshes();
   else if (p.building) stage.pickables = [...w.blocks.meshes(), w.blocks.ghostMesh, ...seen];
-  else stage.pickables = [...w.blocks.meshes(), w.friend.group, ...(p.bridge ? [w.bridge] : []), ...seen];
+  else stage.pickables = [...w.blocks.meshes(), ...walkers, ...(p.bridge ? [w.bridge] : []), ...(w.tracks.visible ? [w.tracks] : []), ...seen];
 
   const chosen = p.items.find((i) => i.uid === p.selected);
   w.ring.visible = !!chosen;
   if (chosen) w.ring.position.set(at(chosen.x), chosen.y + 0.02, at(chosen.z));
+}
 
-  const f = w.friend;
-  f.group.visible = !p.building && topOf(p.grid, f.x, f.z) < levels + 1;
-  if (taken.has(`${f.x},${f.z}`) || Math.abs(f.group.position.y - topOf(p.grid, f.x, f.z)) > 0.6) stroll(w, p, performance.now());
+/** Critters who moved in, their signs, and the footprints of the next one. */
+function syncWalkers(w: World, p: TownViewProps, levels: number): void {
+  for (const home of p.critters) {
+    let c = w.critters.get(home.id);
+    if (!c) {
+      c = { ...w.kit.critter(home.id), x: home.x, z: home.z, next: performance.now() + 1500 + Math.random() * 3000, phase: Math.random() * 9, busy: 0, home, sign: null };
+      const { group } = c;
+      group.userData.pick = `critter:${home.id}`;
+      group.position.set(at(home.x), topOf(p.grid, home.x, home.z), at(home.z));
+      group.scale.setScalar(0.01);
+      w.stage.root.add(group);
+      w.critters.set(home.id, c);
+      w.stage.tween(500, (k) => group.scale.setScalar(Math.max(0.01, easeOutBack(k))));
+    }
+    const emoji = p.asleep ? '💤' : p.asking.has(home.id) && !p.building && !p.placing ? '💬' : '';
+    if ((c.sign?.emoji ?? '') !== emoji) {
+      c.sign?.sprite.removeFromParent();
+      c.sign = emoji ? { emoji, sprite: w.kit.sprite(emoji) } : null;
+      if (c.sign) {
+        c.sign.sprite.position.y = c.height + 0.45;
+        c.group.add(c.sign.sprite);
+      }
+    }
+  }
+  const taken = new Set(p.items.map((i) => `${i.x},${i.z}`));
+  for (const c of [w.friend, ...w.critters.values()]) {
+    const floor = topOf(p.grid, c.x, c.z);
+    c.group.visible = floor < levels + 1;
+    if (taken.has(`${c.x},${c.z}`) || Math.abs(c.group.position.y - floor) > 0.6) stroll(w, p, c, performance.now());
+  }
+  w.tracks.visible = p.tracks !== null && !p.building && !p.placing && !p.asleep;
+  if (p.tracks) w.tracks.position.set(at(p.tracks.x), 0.45, at(p.tracks.z));
+}
+
+/** A critter hops over to a thing it loves, then the fun starts. */
+function visit(w: World, p: TownViewProps, c: Walker, to: Rec, then: () => void): void {
+  const { cell } = to;
+  if (!cell || c.busy) return;
+  const taken = new Set(p.items.map((i) => `${i.x},${i.z}`));
+  const [min, max] = landBounds(p.size);
+  const spot = [[0, 1], [1, 0], [-1, 0], [0, -1]]
+    .map(([dx, dz]) => ({ x: cell.x + dx, z: cell.z + dz }))
+    .find((s) => s.x >= min && s.x <= max && s.z >= min && s.z <= max && !taken.has(`${s.x},${s.z}`) && topOf(p.grid, s.x, s.z) <= cell.y + 1);
+  if (!spot) then();
+  else walk(w, c, { ...spot, y: topOf(p.grid, spot.x, spot.z) }, then);
+  c.next = performance.now() + 5000;
 }
 
 /** Drop onto a tile with a bounce. */
@@ -391,12 +493,12 @@ function bits(w: World, emoji: string, from: THREE.Vector3, fall: number): void 
   }
 }
 
-function surprise(w: World, move: string, emoji: string, a: Rec, b: Rec): void {
+function surprise(w: World, move: string, emoji: string, a: Mover, b: Mover): void {
   const A = a.group.position.clone();
   const B = b.group.position.clone();
   const mid = A.clone().add(B).multiplyScalar(0.5);
   const dur = 2600;
-  const run = (r: Rec, update: (k: number) => void) => {
+  const run = (r: Mover, update: (k: number) => void) => {
     r.busy++;
     w.stage.tween(dur, update, () => {
       r.busy--;
@@ -463,38 +565,65 @@ function surprise(w: World, move: string, emoji: string, a: Rec, b: Rec): void {
   }
 }
 
-/** The friend hops to a free cell next door, up or down one block at most. */
-function stroll(w: World, p: TownViewProps, now: number): void {
-  const f = w.friend;
-  f.next = now + 2200 + Math.random() * 2600;
-  const [min, max] = landBounds(p.size);
-  const taken = new Set(p.items.map((i) => `${i.x},${i.z}`));
-  const here = f.group.position.y;
-  const free: Spot[] = [];
-  for (let x = min; x <= max; x++) {
-    for (let z = min; z <= max; z++) if (!taken.has(`${x},${z}`)) free.push({ x, y: topOf(p.grid, x, z), z });
-  }
-  if (free.length === 0) {
-    f.group.visible = false;
-    return;
-  }
-  const near = free.filter((c) => Math.abs(c.x - f.x) + Math.abs(c.z - f.z) === 1 && Math.abs(c.y - here) <= 1.1);
-  const stuck = taken.has(`${f.x},${f.z}`) || Math.abs(here - topOf(p.grid, f.x, f.z)) > 0.6;
-  if (near.length === 0 && !stuck) return;
-  const low = free.filter((c) => c.y === 0);
-  const pool = near.length ? near : low.length ? low : free;
-  const { x, y, z } = pool[Math.floor(Math.random() * pool.length)];
-  const from = f.group.position.clone();
-  f.x = x;
-  f.z = z;
-  f.group.rotation.y = Math.atan2(at(x) - from.x, at(z) - from.z);
+function walk(w: World, c: Walker, to: Spot, then?: () => void): void {
+  const from = c.group.position.clone();
+  c.x = to.x;
+  c.z = to.z;
+  c.group.rotation.y = Math.atan2(at(to.x) - from.x, at(to.z) - from.z);
   w.stage.tween(
     600,
-    (k) => f.group.position.set(from.x + (at(x) - from.x) * k, from.y + (y - from.y) * k + Math.sin(k * Math.PI) * 0.45, from.z + (at(z) - from.z) * k),
+    (k) =>
+      c.group.position.set(from.x + (at(to.x) - from.x) * k, from.y + (to.y - from.y) * k + Math.sin(k * Math.PI) * 0.45, from.z + (at(to.z) - from.z) * k),
     () => {
-      f.group.rotation.y = 0;
+      c.group.rotation.y = 0;
+      then?.();
     },
   );
+}
+
+/** Hop to a free cell next door, up or down one block at most. Critters stay near their home. */
+function stroll(w: World, p: TownViewProps, c: Walker, now: number): void {
+  c.next = now + 2200 + Math.random() * 2600;
+  if (c.busy) return;
+  const [min, max] = landBounds(p.size);
+  const others = [w.friend, ...w.critters.values()].filter((o) => o !== c);
+  const taken = new Set([...p.items, ...others].map((i) => `${i.x},${i.z}`));
+  const here = c.group.position.y;
+  const free: Spot[] = [];
+  for (let x = min; x <= max; x++) {
+    for (let z = min; z <= max; z++) {
+      if (c.home && Math.max(Math.abs(x - c.home.x), Math.abs(z - c.home.z)) > NEAR) continue;
+      if (!taken.has(`${x},${z}`)) free.push({ x, y: topOf(p.grid, x, z), z });
+    }
+  }
+  if (free.length === 0) return;
+  const near = free.filter((s) => Math.abs(s.x - c.x) + Math.abs(s.z - c.z) === 1 && Math.abs(s.y - here) <= 1.1);
+  const stuck = p.items.some((i) => i.x === c.x && i.z === c.z) || Math.abs(here - topOf(p.grid, c.x, c.z)) > 0.6;
+  // A bench next door? Sit down for a while.
+  const bench = p.items.find((i) => i.id === 'piece:bench' && i.y === 0 && Math.abs(i.x - c.x) + Math.abs(i.z - c.z) === 1);
+  if (bench && !stuck && Math.random() < 0.35 && !others.some((o) => Math.hypot(o.group.position.x - at(bench.x), o.group.position.z - at(bench.z)) < 0.5)) {
+    const { x, z } = c;
+    walk(w, c, { x: bench.x, y: 0.35, z: bench.z });
+    // Its own cell stays free for the way back.
+    c.x = x;
+    c.z = z;
+    c.next = now + 6000;
+    return;
+  }
+  if (near.length === 0 && !stuck) return;
+  const low = free.filter((s) => s.y === 0);
+  const pool = near.length ? near : low.length ? low : free;
+  walk(w, c, pool[Math.floor(Math.random() * pool.length)], () => {
+    const pal = others.find((o) => !o.busy && Math.abs(o.x - c.x) + Math.abs(o.z - c.z) === 1);
+    if (!pal || Math.random() > 0.4) return;
+    // Two friends meet: hello!
+    hop(w.stage, c.inner);
+    hop(w.stage, pal.inner);
+    const heart = w.kit.sprite('💗');
+    const mid = c.group.position.clone().add(pal.group.position).multiplyScalar(0.5);
+    w.stage.root.add(heart);
+    w.stage.tween(1200, (k) => heart.position.set(mid.x, mid.y + 1.2 + k * 0.7, mid.z), () => heart.removeFromParent());
+  });
 }
 
 /** Idle life: every kind of thing moves in its own way. */
@@ -502,8 +631,15 @@ function animate(w: World, now: number, p: TownViewProps): void {
   const s = now / 1000;
   (w.tiles.material as THREE.MeshBasicMaterial).opacity = 0.65 + Math.sin(s * 5) * 0.25;
   w.blocks.pulse(s);
-  if (now > w.friend.next && !p.building) stroll(w, p, now);
-  w.friend.inner.scale.y = 1 + Math.sin(s * 4) * 0.03;
+  for (const c of [w.friend, ...w.critters.values()]) {
+    // Somebody with a question waits for her, so it is easy to tap.
+    if (now > c.next && !p.asleep && c.sign?.emoji !== '💬') stroll(w, p, c, now);
+    if (c.sign) c.sign.sprite.scale.setScalar(0.7 + Math.sin(s * 4 + c.phase) * 0.1);
+    if (c.busy) continue;
+    c.inner.scale.y = p.asleep ? 0.86 + Math.sin(s * 1.6 + c.phase) * 0.03 : 1 + Math.sin(s * 4 + c.phase) * 0.03;
+    if (c.look.kind === 'flyer') c.inner.position.y = p.asleep ? 0 : 0.2 + Math.sin(s * 2.4 + c.phase) * 0.12;
+  }
+  if (w.tracks.visible) w.tracks.scale.setScalar(0.62 + Math.sin(s * 3) * 0.08);
   for (const r of w.things.values()) {
     const sparkle = r.learned ? r.group.getObjectByName('sparkle') : undefined;
     if (sparkle) {

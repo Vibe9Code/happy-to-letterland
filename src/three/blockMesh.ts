@@ -48,7 +48,7 @@ export interface BlockView {
   show(grid: string, levels: number, pop: boolean): void;
   /** The see-through shape to fill in */
   ghost(cells: (Cell & { ch: string })[], levels: number): void;
-  /** What can be tapped: the blocks, and the ghost while building */
+  /** What can be tapped */
   meshes(): THREE.Object3D[];
   ghostMesh: THREE.InstancedMesh;
   pulse(seconds: number): void;
@@ -102,7 +102,6 @@ export function createBlockView(stage: Stage, night: boolean): BlockView {
       mesh.castShadow = BLOCK_BY_CH[ch]?.look !== 'clear';
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;
-      mesh.userData.pick = 'block';
       stage.root.add(mesh);
       kinds.set(ch, mesh);
     }
@@ -116,10 +115,18 @@ export function createBlockView(stage: Stage, night: boolean): BlockView {
   ghostMesh.userData.pick = 'ghost';
   stage.root.add(ghostMesh);
 
+  // Taps look here, not at the pretty blocks: those may still be popping in when she taps quickly.
+  const solid = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(), CAPACITY);
+  solid.count = 0;
+  solid.visible = false;
+  solid.userData.pick = 'block';
+  stage.root.add(solid);
+
   return {
     ghostMesh,
     show(grid, levels, pop) {
       version++;
+      solid.count = 0;
       const mine = version;
       const fresh: { mesh: THREE.InstancedMesh; index: number; x: number; y: number; z: number }[] = [];
       for (const mesh of kinds.values()) mesh.count = 0;
@@ -128,14 +135,15 @@ export function createBlockView(stage: Stage, night: boolean): BlockView {
         const mesh = kind(ch);
         const index = mesh.count++;
         mesh.setMatrixAt(index, matrix.makeTranslation(at(x), y + 0.5, at(z)));
+        solid.setMatrixAt(solid.count++, matrix);
         const i = (y * GRID + z) * GRID + x;
         if (pop && shown && shown[i] !== ch) fresh.push({ mesh, index, x, y, z });
       });
       for (const mesh of kinds.values()) {
         mesh.visible = mesh.count > 0;
         mesh.instanceMatrix.needsUpdate = true;
-        mesh.boundingSphere = null; // where taps look for it
       }
+      solid.boundingSphere = null; // measured again at the next tap
       shown = grid;
       const q = new THREE.Quaternion();
       const size = new THREE.Vector3();
@@ -157,7 +165,7 @@ export function createBlockView(stage: Stage, night: boolean): BlockView {
       ghostMesh.instanceMatrix.needsUpdate = true;
       ghostMesh.boundingSphere = null;
     },
-    meshes: () => [...kinds.values()].filter((m) => m.count > 0),
+    meshes: () => [solid],
     pulse(seconds) {
       (ghostMesh.material as THREE.MeshBasicMaterial).opacity = 0.62 + Math.sin(seconds * 4) * 0.14;
     },
@@ -169,6 +177,7 @@ export function createBlockView(stage: Stage, night: boolean): BlockView {
         m.dispose();
       });
       ghostMesh.dispose();
+      solid.dispose();
     },
   };
 }
