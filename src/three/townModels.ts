@@ -14,7 +14,7 @@ export interface Thing {
   group: THREE.Group;
   /** Moves about: hops, flaps, sways */
   inner: THREE.Group;
-  look: Look;
+  look: Pick<Look, 'key' | 'kind'>;
   /** Resting turn of `inner` */
   yaw: number;
   /** Height of the model in world units */
@@ -22,7 +22,8 @@ export interface Thing {
 }
 
 export interface TownKit {
-  make(id: string, mastered: boolean): Thing;
+  /** `hidden`: cube letters stay in their present */
+  make(id: string, mastered: boolean, hidden?: boolean): Thing;
   pup(id: FriendId): Thing;
   critter(id: string): Thing;
   /** A floating emoji (little bits for surprises) */
@@ -30,7 +31,6 @@ export interface TownKit {
   dispose(): void;
 }
 
-const INK = '#1d2433';
 const MODEL_SCALE = 1.3;
 
 function paint(box: Box): THREE.BufferGeometry {
@@ -62,14 +62,6 @@ function merge(boxes: Box[]): THREE.BufferGeometry {
   return all;
 }
 
-const TOY_EXTRAS: Box[] = [
-  [-1.7, 0, 0.6, 2, 2, 2.6, '#ff9f43'],
-  [1.7, 0, 0.6, 2, 2, 2.6, '#ff9f43'],
-  [-1.7, 8.4, 2.4, 2.8, 2.8, 1.6, '#ffffff'],
-  [1.7, 8.4, 2.4, 2.8, 2.8, 1.6, '#ffffff'],
-  [-1.4, 8.8, 3.25, 1.3, 1.4, 0.2, INK],
-  [2.1, 9.5, 3.25, 1.3, 1.4, 0.2, INK],
-];
 const GOLD_BASE: Box[] = [
   [0, 0, 0, 9.6, 0.8, 9.6, '#ffc61a'],
   [0, 0.8, 0, 8.6, 0.2, 8.6, '#ffe27a'],
@@ -79,7 +71,6 @@ const SPARKLE: Box[] = [
   [0, -0.35, 0, 2.8, 0.7, 0.7, '#fff3a6', 1],
   [0, -0.35, 0, 0.7, 0.7, 2.8, '#fff3a6', 1],
 ];
-const PASTELS = ['#ffd6e8', '#d5efff', '#e4ffd2', '#fff0b8', '#eadcff', '#ffe0c2'];
 
 export function createTownKit(night: boolean): TownKit {
   const geometries = new Map<string, THREE.BufferGeometry>();
@@ -116,19 +107,12 @@ export function createTownKit(night: boolean): TownKit {
     return m;
   };
 
-  const emojiTexture = (emoji: string, bg: string | null) => {
+  const emojiTexture = (emoji: string) => {
     const size = 128;
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
     const ctx = canvas.getContext('2d')!;
-    if (bg) {
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, size, size);
-      ctx.strokeStyle = 'rgba(29, 36, 51, 0.18)';
-      ctx.lineWidth = 10;
-      ctx.strokeRect(0, 0, size, size);
-    }
-    ctx.font = `${bg ? 82 : 100}px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif`;
+    ctx.font = `100px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(emoji, size / 2, size / 2 + 6);
@@ -138,7 +122,7 @@ export function createTownKit(night: boolean): TownKit {
     return tex;
   };
 
-  const thing = (look: Look, body: THREE.Object3D[], yaw: number): Thing => {
+  const thing = (look: Pick<Look, 'key' | 'kind'>, body: THREE.Object3D[], yaw: number): Thing => {
     const group = new THREE.Group();
     const inner = new THREE.Group();
     inner.add(...body);
@@ -149,26 +133,12 @@ export function createTownKit(night: boolean): TownKit {
   };
 
   return {
-    make(id, mastered) {
-      const look = lookFor(id);
-      let body: THREE.Object3D[];
-      if (look.model) {
-        const m = mesh(look.key, look.model.boxes);
-        // Friends and things fill their tile; roads, fences and ponds keep to it so they line up.
-        if (!look.key.startsWith('piece:')) m.scale.setScalar(MODEL_SCALE);
-        body = [m];
-      } else {
-        const tint = PASTELS[[...look.emoji].reduce((n, c) => n + c.codePointAt(0)!, 0) % PASTELS.length];
-        const face = material(`toy:${look.emoji}`, () => new THREE.MeshStandardMaterial({ map: emojiTexture(look.emoji, tint), roughness: 0.6 }));
-        const cube = new THREE.Mesh(geometry('toy-cube', () => new THREE.BoxGeometry(0.68, 0.68, 0.68).translate(0, 0.52, 0)), face);
-        cube.castShadow = true;
-        const extras = mesh('toy-extras', TOY_EXTRAS);
-        extras.castShadow = false;
-        cube.scale.setScalar(MODEL_SCALE);
-        extras.scale.setScalar(MODEL_SCALE);
-        body = [cube, extras];
-      }
-      const t = thing(look, body, look.model?.yaw ?? 0);
+    make(id, mastered, hidden = false) {
+      const look = lookFor(id, hidden);
+      const body = mesh(look.key, look.model.boxes);
+      // Friends and things fill their tile; roads, fences and ponds keep to it so they line up.
+      if (!look.key.startsWith('piece:')) body.scale.setScalar(MODEL_SCALE);
+      const t = thing(look, [body], look.model.yaw ?? 0);
       if (mastered) {
         // A learned word stands on gold and sparkles.
         const base = mesh('gold-base', GOLD_BASE);
@@ -184,7 +154,7 @@ export function createTownKit(night: boolean): TownKit {
       return t;
     },
     pup(id) {
-      const look: Look = { key: `friend:${id}`, kind: 'animal', emoji: '🐶', model: null };
+      const look = { key: `friend:${id}`, kind: 'animal' as const };
       const m = mesh(`friend:${id}`, friendBoxes(id));
       m.scale.setScalar(MODEL_SCALE);
       return thing(look, [m], 0);
@@ -193,10 +163,10 @@ export function createTownKit(night: boolean): TownKit {
       const { boxes, kind } = CRITTER_BY_ID[id];
       const m = mesh(`critter:${id}`, boxes);
       m.scale.setScalar(MODEL_SCALE);
-      return thing({ key: `critter:${id}`, kind, emoji: '🐾', model: null }, [m], 0);
+      return thing({ key: `critter:${id}`, kind }, [m], 0);
     },
     sprite(emoji) {
-      const mat = material(`sprite:${emoji}`, () => new THREE.SpriteMaterial({ map: emojiTexture(emoji, null), depthWrite: false }));
+      const mat = material(`sprite:${emoji}`, () => new THREE.SpriteMaterial({ map: emojiTexture(emoji), depthWrite: false }));
       const s = new THREE.Sprite(mat);
       s.scale.setScalar(0.6);
       return s;

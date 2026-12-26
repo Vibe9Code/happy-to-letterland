@@ -1,79 +1,50 @@
 import type { WordEntry } from '../types';
 import { FRIENDS, type FriendId } from './friends';
+import { letterBoxes, MYSTERY } from './models/letters';
+import { SET_1 } from './models/set1';
+import { SET_2 } from './models/set2';
+import { SET_3 } from './models/set3';
+import { SET_4 } from './models/set4';
+import { SET_5 } from './models/set5';
 import { WORDS_BY_ID } from './words';
+import {
+  WHITE,
+  INK,
+  RED,
+  DARKRED,
+  ORANGE,
+  YELLOW,
+  GOLD,
+  GREEN,
+  DARKGREEN,
+  LIME,
+  BLUE,
+  DARKBLUE,
+  SKY,
+  PINK,
+  PURPLE,
+  BROWN,
+  DARKBROWN,
+  TAN,
+  CREAM,
+  GREY,
+  DARKGREY,
+  LIGHT,
+  box,
+  pair,
+  eyes,
+  legs,
+  wheel,
+  windows,
+  bird,
+  type Box,
+  type Kind,
+  type Model,
+} from './models/kit';
 
-/**
- * What every word becomes in Word Town. Our own little cube models, made from lists of coloured boxes.
- * Units are tenths of a tile: a box is [x, y, z, width, height, depth, colour, glows?] where x/z are its
- * centre (0 = middle of the tile), y is its bottom, and +z is the front.
- */
-export type Box = [x: number, y: number, z: number, w: number, h: number, d: number, color: string, glow?: 1];
+export { box, eyes, legs, pair, type Box, type Kind, type Model } from './models/kit';
 
-/** How a thing moves. */
-export type Kind = 'animal' | 'flyer' | 'vehicle' | 'plant' | 'still';
-
-export interface Model {
-  kind: Kind;
-  boxes: Box[];
-  emoji: string;
-  /** Resting turn in radians, so side shapes are seen nicely from the start view */
-  yaw?: number;
-}
-
-const WHITE = '#ffffff';
-const INK = '#1d2433';
-const RED = '#f2545b';
-const DARKRED = '#c23a41';
-const ORANGE = '#ff9f43';
-const YELLOW = '#ffd23f';
-const GOLD = '#ffb700';
-const GREEN = '#4fc264';
-const DARKGREEN = '#2e9148';
-const LIME = '#a7e35a';
-const BLUE = '#4aa8f0';
-const DARKBLUE = '#2f62b8';
-const SKY = '#bfe6ff';
-const PINK = '#ff8fc3';
-const PURPLE = '#9b7bf0';
-const BROWN = '#9a6436';
-const DARKBROWN = '#6b4224';
-const TAN = '#d9a86c';
-const CREAM = '#fff0d2';
-const GREY = '#aab4c3';
-const DARKGREY = '#69748a';
-const LIGHT = '#ffe57a';
-
-export const box = (x: number, y: number, z: number, w: number, h: number, d: number, color: string, glow?: 1): Box => [x, y, z, w, h, d, color, glow];
-/** The same box on the left and the right. */
-export const pair = (x: number, y: number, z: number, w: number, h: number, d: number, color: string): Box[] => [
-  box(-x, y, z, w, h, d, color),
-  box(x, y, z, w, h, d, color),
-];
-/** Two friendly eyes on a face whose front is at z. */
-export const eyes = (x: number, y: number, z: number, spread = 1.1, size = 1.1): Box[] => [
-  ...pair(spread, y, z, size + 0.5, size + 0.5, 0.4, WHITE).map((b): Box => [b[0] + x, b[1], b[2], b[3], b[4], b[5], b[6]]),
-  ...pair(spread, y + 0.1, z + 0.25, size * 0.7, size * 0.9, 0.3, INK).map((b): Box => [b[0] + x, b[1], b[2], b[3], b[4], b[5], b[6]]),
-];
-export const legs = (x: number, z: number, h: number, color: string, w = 1.3): Box[] => [
-  ...pair(x, 0, z, w, h, w, color),
-  ...pair(x, 0, -z, w, h, w, color),
-];
-/** A wheel on the front and back face of a side-on vehicle. */
-const wheel = (x: number, z: number, r: number): Box[] => [box(x, 0, z, r, r, 1.2, INK), box(x, r * 0.3, z, r * 0.4, r * 0.4, 1.5, GREY)];
-/** Windows that light up at night. */
-const windows = (xs: number[], y: number, z: number, w = 1.6, h = 1.6): Box[] => xs.map((x) => box(x, y, z, w, h, 0.4, LIGHT, 1));
-
-const bird = (body: string, wing: string, belly = CREAM): Box[] => [
-  ...pair(1.1, 0, 0.5, 0.6, 2, 0.6, ORANGE),
-  box(0, 1.6, 0, 5, 4, 5.4, body),
-  box(0, 1.8, 2.8, 3.4, 2.4, 0.4, belly),
-  box(0, 5.2, 1, 3.8, 3.4, 3.8, body),
-  ...eyes(0, 6.8, 3, 1),
-  box(0, 5.8, 3.6, 1.4, 1, 1.6, ORANGE),
-  ...pair(3, 2.4, -0.2, 1.2, 2.6, 3.8, wing),
-  box(0, 3.4, -3.4, 2.6, 1.2, 2, wing),
-];
-
+/** What every word becomes in Word Town: our own little cube models. See models/kit for the units. */
 export const MODELS: Record<string, Model> = {
   /* ---------- flyers ---------- */
   bird: { kind: 'flyer', emoji: '🐦', yaw: 0.4, boxes: bird(BLUE, DARKBLUE) },
@@ -1086,7 +1057,8 @@ export function friendBoxes(id: FriendId): Box[] {
 
 /* ---------- which word becomes what ---------- */
 
-const ALIAS: Record<string, string> = {
+/** What a word also counts as for the secret pairs. (These words used to share one model.) */
+const COUNTS_AS: Record<string, string> = {
   crew: 'boat',
   cruise: 'boat',
   songbird: 'bird',
@@ -1107,51 +1079,62 @@ const ALIAS: Record<string, string> = {
   home: 'house',
 };
 
-/** Words with no picture of their own: each one is built as a town piece. */
-const NO_PICTURE = new Set(
-  (
-    'join point spoil noise moist joy head spread breath health small walk talk new few true group smooth kind find mind was work ' +
-    'could would should third stir first hurt turn learn her perch high fight tight piece found count sound down claw paw draw haunt ' +
-    'who why when where what how there their they were come very many into under black strong pal ready instead behind kindness ' +
-    'helpless handful allow awful august because friend coming together cheerful pleasant forward backward expected quizzed ' +
-    'revision wounded outside annoy enjoy destroy action question fiction nature asleep believes scared wrote filled toy'
-  ).split(' '),
+/** Words nobody can draw. They become the word itself, in cube letters. */
+const LETTER_WORDS = new Set(
+  'could would should was were very who why when where what how there their they into come because instead her'.split(' '),
 );
 
-const PIECE_IDS = Object.keys(PIECES);
+const OWN: Record<string, Model> = { ...MODELS, ...SET_1, ...SET_2, ...SET_3, ...SET_4, ...SET_5 };
+const spelled = new Map<string, Model>();
+
+function letterModel(id: string, word: string): Model {
+  let m = spelled.get(id);
+  if (!m) {
+    const e: WordEntry | undefined = WORDS_BY_ID[id];
+    spelled.set(id, (m = { kind: 'still', emoji: '🔤', boxes: letterBoxes(e?.teachChunks ?? [word], e?.heartChunks ?? []) }));
+  }
+  return m;
+}
+
+const PRESENT: Model = { kind: 'still', emoji: '🎁', yaw: 0.4, boxes: MYSTERY };
 
 export function wordFor(id: string): string {
   return id.startsWith('piece:') ? id.slice(6) : (WORDS_BY_ID[id]?.word ?? id.split('#')[0]);
 }
 
-function hash(s: string): number {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return h;
-}
-
 export interface Look {
-  /** Model key ("cow", "piece:tree") or "toy:🍍" for a picture toy */
+  /** Model key: "cow", "piece:tree", "letters:was" or "present" */
   key: string;
+  /** What it is in the secret pairs */
+  role: string;
   kind: Kind;
+  /** Only for lists without pictures */
   emoji: string;
-  model: Model | null;
+  model: Model;
 }
 
-/** How a saved thing looks. Stable: the same id always looks the same. */
-export function lookFor(id: string): Look {
-  const piece = (name: string): Look => ({ key: `piece:${name}`, kind: PIECES[name].kind, emoji: PIECES[name].emoji, model: PIECES[name] });
-  if (id.startsWith('piece:')) return piece(PIECES[id.slice(6)] ? id.slice(6) : 'tree');
+/** True for words that are shown as cube letters. */
+export function isLetters(id: string): boolean {
+  if (id.startsWith('piece:')) return false;
   const word = wordFor(id);
-  const key = ALIAS[word] ?? word;
-  if (Object.hasOwn(MODELS, key)) return { key, kind: MODELS[key].kind, emoji: MODELS[key].emoji, model: MODELS[key] };
-  if (Object.hasOwn(PIECES, key)) return piece(key);
-  const entry: WordEntry | undefined = WORDS_BY_ID[id];
-  if (!entry || NO_PICTURE.has(word)) return piece(PIECE_IDS[hash(word) % PIECE_IDS.length]);
-  return { key: `toy:${entry.emoji}`, kind: 'animal', emoji: entry.emoji, model: null };
+  return LETTER_WORDS.has(word) || !Object.hasOwn(OWN, word.toLowerCase());
 }
 
-export const hasModel = (id: string): boolean => lookFor(id).model !== null && !lookFor(id).key.startsWith('piece:');
+/** How a saved thing looks. `hidden`: cube letters wait in a present, so they do not give the spelling away. */
+export function lookFor(id: string, hidden = false): Look {
+  if (id.startsWith('piece:')) {
+    const name = PIECES[id.slice(6)] ? id.slice(6) : 'tree';
+    const model = PIECES[name];
+    return { key: `piece:${name}`, role: `piece:${name}`, kind: model.kind, emoji: model.emoji, model };
+  }
+  const word = wordFor(id).toLowerCase();
+  if (isLetters(id)) {
+    const model = hidden ? PRESENT : letterModel(id, word);
+    return { key: hidden ? 'present' : `letters:${id}`, role: word, kind: model.kind, emoji: model.emoji, model };
+  }
+  const model = OWN[word];
+  return { key: word, role: COUNTS_AS[word] ?? word, kind: model.kind, emoji: model.emoji, model };
+}
 
 /* ---------- secret friends: two things side by side set off a surprise ---------- */
 
