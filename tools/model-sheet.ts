@@ -3,24 +3,28 @@
  *   bun tools/model-sheet.ts out.png coin head child     these words
  *   bun tools/model-sheet.ts out.png set1                every model of a set
  *   bun tools/model-sheet.ts out.png set1 24 48          only models 24 to 47 of a set
+ *   bun tools/model-sheet.ts out.png critters            the critters; also: pups, pieces
+ *   bun tools/model-sheet.ts out.png critter:dew pup:pip piece:road cow   any mix, side by side
  */
 import { deflateSync } from 'node:zlib';
 import { drawModel } from '../src/data/models/draw';
 import { strokes } from '../src/data/models/letters';
 import { triangles } from '../src/data/models/mesh';
 import { CRITTER_BY_ID } from '../src/data/critters';
-import { lookFor, PIECES, friendBoxes } from '../src/data/town';
-
 import { FRIENDS, type FriendId } from '../src/data/friends';
+import { critterBoxes, pupBoxes } from '../src/data/models/friends';
+import { PIECES } from '../src/data/models/pieces';
+import { lookFor } from '../src/data/town';
+
 const [out, first, ...more] = process.argv.slice(2);
 let ids = [first, ...more];
 if (/^set\d$/.test(first)) {
   const set = Object.values(await import(`../src/data/models/${first}`))[0] as Record<string, unknown>;
   ids = Object.keys(set).slice(Number(more[0] ?? 0), Number(more[1] ?? 999));
 }
-if (first === 'critters') ids = Object.keys(CRITTER_BY_ID);
-if (first === 'older')
-  ids = [...Object.keys(PIECES).map((id) => 'piece:' + id), ...Object.keys(FRIENDS).map((id) => 'pup:' + id)];
+if (first === 'critters') ids = Object.keys(CRITTER_BY_ID).map((id) => 'critter:' + id);
+if (first === 'pups') ids = Object.keys(FRIENDS).map((id) => 'pup:' + id);
+if (first === 'pieces') ids = Object.keys(PIECES).map((id) => 'piece:' + id);
 const CELL = 190;
 const PIC = 160;
 const cols = Math.min(ids.length === 25 ? 5 : 6, ids.length);
@@ -37,10 +41,10 @@ ids.forEach((id, n) => {
   const y0 = Math.floor(n / cols) * (CELL + 14);
   for (let y = 0; y < CELL + 10; y++) for (let x = 0; x < CELL - 4; x++) dot(x0 + x, y0 + y, [244, 244, 235]);
   const model =
-    first === 'critters'
-      ? { boxes: CRITTER_BY_ID[id].boxes, yaw: 0.26 }
+    id.startsWith('critter:')
+      ? { boxes: critterBoxes(id.slice(8)), yaw: 0.26 }
       : id.startsWith('pup:')
-        ? { boxes: friendBoxes(id.slice(4) as FriendId), yaw: 0 }
+        ? { boxes: pupBoxes(id.slice(4) as FriendId), yaw: 0.26 }
         : lookFor(id).model;
   console.log(id, triangles(model.boxes).colors.length);
   const pic = drawModel(model.boxes, model.yaw ?? 0, PIC);

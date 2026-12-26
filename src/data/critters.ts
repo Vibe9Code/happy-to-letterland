@@ -1,10 +1,10 @@
 import type { PatternId } from '../types';
-import { box, eyes, legs, pair, type Box, type Kind } from './models/kit';
+import type { Kind } from './models/kit';
 
 /**
  * The critters who move into Word Town: our own cube creatures. Each belongs to one sound family and is
  * named after a real word of it (`id` is that word's id), so she can learn to spell her friends' names.
- * Units are tenths of a tile, as in data/town.
+ * Their models are in models/critters1 and models/critters2.
  */
 export interface Critter {
   id: string;
@@ -17,13 +17,8 @@ export interface Critter {
   block: string;
   /** The new block it brings */
   brings: string;
-  boxes: Box[];
   hello: string;
 }
-
-const INK = '#1d2433';
-const WHITE = '#ffffff';
-const cheeks = (y: number, z: number, x = 2): Box[] => pair(x, y, z, 1, 0.7, 0.3, '#ff9dbb');
 
 export const CRITTERS: Critter[] = [
   {
@@ -35,16 +30,6 @@ export const CRITTERS: Critter[] = [
     block: 'e',
     brings: 'g',
     hello: 'I am slow, but I am cute!',
-    boxes: [
-      box(0, 0, 0.4, 3.6, 1.4, 8.4, '#bfe6ff'),
-      box(0, 1.2, -0.8, 4.4, 5, 5, '#4aa8f0'),
-      box(0, 2.4, -0.8, 4.9, 2.4, 2.6, '#8fd0ff'),
-      box(0, 6.2, -0.8, 2.4, 1, 2.6, '#8fd0ff'),
-      box(0, 1.2, 3.6, 3.4, 3, 2, '#bfe6ff'),
-      ...pair(0.9, 4.2, 3.8, 0.5, 2.2, 0.5, '#8fd0ff'),
-      ...eyes(0, 5.8, 4, 1.1, 1),
-      ...cheeks(1.9, 4.7, 1.2),
-    ],
   },
   {
     id: 'coil',
@@ -55,18 +40,6 @@ export const CRITTERS: Critter[] = [
     block: 'c',
     brings: 'h',
     hello: 'Boing! Boing! Boing!',
-    boxes: [
-      box(0, 0, 0, 5, 1, 5, '#ff9f43'),
-      box(0, 1, 0, 3.4, 0.7, 3.4, '#ffd23f'),
-      box(0, 1.7, 0, 5, 1, 5, '#f2545b'),
-      box(0, 2.7, 0, 3.4, 0.7, 3.4, '#ffd23f'),
-      box(0, 3.4, 0, 5.6, 5, 5, '#4fc264'),
-      ...eyes(0, 5.6, 2.7, 1.3, 1.3),
-      box(0, 4.3, 2.6, 2, 0.7, 0.3, INK),
-      ...cheeks(4.6, 2.6, 2.1),
-      ...pair(1.3, 8.4, 0, 0.5, 2, 0.5, INK),
-      ...pair(1.3, 10.4, 0, 1.3, 1.3, 1.3, '#ff8fc3'),
-    ],
   },
   {
     id: 'feather',
@@ -77,17 +50,6 @@ export const CRITTERS: Critter[] = [
     block: 'a',
     brings: 'i',
     hello: 'Tickle, tickle! Tee hee!',
-    boxes: [
-      ...pair(1.2, 0, 0.6, 0.8, 1.4, 1.6, '#ff9f43'),
-      box(0, 1.2, 0, 6.6, 6.2, 6, '#ffe27a'),
-      box(0, 1.8, 3, 4, 2.8, 0.4, '#fff5c9'),
-      ...eyes(0, 5, 3.1, 1.4, 1.3),
-      box(0, 4, 3.6, 1.4, 1, 1.4, '#ff9f43'),
-      ...cheeks(3.9, 3.2, 2.5),
-      ...pair(3.7, 2.4, -0.2, 1.1, 3, 3.6, '#ffc933'),
-      box(0, 7.4, 0, 0.8, 2.6, 0.8, '#ff8fc3'),
-      box(0.9, 8.4, 0, 1.4, 1.2, 0.6, '#ffb3d9'),
-    ],
   },
   {
     id: 'chalk',
@@ -98,17 +60,6 @@ export const CRITTERS: Critter[] = [
     block: 'd',
     brings: 'j',
     hello: 'I can draw! Look at my line!',
-    boxes: [
-      ...legs(1.8, 1.4, 1, '#ffb3c7', 1.5),
-      box(0, 1, 0, 6, 5, 6.4, '#f4f6fb'),
-      box(0, 2.2, 3.6, 3.4, 2.4, 1.4, '#dfe6f2'),
-      box(0, 3.6, 4.6, 1.3, 1.1, 0.8, '#ff8fc3'),
-      ...eyes(0, 4.8, 3.2, 1.5, 0.9),
-      ...pair(3.4, 0.6, 2.4, 1.2, 1.6, 2.2, '#ffb3c7'),
-      box(0, 6, 0, 5, 0.6, 5, '#39415a'),
-      box(0, 6.6, 0, 3.4, 0.5, 3.4, '#39415a'),
-      box(2.2, 5, 2, 0.5, 1.6, 0.5, '#ffd23f'),
-    ],
   },
   {
     id: 'bolt',
@@ -119,20 +70,6 @@ export const CRITTERS: Critter[] = [
     block: 'd',
     brings: 'k',
     hello: 'Beep! Robot fox at your service!',
-    boxes: [
-      ...legs(1.6, 2, 2, '#69748a', 1.2),
-      box(0, 2, -0.4, 4.6, 3, 6, '#ff9f43'),
-      box(0, 4.4, 2.2, 5.4, 4, 3.8, '#ff9f43'),
-      box(0, 4.6, 4.3, 3, 1.6, 1, WHITE),
-      box(0, 5.6, 4.9, 0.9, 0.8, 0.5, INK),
-      box(0, 6.6, 4.1, 4.4, 1.2, 0.4, '#1d2433'),
-      ...pair(1.1, 6.8, 4.35, 1, 0.8, 0.3, '#6ef0ff'),
-      ...pair(1.8, 8.4, 2.4, 1.4, 1.8, 1.2, '#69748a'),
-      box(0, 8.4, 1.6, 0.4, 2, 0.4, '#69748a'),
-      box(0, 10.4, 1.6, 1.1, 1.1, 1.1, '#ffd23f', 1),
-      box(0, 3.6, -4.2, 1.8, 1.8, 2.4, '#ffb870'),
-      box(0, 3.8, -5.6, 1.4, 1.4, 0.8, WHITE),
-    ],
   },
   {
     id: 'honey',
@@ -143,18 +80,6 @@ export const CRITTERS: Critter[] = [
     block: 'b',
     brings: 'l',
     hello: 'Yum! Is it time for a snack?',
-    boxes: [
-      ...legs(1.7, 1.2, 1.8, '#a9713f', 1.9),
-      box(0, 1.6, 0, 6, 4.4, 5, '#c98a4b'),
-      box(0, 1.8, 2.5, 3.6, 3.2, 0.4, '#ffe0a8'),
-      box(0, 5.6, 0.6, 5.6, 4.4, 4.4, '#c98a4b'),
-      box(0, 6, 3, 2.8, 1.8, 0.9, '#ffe0a8'),
-      box(0, 7.2, 3.5, 1, 0.8, 0.4, INK),
-      ...eyes(0, 7.8, 2.8, 1.4, 0.8),
-      ...pair(2.2, 9.6, 0.4, 1.7, 1.6, 1.2, '#a9713f'),
-      box(3.6, 3, 1.4, 1.8, 2.2, 1.8, '#ffb700'),
-      box(3.6, 5.2, 1.4, 2.1, 0.5, 2.1, '#fff0d2'),
-    ],
   },
   {
     id: 'curl',
@@ -165,17 +90,6 @@ export const CRITTERS: Critter[] = [
     block: 'a',
     brings: 'm',
     hello: 'Baa! Feel my fluffy curls!',
-    boxes: [
-      ...legs(1.7, 1.7, 2, '#5b5566', 1.1),
-      box(0, 1.8, -0.4, 6.4, 4.8, 6.4, '#fff5f9'),
-      ...pair(3.1, 2.8, -0.4, 1, 2.6, 4, '#ffe3ee'),
-      box(0, 6.4, -0.6, 4.4, 0.9, 4.4, '#ffe3ee'),
-      box(0, 3.8, 3.4, 3.4, 3.6, 2, '#5b5566'),
-      box(0, 7, 2.8, 3.8, 1.4, 2.6, '#fff5f9'),
-      ...eyes(0, 5.4, 4.4, 0.9, 0.8),
-      ...pair(2.4, 5.4, 3, 1.4, 0.9, 1, '#5b5566'),
-      ...cheeks(4.4, 4.45, 1.1),
-    ],
   },
   {
     id: 'storm',
@@ -186,20 +100,6 @@ export const CRITTERS: Critter[] = [
     block: 'c',
     brings: 'n',
     hello: 'Roar! Oops, that was a hiccup!',
-    boxes: [
-      ...legs(1.6, 1.3, 1.6, '#7b5bd6', 1.7),
-      box(0, 1.4, -0.4, 5, 4, 5.4, '#9b7bf0'),
-      box(0, 1.6, 2.3, 3, 2.8, 0.4, '#e6dcff'),
-      box(0, 5, 1, 5.2, 4, 4, '#9b7bf0'),
-      box(0, 5.2, 3.2, 3.6, 1.8, 1, '#b8a0ff'),
-      ...pair(0.8, 6.1, 3.75, 0.5, 0.5, 0.2, INK),
-      ...eyes(0, 7.3, 3, 1.3, 0.9),
-      ...pair(1.5, 9, 0.8, 0.9, 1.8, 0.9, '#ffd23f'),
-      ...pair(4, 3.6, -0.8, 3, 3, 0.6, '#ff8fc3'),
-      ...[-0.4, -2.2].map((z) => box(0, 5.4, z - 1, 0.8, 1, 1, '#ffd23f')),
-      box(0, 1.8, -4, 1.8, 1.6, 2.6, '#9b7bf0'),
-      box(0, 2.6, -5.4, 1, 1.4, 0.8, '#ffd23f'),
-    ],
   },
   {
     id: 'midnight',
@@ -210,17 +110,6 @@ export const CRITTERS: Critter[] = [
     block: 'd',
     brings: 'o',
     hello: 'Good night! Oh, is it morning?',
-    boxes: [
-      box(0, 1.6, 0, 4.4, 5, 4, '#3b3f78'),
-      box(0, 1.8, 2, 2.8, 2.8, 0.4, '#6d73b8'),
-      ...eyes(0, 4.8, 2, 1.1, 1.1),
-      ...pair(0.5, 3.6, 2.3, 0.5, 0.9, 0.3, WHITE),
-      ...pair(1.4, 6.6, 0, 1.3, 2.2, 1, '#3b3f78'),
-      ...pair(1.4, 6.8, 0.4, 0.6, 1.3, 0.5, '#ff8fc3'),
-      ...pair(3.6, 3.4, -0.4, 3, 3.2, 0.6, '#565ba0'),
-      ...pair(5.2, 4.4, -0.4, 1.4, 1.8, 0.6, '#565ba0'),
-      box(0, 7, 0.2, 1, 1, 0.6, '#ffe57a', 1),
-    ],
   },
   {
     id: 'cloudy',
@@ -231,18 +120,6 @@ export const CRITTERS: Critter[] = [
     block: 'f',
     brings: 'p',
     hello: 'Puff! I am a flying fish!',
-    boxes: [
-      box(0, 1, 0, 6.6, 5.6, 6, '#8fe3dc'),
-      box(0, 0.6, 0, 4.6, 0.6, 4.4, '#d8fbf7'),
-      box(0, 1.2, 2.9, 4.6, 2, 0.4, '#d8fbf7'),
-      ...eyes(0, 4.2, 3.1, 1.7, 1.4),
-      box(0, 2.6, 3.3, 1.4, 1, 0.4, '#ff8fc3'),
-      ...cheeks(3, 3.15, 2.4),
-      ...pair(3.7, 2.6, 0, 1, 2, 2.2, '#4fc4ba'),
-      box(0, 6.6, -0.4, 0.9, 1.8, 3, '#4fc4ba'),
-      box(0, 2.4, -3.8, 0.8, 3.2, 2, '#4fc4ba'),
-      ...pair(2.2, 6.4, 1.6, 0.7, 0.9, 0.7, '#4fc4ba'),
-    ],
   },
   {
     id: 'paw',
@@ -253,19 +130,6 @@ export const CRITTERS: Critter[] = [
     block: 'b',
     brings: 'q',
     hello: 'Meow! Can I sit in that box?',
-    boxes: [
-      ...legs(1.3, 1.6, 1.8, '#ffffff', 1.2),
-      box(0, 1.6, -0.4, 4, 3.2, 5.4, '#f7b267'),
-      box(0, 4, 1.8, 5, 4, 3.6, '#f7b267'),
-      box(0, 4.2, 3.6, 2.4, 1.4, 0.5, WHITE),
-      box(0, 5.2, 3.9, 0.7, 0.6, 0.3, '#ff7fa8'),
-      ...eyes(0, 6, 3.6, 1.3, 1),
-      ...pair(1.7, 8, 1.8, 1.4, 1.6, 1, '#f7b267'),
-      ...pair(1.7, 8.1, 2.2, 0.7, 0.9, 0.4, '#ff9dbb'),
-      box(0, 7.4, 3.65, 0.8, 0.8, 0.2, '#d98a3a'),
-      box(0, 3.4, -3.4, 1, 4, 1, '#f7b267'),
-      box(0, 7.2, -3.4, 1, 1.2, 1, WHITE),
-    ],
   },
   {
     id: 'cupcake',
@@ -276,23 +140,6 @@ export const CRITTERS: Critter[] = [
     block: 'c',
     brings: 'r',
     hello: 'I am a hedgehog. Please do not eat me!',
-    boxes: [
-      ...pair(1.4, 0, 1.2, 1.4, 0.8, 1.8, '#f0c08a'),
-      box(0, 0.6, 0, 5, 3, 5, '#ffd9a8'),
-      ...[-1.8, 0, 1.8].map((x) => box(x, 0.7, 2.55, 0.7, 2.2, 0.2, '#f0b070')),
-      box(0, 3.6, 0, 6.2, 1.8, 6, '#ff8fc3'),
-      box(0, 5.4, -0.2, 4.6, 1.6, 4.6, '#ffb3d9'),
-      box(0, 7, -0.3, 2.8, 1.4, 2.8, '#ff8fc3'),
-      box(0, 8.4, -0.3, 1.4, 1.4, 1.4, '#f2545b'),
-      ...eyes(0, 2.2, 2.7, 1.2, 1),
-      box(0, 1.6, 2.9, 0.9, 0.8, 0.7, INK),
-      ...([
-        [-2.4, 5.5, 2],
-        [2.2, 5.5, 1.4],
-        [0.6, 7.1, 1.4],
-        [-1.4, 7.1, 0.6],
-      ] as const).map(([x, y, z], i) => box(x, y, z, 0.6, 0.6, 0.6, ['#ffd23f', '#4aa8f0', '#4fc264', '#ffffff'][i])),
-    ],
   },
 ];
 

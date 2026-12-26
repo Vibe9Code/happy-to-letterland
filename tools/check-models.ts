@@ -2,9 +2,14 @@ import { triangles } from '../src/data/models/mesh';
 /**
  * Checks the Word Town models.  bun tools/check-models.ts [set1 word word …]
  * With a set: that set, and whether every listed word is in it. Without: everything.
+ * bun tools/check-models.ts friends    only the pups, the critters and the town pieces
  */
 import { isLetters, lookFor, wordFor } from '../src/data/town';
+import { CRITTERS } from '../src/data/critters';
+import { FRIENDS, type FriendId } from '../src/data/friends';
+import { critterBoxes, pupBoxes } from '../src/data/models/friends';
 import type { Model } from '../src/data/models/kit';
+import { PIECES } from '../src/data/models/pieces';
 import { WORDS_BY_ID } from '../src/data/words';
 
 const [set, ...wanted] = process.argv.slice(2);
@@ -38,7 +43,7 @@ function check(name: string, m: Model) {
     z1 = Math.min(z1, z);
     z2 = Math.max(z2, z);
   }
-  if (set && y2 < 4.99) say('height below 5');
+  if (set && !name.startsWith('piece:') && y2 < 4.99) say('height below 5');
   if (x1 < -5.01 || x2 > 5.01 || z1 < -5.01 || z2 > 5.01)
     say(`outside its tile: x ${x1.toFixed(1)}..${x2.toFixed(1)}, z ${z1.toFixed(1)}..${z2.toFixed(1)}`);
   if (Math.abs(y1) > 0.01) say(`lowest point is ${y1.toFixed(2)}, must be 0`);
@@ -48,7 +53,13 @@ function check(name: string, m: Model) {
   if (seen.has(shape)) say(`exactly the same as ${seen.get(shape)}`);
   seen.set(shape, name);
 }
-if (set) {
+function friends() {
+  for (const id of Object.keys(FRIENDS)) check('pup:' + id, { kind: 'animal', emoji: '🐶', boxes: pupBoxes(id as FriendId) });
+  for (const c of CRITTERS) check('critter:' + c.id, { kind: c.kind, emoji: '🐾', boxes: critterBoxes(c.id) });
+  for (const [name, m] of Object.entries(PIECES)) check('piece:' + name, m);
+}
+if (set === 'friends') friends();
+else if (set) {
   const models = Object.values(await import(`../src/data/models/${set}`))[0] as Record<string, Model>;
   for (const [name, m] of Object.entries(models)) {
     if (!Object.values(WORDS_BY_ID).some((e) => e.word.toLowerCase() === name)) bad.push(`${name}: not a word in the word bank`);
@@ -59,6 +70,7 @@ if (set) {
 } else {
   const ids = Object.keys(WORDS_BY_ID);
   for (const id of ids) check(id, lookFor(id).model);
+  friends();
   const letters = ids.filter(isLetters);
   console.log(`${ids.length} words, ${letters.length} in cube letters: ${letters.map(wordFor).join(' ')}`);
 }

@@ -1,7 +1,8 @@
 import { triangles } from '../data/models/mesh';
 import { CRITTER_BY_ID } from '../data/critters';
+import { critterBoxes, pupBoxes } from '../data/models/friends';
 import type { Box } from '../data/models/kit';
-import { friendBoxes, lookFor, type Look } from '../data/town';
+import { lookFor, type Look } from '../data/town';
 import type { FriendId } from '../data/friends';
 import { THREE } from './stage';
 
@@ -151,13 +152,13 @@ export function createTownKit(night: boolean): TownKit {
     },
     pup(id) {
       const look = { key: `friend:${id}`, kind: 'animal' as const };
-      const m = mesh(`friend:${id}`, friendBoxes(id));
+      const m = mesh(`friend:${id}`, pupBoxes(id));
       m.scale.setScalar(MODEL_SCALE);
       return thing(look, [m], 0);
     },
     critter(id) {
-      const { boxes, kind } = CRITTER_BY_ID[id];
-      const m = mesh(`critter:${id}`, boxes);
+      const { kind } = CRITTER_BY_ID[id];
+      const m = mesh(`critter:${id}`, critterBoxes(id));
       m.scale.setScalar(MODEL_SCALE);
       return thing({ key: `critter:${id}`, kind }, [m], 0);
     },
