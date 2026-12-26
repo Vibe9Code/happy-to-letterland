@@ -37,6 +37,8 @@ import {
   wheel,
   windows,
   bird,
+  shift,
+  scale,
   type Box,
   type Kind,
   type Model,
@@ -66,7 +68,7 @@ export const MODELS: Record<string, Model> = {
   butterfly: {
     kind: 'flyer',
     emoji: '🦋',
-    boxes: [
+    boxes: scale(shift([
       box(0, 3, 0, 1.3, 6, 1.3, INK),
       box(0, 8.6, 0.2, 2, 2, 2, INK),
       ...eyes(0, 9.4, 1.3, 0.6, 0.7),
@@ -76,13 +78,13 @@ export const MODELS: Record<string, Model> = {
       ...pair(2.4, 2.4, -0.2, 3.4, 3.4, 0.8, PINK),
       ...pair(3.1, 7.3, 0.3, 1.8, 1.8, 0.3, YELLOW),
       ...pair(2.4, 3.3, 0.3, 1.2, 1.2, 0.3, WHITE),
-    ],
+    ], 0, -2.4, 0), 0.96),
   },
   wasp: {
     kind: 'flyer',
     emoji: '🐝',
     yaw: 0.9,
-    boxes: [
+    boxes: shift([
       box(0, 3, -2.6, 3.8, 3.4, 1.4, YELLOW),
       box(0, 3, -1.2, 3.8, 3.4, 1.4, INK),
       box(0, 3, 0.2, 3.8, 3.4, 1.4, YELLOW),
@@ -92,7 +94,7 @@ export const MODELS: Record<string, Model> = {
       box(0, 4, -3.8, 0.8, 0.8, 1.4, INK),
       ...pair(2.6, 6.6, -0.4, 3.4, 0.5, 2.6, SKY),
       ...pair(0.9, 6.4, 3.4, 0.4, 1.8, 0.4, INK),
-    ],
+    ], 0, -2.8, 0),
   },
 
   /* ---------- animals ---------- */
@@ -100,7 +102,7 @@ export const MODELS: Record<string, Model> = {
     kind: 'animal',
     emoji: '🦢',
     yaw: -0.7,
-    boxes: [
+    boxes: shift([
       box(0, 0, 0, 9, 0.8, 7, BLUE),
       box(-1, 0.8, 0, 6, 2.8, 4.6, WHITE),
       box(-3.8, 2.6, 0, 1.6, 2.6, 2.4, WHITE),
@@ -110,13 +112,13 @@ export const MODELS: Record<string, Model> = {
       box(4.6, 7.8, 0, 1.4, 1, 1.4, ORANGE),
       box(3.2, 8.8, 1.2, 0.7, 0.7, 0.3, INK),
       box(3.9, 8.4, 0, 0.5, 1, 2.3, INK),
-    ],
+    ], -0.3, 0, 0),
   },
   cow: {
     kind: 'animal',
     emoji: '🐄',
     yaw: 0.6,
-    boxes: [
+    boxes: scale(shift([
       ...legs(1.8, 2.4, 2.4, WHITE, 1.4),
       box(0, 2.4, -0.4, 5.6, 4, 7, WHITE),
       box(-2.9, 3.4, -1.6, 0.3, 2.4, 2.6, INK),
@@ -130,13 +132,13 @@ export const MODELS: Record<string, Model> = {
       ...pair(1.3, 9, 3.2, 0.8, 1.4, 0.8, TAN),
       box(0, 1.6, -0.8, 2.2, 1, 2.2, PINK),
       box(0, 2.6, -4.2, 0.6, 3.4, 0.6, INK),
-    ],
+    ], 0, 0, -0.675), 0.966),
   },
   horse: {
     kind: 'animal',
     emoji: '🐴',
     yaw: -0.8,
-    boxes: [
+    boxes: scale(shift([
       ...[-2.8, 2.2].flatMap((x) => [box(x, 0, -1.4, 1.2, 3.4, 1.2, DARKBROWN), box(x, 0, 1.4, 1.2, 3.4, 1.2, DARKBROWN)]),
       box(-0.4, 3.4, 0, 7, 3.4, 4, BROWN),
       box(2.6, 5.4, 0, 2.2, 4.4, 2.6, BROWN),
@@ -147,13 +149,13 @@ export const MODELS: Record<string, Model> = {
       box(2.8, 10.8, 0.8, 0.8, 1.6, 0.8, BROWN),
       box(1.4, 6.4, 0, 1, 5, 1.2, INK),
       box(-4.4, 3, 0, 1, 3.6, 1.6, INK),
-    ],
+    ], -0.5, 0, 0), 0.925),
   },
   donkey: {
     kind: 'animal',
     emoji: '🫏',
     yaw: 0.6,
-    boxes: [
+    boxes: scale(shift([
       ...legs(1.6, 2.2, 2.6, DARKGREY, 1.3),
       box(0, 2.6, -0.4, 4.8, 3.6, 6.6, GREY),
       box(0, 5, 3.2, 4, 3.8, 3, GREY),
@@ -165,12 +167,12 @@ export const MODELS: Record<string, Model> = {
       box(0, 6.2, -0.4, 1, 0.8, 5, INK),
       box(0, 2.4, -4, 0.6, 3.6, 0.6, DARKGREY),
       box(0, 1.6, -4, 1.2, 1.2, 1.2, INK),
-    ],
+    ], 0, 0, -0.525), 0.975),
   },
   snake: {
     kind: 'animal',
     emoji: '🐍',
-    boxes: [
+    boxes: shift([
       box(0, 0, 0, 8.6, 1.8, 6.6, GREEN),
       box(0, 0.2, 0, 5, 1.9, 3.2, DARKGREEN),
       box(0, 1.8, -0.4, 6.4, 1.8, 4.8, LIME),
@@ -180,13 +182,13 @@ export const MODELS: Record<string, Model> = {
       ...eyes(0, 9, 3.1, 1),
       box(0, 7.8, 3.9, 0.7, 0.4, 2, RED),
       ...pair(0.7, 7.8, 5.1, 0.5, 0.4, 0.8, RED),
-    ],
+    ], 0, 0, -0.5),
   },
   mouse: {
     kind: 'animal',
     emoji: '🐁',
     yaw: 0.5,
-    boxes: [
+    boxes: scale(shift([
       ...legs(1.4, 1.4, 0.8, PINK, 1),
       box(0, 0.8, -0.4, 4.4, 3.4, 4.8, GREY),
       box(0, 2, 2.6, 3.8, 3.4, 2.4, GREY),
@@ -197,13 +199,13 @@ export const MODELS: Record<string, Model> = {
       ...pair(1.9, 2.8, 4, 2, 0.2, 0.2, INK),
       box(0, 1.4, -4, 0.5, 0.5, 2.6, PINK),
       box(0, 1.9, -5.2, 0.5, 1.8, 0.5, PINK),
-    ],
+    ], 0, 0, 0.425), 0.995),
   },
   turtle: {
     kind: 'animal',
     emoji: '🐢',
     yaw: 0.8,
-    boxes: [
+    boxes: scale(shift([
       ...legs(3, 2.2, 1.6, LIME, 1.8),
       box(0, 1.2, 0, 7, 1.2, 6.6, TAN),
       box(0, 2.4, 0, 6.4, 2, 6, DARKGREEN),
@@ -212,7 +214,7 @@ export const MODELS: Record<string, Model> = {
       box(0, 2, 4.4, 3, 2.8, 2.6, LIME),
       ...eyes(0, 3.4, 5.8, 0.8, 0.8),
       box(0, 1.4, -3.8, 1, 0.8, 1.4, LIME),
-    ],
+    ], 0, 0, -0.827), 0.938),
   },
   monkey: {
     kind: 'animal',
@@ -236,7 +238,7 @@ export const MODELS: Record<string, Model> = {
     kind: 'animal',
     emoji: '🐶',
     yaw: 0.6,
-    boxes: [
+    boxes: shift([
       ...legs(1.5, 1.8, 2, TAN),
       box(0, 2, -0.4, 4.4, 3, 5.6, TAN),
       box(0, 4, 2.6, 4.4, 4, 3.2, TAN),
@@ -245,7 +247,7 @@ export const MODELS: Record<string, Model> = {
       ...eyes(0, 6.3, 4.3, 1.1),
       ...pair(2.7, 4.8, 2.4, 1.1, 3.4, 2, DARKBROWN),
       box(0, 4, -3.4, 0.9, 2.8, 0.9, DARKBROWN),
-    ],
+    ], 0, 0, -0.3),
   },
   worm: {
     kind: 'animal',
@@ -330,7 +332,7 @@ export const MODELS: Record<string, Model> = {
     kind: 'still',
     emoji: '⛪',
     yaw: 0.35,
-    boxes: [
+    boxes: scale([
       box(1.4, 0, 0, 5.6, 4.6, 6.4, CREAM),
       box(1.4, 4.6, 0, 6, 1.4, 7, DARKGREY),
       box(1.4, 6, 0, 3.6, 1.4, 7, DARKGREY),
@@ -342,7 +344,7 @@ export const MODELS: Record<string, Model> = {
       box(-2.8, 0, 3.1, 1.8, 3, 0.4, BROWN),
       box(-2.8, 6, 3.1, 1.4, 1.8, 0.4, LIGHT, 1),
       ...windows([0.4, 2.8], 1.6, 3.3, 1.2, 2.2),
-    ],
+    ], 0.958),
   },
   school: {
     kind: 'still',
@@ -365,7 +367,7 @@ export const MODELS: Record<string, Model> = {
   lighthouse: {
     kind: 'still',
     emoji: '🗼',
-    boxes: [
+    boxes: scale([
       box(0, 0, 0, 8, 1.4, 8, GREY),
       box(0, 1.4, 0, 5, 2.4, 5, RED),
       box(0, 3.8, 0, 4.4, 2.4, 4.4, WHITE),
@@ -376,7 +378,7 @@ export const MODELS: Record<string, Model> = {
       box(0, 14, 0, 3.6, 1, 3.6, RED),
       box(0, 15, 0, 1.4, 0.8, 1.4, RED),
       box(0, 1.4, 2.6, 1.4, 1.8, 0.3, DARKBROWN),
-    ],
+    ], 0.886),
   },
   station: {
     kind: 'still',
@@ -414,7 +416,7 @@ export const MODELS: Record<string, Model> = {
   igloo: {
     kind: 'still',
     emoji: '🧊',
-    boxes: [
+    boxes: shift([
       box(0, 0, -0.4, 9, 2.4, 7.6, WHITE),
       box(0, 2.4, -0.4, 7.8, 2, 6.4, '#e6f4ff'),
       box(0, 4.4, -0.4, 6, 1.8, 4.8, WHITE),
@@ -422,12 +424,12 @@ export const MODELS: Record<string, Model> = {
       box(0, 0, 3.8, 4.2, 3.8, 2.6, '#d3ebff'),
       box(0, 0, 5.2, 2.2, 2.8, 0.3, DARKBLUE),
       box(0, 2.3, 3.5, 8, 0.2, 0.2, SKY),
-    ],
+    ], 0, 0, -0.35),
   },
   mansion: {
     kind: 'still',
     emoji: '🏰',
-    boxes: [
+    boxes: scale([
       box(0, 0, -0.4, 5.6, 7, 5, PURPLE),
       ...pair(3.8, 0, 0.4, 2.4, 8.4, 3.4, '#b49bf7'),
       ...pair(3.8, 8.4, 0.4, 3, 1.2, 4, DARKBLUE),
@@ -438,12 +440,12 @@ export const MODELS: Record<string, Model> = {
       ...windows([-1.6, 1.6], 4.4, 2.2, 1.4, 1.8),
       ...windows([-3.8, 3.8], 5.4, 2.2, 1.2, 1.6),
       ...windows([-3.8, 3.8], 2, 2.2, 1.2, 1.6),
-    ],
+    ], 0.943),
   },
   gate: {
     kind: 'still',
     emoji: '🚪',
-    boxes: [
+    boxes: scale([
       ...pair(4, 0, 0, 1.8, 7.4, 1.8, GREY),
       ...pair(4, 7.4, 0, 2.2, 0.8, 2.2, DARKGREY),
       ...pair(4, 8.2, 0, 1.2, 1.2, 1.2, GOLD),
@@ -451,7 +453,7 @@ export const MODELS: Record<string, Model> = {
       box(0, 1.6, 0, 6.2, 0.8, 0.8, BROWN),
       box(0, 4.6, 0, 6.2, 0.8, 0.8, BROWN),
       box(1.8, 3, 0.6, 0.8, 0.8, 0.4, GOLD),
-    ],
+    ], 0.98),
   },
   wall: {
     kind: 'still',
@@ -556,7 +558,7 @@ export const MODELS: Record<string, Model> = {
   cloud: {
     kind: 'flyer',
     emoji: '☁️',
-    boxes: [
+    boxes: shift([
       box(0, 7, 0, 8.6, 2.8, 4.6, WHITE),
       box(-1.6, 9.6, 0, 3.8, 2.2, 3.8, WHITE),
       box(1.8, 9.4, 0, 3.2, 1.8, 3.4, '#eef6ff'),
@@ -565,12 +567,12 @@ export const MODELS: Record<string, Model> = {
       box(-4.4, 7.6, 0, 1.2, 1.8, 3, '#eef6ff'),
       ...eyes(0, 8.4, 2.4, 1.2),
       box(0, 7.4, 2.4, 1.4, 0.4, 0.2, PINK),
-    ],
+    ], 0, -6.4, 0),
   },
   storm: {
     kind: 'flyer',
     emoji: '🌩️',
-    boxes: [
+    boxes: shift([
       box(0, 8, 0, 8.6, 2.8, 4.6, DARKGREY),
       box(-1.4, 10.6, 0, 4, 2, 3.8, DARKGREY),
       box(2, 10.4, 0, 2.8, 1.6, 3.4, GREY),
@@ -581,7 +583,7 @@ export const MODELS: Record<string, Model> = {
       ...[-3, 3].map((x) => box(x, 4.4, 0, 0.6, 1.6, 0.6, BLUE)),
       box(2.4, 2, 1, 0.6, 1.6, 0.6, BLUE),
       box(-2.8, 1.2, -1, 0.6, 1.6, 0.6, BLUE),
-    ],
+    ], 0, -1.2, 0),
   },
   flower: {
     kind: 'plant',
@@ -765,7 +767,7 @@ export const MODELS: Record<string, Model> = {
   bell: {
     kind: 'still',
     emoji: '🔔',
-    boxes: [
+    boxes: shift([
       box(0, 0.6, 0, 1.6, 1.4, 1.6, DARKBROWN),
       box(0, 1.8, 0, 7.6, 1.2, 7.6, GOLD),
       box(0, 3, 0, 5.8, 1.2, 5.8, YELLOW),
@@ -773,7 +775,7 @@ export const MODELS: Record<string, Model> = {
       box(0, 7.8, 0, 3.4, 1, 3.4, GOLD),
       box(0, 8.8, 0, 1.2, 1.6, 1.2, DARKBROWN),
       ...eyes(0, 6, 2.5, 0.9),
-    ],
+    ], 0, -0.6, 0),
   },
   broom: {
     kind: 'still',
@@ -796,7 +798,7 @@ export const MODELS: Record<string, Model> = {
     kind: 'still',
     emoji: '🎺',
     yaw: 0.2,
-    boxes: [
+    boxes: scale(shift([
       box(0, 0, 0, 3, 0.6, 3, DARKGREY),
       box(0, 0.6, 0, 0.8, 2.6, 0.8, DARKGREY),
       box(-0.6, 3.2, 0, 7.4, 0.8, 0.8, GOLD),
@@ -807,7 +809,7 @@ export const MODELS: Record<string, Model> = {
       box(4.8, 4.6, 0, 1, 3.8, 3.8, YELLOW),
       box(5.4, 5.1, 0, 0.2, 2.8, 2.8, DARKBROWN),
       box(-1.6, 4, 0, 0.6, 2, 0.6, GOLD),
-    ],
+    ], -0.35, 0, 0), 0.97),
   },
   mailbox: {
     kind: 'still',

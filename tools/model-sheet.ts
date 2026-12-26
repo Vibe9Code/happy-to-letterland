@@ -7,17 +7,23 @@
 import { deflateSync } from 'node:zlib';
 import { drawModel } from '../src/data/models/draw';
 import { strokes } from '../src/data/models/letters';
-import { lookFor } from '../src/data/town';
+import { triangles } from '../src/data/models/mesh';
+import { CRITTER_BY_ID } from '../src/data/critters';
+import { lookFor, MODELS, PIECES, friendBoxes } from '../src/data/town';
 
+import { FRIENDS, type FriendId } from '../src/data/friends';
 const [out, first, ...more] = process.argv.slice(2);
 let ids = [first, ...more];
 if (/^set\d$/.test(first)) {
   const set = Object.values(await import(`../src/data/models/${first}`))[0] as Record<string, unknown>;
   ids = Object.keys(set).slice(Number(more[0] ?? 0), Number(more[1] ?? 999));
 }
+if (first === 'critters') ids = Object.keys(CRITTER_BY_ID);
+if (first === 'older')
+  ids = [...Object.keys(MODELS), ...Object.keys(PIECES).map((id) => 'piece:' + id), ...Object.keys(FRIENDS).map((id) => 'pup:' + id)];
 const CELL = 190;
 const PIC = 160;
-const cols = Math.min(6, ids.length);
+const cols = Math.min(ids.length === 25 ? 5 : 6, ids.length);
 const W = cols * CELL;
 const H = Math.ceil(ids.length / cols) * (CELL + 14);
 const px = new Uint8Array(W * H * 4).fill(255);
@@ -29,14 +35,23 @@ const dot = (x: number, y: number, c: number[], a = 1) => {
 ids.forEach((id, n) => {
   const x0 = (n % cols) * CELL;
   const y0 = Math.floor(n / cols) * (CELL + 14);
-  for (let y = 0; y < CELL + 10; y++) for (let x = 0; x < CELL - 4; x++) dot(x0 + x, y0 + y, [214, 238, 200]);
-  const { model } = lookFor(id);
+  for (let y = 0; y < CELL + 10; y++) for (let x = 0; x < CELL - 4; x++) dot(x0 + x, y0 + y, [244, 244, 235]);
+  const model =
+    first === 'critters'
+      ? { boxes: CRITTER_BY_ID[id].boxes, yaw: 0.26 }
+      : id.startsWith('pup:')
+        ? { boxes: friendBoxes(id.slice(4) as FriendId), yaw: 0 }
+        : lookFor(id).model;
+  console.log(id, triangles(model.boxes).colors.length);
   const pic = drawModel(model.boxes, model.yaw ?? 0, PIC);
-  for (let y = 0; y < PIC; y++) for (let x = 0; x < PIC; x++) dot(x0 + x + 13, y0 + y + 6, [...pic.slice((y * PIC + x) * 4, (y * PIC + x) * 4 + 3)], pic[(y * PIC + x) * 4 + 3] / 255);
+  for (let y = 0; y < PIC; y++)
+    for (let x = 0; x < PIC; x++)
+      dot(x0 + x + 13, y0 + y + 6, [...pic.slice((y * PIC + x) * 4, (y * PIC + x) * 4 + 3)], pic[(y * PIC + x) * 4 + 3] / 255);
   let tx = x0 + 8;
   for (const ch of id.toLowerCase().replace(/[^a-z]/g, '')) {
     const { cells, width } = strokes(ch);
-    for (const [cx, cy, w, h] of cells) for (let y = 0; y < h * 2; y++) for (let x = 0; x < w * 2; x++) dot(tx + cx * 2 + x, y0 + 176 + cy * 2 + y, [29, 36, 51]);
+    for (const [cx, cy, w, h] of cells)
+      for (let y = 0; y < h * 2; y++) for (let x = 0; x < w * 2; x++) dot(tx + cx * 2 + x, y0 + 176 + cy * 2 + y, [29, 36, 51]);
     tx += (width + 1) * 2;
   }
 });
@@ -60,5 +75,13 @@ const head = Buffer.alloc(13);
 head.writeUInt32BE(W, 0);
 head.writeUInt32BE(H, 4);
 head.set([8, 6, 0, 0, 0], 8);
-await Bun.write(out, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array())]));
+await Bun.write(
+  out,
+  Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', head),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', new Uint8Array()),
+  ]),
+);
 console.log(`${ids.length} models → ${out}`);

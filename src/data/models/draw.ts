@@ -1,3 +1,4 @@
+import { triangles } from './mesh';
 import type { Box } from './kit';
 
 /**
@@ -7,13 +8,8 @@ import type { Box } from './kit';
 
 /** Seen a little from the right and from above, like the town itself */
 const TURN = -0.35;
-const TILT = 0.55;
+const TILT = 0.39;
 const MARGIN = 0.05;
-
-function rgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
 
 /** RGBA pixels, `size` × `size`, see-through around the model. */
 export function drawModel(boxes: Box[], yaw: number, size: number): Uint8ClampedArray<ArrayBuffer> {
@@ -29,65 +25,64 @@ export function drawModel(boxes: Box[], yaw: number, size: number): Uint8Clamped
     return [rx, y * ct - rz * st, rz * ct + y * st];
   };
 
-  type V = [number, number, number];
-  const faces: { o: V; u: V; v: V; color: [number, number, number] }[] = [];
-  let [left, right, low, high] = [Infinity, -Infinity, Infinity, -Infinity];
-  for (const [x, y, z, w, h, d, color] of boxes) {
-    const base = rgb(color);
-    const add = (shade: number, o: V, u: V, v: V) => {
-      const a = see(...o);
-      const to = (p: V): V => {
-        const q = see(o[0] + p[0], o[1] + p[1], o[2] + p[2]);
-        return [q[0] - a[0], q[1] - a[1], q[2] - a[2]];
-      };
-      const f = { o: a, u: to(u), v: to(v), color: base.map((c) => Math.min(255, c * shade)) as V };
-      faces.push(f);
-      for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-        const px = f.o[0] + f.u[0] * i + f.v[0] * j;
-        const py = f.o[1] + f.u[1] * i + f.v[1] * j;
-        left = Math.min(left, px);
-        right = Math.max(right, px);
-        low = Math.min(low, py);
-        high = Math.max(high, py);
-      }
-    };
-    const [x0, z0] = [x - w / 2, z - d / 2];
-    add(1.06, [x0, y + h, z0], [w, 0, 0], [0, 0, d]);
-    // Only the sides that face us
-    if (ca >= 0) add(0.75 + 0.2 * ca, [x0, y, z0 + d], [w, 0, 0], [0, h, 0]);
-    else add(0.75 - 0.2 * ca, [x0, y, z0], [w, 0, 0], [0, h, 0]);
-    if (-sa >= 0) add(0.75 - 0.2 * sa, [x0 + w, y, z0], [0, 0, d], [0, h, 0]);
-    else add(0.75 + 0.2 * sa, [x0, y, z0], [0, 0, d], [0, h, 0]);
+  const { positions: p, normals, colors } = triangles(boxes);
+  let left = Infinity,
+    right = -Infinity,
+    low = Infinity,
+    high = -Infinity;
+  const light = new Float32Array(p.length / 3);
+  for (let i = 0; i < p.length; i += 3) {
+    const [x, y, z] = see(p[i], p[i + 1], p[i + 2]);
+    p[i] = x;
+    p[i + 1] = y;
+    p[i + 2] = z;
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    low = Math.min(low, y);
+    high = Math.max(high, y);
+    const [a, b, c] = see(normals[i], normals[i + 1], normals[i + 2]);
+    light[i / 3] = 0.9 + 0.25 * Math.max(-0.7, -a * 0.5 + b * 0.68 + c * 0.55);
   }
-
   const scale = (S * (1 - 2 * MARGIN)) / Math.max(right - left, high - low);
   const offX = S / 2 - ((left + right) / 2) * scale;
   const offY = S / 2 + ((low + high) / 2) * scale;
   const depth = new Float32Array(S * S).fill(-Infinity);
-  const big = new Uint8Array(S * S * 4);
-  for (const { o, u, v, color } of faces) {
-    const [ox, oy] = [offX + o[0] * scale, offY - o[1] * scale];
-    const [ux, uy, vx, vy] = [u[0] * scale, -u[1] * scale, v[0] * scale, -v[1] * scale];
+  const big = new Uint8ClampedArray(S * S * 4);
+
+  for (let t = 0; t < colors.length; t++) {
+    const k = t * 9,
+      ox = offX + p[k] * scale,
+      oy = offY - p[k + 1] * scale;
+    const ux = (p[k + 3] - p[k]) * scale,
+      uy = (p[k + 1] - p[k + 4]) * scale,
+      vx = (p[k + 6] - p[k]) * scale,
+      vy = (p[k + 1] - p[k + 7]) * scale;
     const det = ux * vy - uy * vx;
-    if (Math.abs(det) < 1e-6) continue;
-    const xs = [ox, ox + ux, ox + vx, ox + ux + vx];
-    const ys = [oy, oy + uy, oy + vy, oy + uy + vy];
-    const [x1, x2] = [Math.max(0, Math.floor(Math.min(...xs))), Math.min(S - 1, Math.ceil(Math.max(...xs)))];
-    const [y1, y2] = [Math.max(0, Math.floor(Math.min(...ys))), Math.min(S - 1, Math.ceil(Math.max(...ys)))];
+    if (det >= -1e-7) continue;
+    const x1 = Math.floor(ox + Math.min(0, ux, vx)),
+      x2 = Math.ceil(ox + Math.max(0, ux, vx));
+    const y1 = Math.floor(oy + Math.min(0, uy, vy)),
+      y2 = Math.ceil(oy + Math.max(0, uy, vy));
+    const color = colors[t],
+      r = color >> 16,
+      g = (color >> 8) & 255,
+      b = color & 255;
     for (let py = y1; py <= y2; py++) {
       for (let px = x1; px <= x2; px++) {
         const dx = px + 0.5 - ox;
         const dy = py + 0.5 - oy;
         const i = (dx * vy - dy * vx) / det;
         const j = (dy * ux - dx * uy) / det;
-        if (i < 0 || i > 1 || j < 0 || j > 1) continue;
+        if (i < -1e-7 || j < -1e-7 || i + j > 1.0000001) continue;
         const at = py * S + px;
-        const near = o[2] + u[2] * i + v[2] * j;
+        const near = p[k + 2] + (p[k + 5] - p[k + 2]) * i + (p[k + 8] - p[k + 2]) * j;
         if (near <= depth[at]) continue;
         depth[at] = near;
-        big[at * 4] = color[0];
-        big[at * 4 + 1] = color[1];
-        big[at * 4 + 2] = color[2];
+
+        const l = light[t * 3] * (1 - i - j) + light[t * 3 + 1] * i + light[t * 3 + 2] * j;
+        big[at * 4] = r * l;
+        big[at * 4 + 1] = g * l;
+        big[at * 4 + 2] = b * l + Math.max(0, 1 - l) * 26;
         big[at * 4 + 3] = 255;
       }
     }
@@ -104,7 +99,13 @@ export function drawModel(boxes: Box[], yaw: number, size: number): Uint8Clamped
         b += big[p + 2];
         a++;
       }
-      if (a) out.set([r / a, g / a, b / a, a * 63.75], (y * size + x) * 4);
+      if (a) {
+        const k = (y * size + x) * 4;
+        out[k] = r / a;
+        out[k + 1] = g / a;
+        out[k + 2] = b / a;
+        out[k + 3] = a * 63.75;
+      }
     }
   }
   return out;

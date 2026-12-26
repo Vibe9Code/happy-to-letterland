@@ -74,7 +74,7 @@ export function letterBoxes(parts: string[], hearts: number[]): Box[] {
     const z = rows.length === 1 ? 0 : front ? 1.8 : -1.8;
     const floor = front ? 0.8 : 0.8 + 6.5 * u;
     const deep = row.some((l) => 'gjpqy'.includes(l.ch)) ? 2 : 0;
-    out.push(box(0, 0, z, wide[ri] * u + 1.2, floor, 3, front ? '#fff7e0' : '#ffe9b8'));
+    out.push(box(0, 0, z, wide[ri] * u + 1, floor, 3, front ? '#fff7e0' : '#ffe9b8'));
     let x = (-wide[ri] * u) / 2;
     row.forEach((l, i) => {
       const { cells, width } = strokes(l.ch);

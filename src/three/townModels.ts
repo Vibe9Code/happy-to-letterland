@@ -1,4 +1,4 @@
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { triangles } from '../data/models/mesh';
 import { CRITTER_BY_ID } from '../data/critters';
 import { friendBoxes, lookFor, type Box, type Look } from '../data/town';
 import type { FriendId } from '../data/friends';
@@ -33,35 +33,30 @@ export interface TownKit {
 
 const MODEL_SCALE = 1.3;
 
-function paint(box: Box): THREE.BufferGeometry {
-  const [x, y, z, w, h, d, color] = box;
-  const geo = new THREE.BoxGeometry(w / 10, h / 10, d / 10);
-  geo.translate(x / 10, (y + h / 2) / 10, z / 10);
-  geo.deleteAttribute('uv');
-  const c = new THREE.Color(color);
-  const n = geo.attributes.position.count;
-  const colors = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) colors.set([c.r, c.g, c.b], i * 3);
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+function merge(boxes: Box[]) {
+  const { positions, normals, colors, split } = triangles(boxes);
+  const geo = new THREE.BufferGeometry(),
+    rgb = new Float32Array(positions.length),
+    color = new THREE.Color();
+  colors.forEach((c, i) => {
+    color.setHex(c);
+    for (let j = 0; j < 3; j++) color.toArray(rgb, 9 * i + j * 3);
+  });
+  geo.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(
+      positions.map((x) => x / 10),
+      3,
+    ),
+  );
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+  if (split && split < colors.length) {
+    geo.addGroup(0, 3 * split, 0);
+    geo.addGroup(3 * split, 3 * (colors.length - split), 1);
+  }
   return geo;
 }
-
-/** Plain boxes are group 0; glowing ones (windows, lamps) group 1. */
-function merge(boxes: Box[]): THREE.BufferGeometry {
-  const parts = [boxes.filter((b) => !b[7]), boxes.filter((b) => b[7])]
-    .filter((list) => list.length > 0)
-    .map((list) => {
-      const painted = list.map(paint);
-      const one = mergeGeometries(painted);
-      painted.forEach((g) => g.dispose());
-      return one;
-    });
-  if (parts.length === 1) return parts[0];
-  const all = mergeGeometries(parts, true);
-  parts.forEach((g) => g.dispose());
-  return all;
-}
-
 const GOLD_BASE: Box[] = [
   [0, 0, 0, 9.6, 0.8, 9.6, '#ffc61a'],
   [0, 0.8, 0, 8.6, 0.2, 8.6, '#ffe27a'],
