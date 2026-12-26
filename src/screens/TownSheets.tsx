@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { BLUEPRINTS } from '../data/blocks';
-import { lookFor, wordFor } from '../data/town';
+import { wordPicture } from '../data/models/picture';
+import { wordFor } from '../data/town';
 import type { TownThing } from '../engine/townState';
 import type { WordEntry } from '../types';
 
@@ -42,7 +43,7 @@ export function WishSheet({ wishes, onPick, onHear, onClose }: { wishes: WordEnt
       <div className="wt-clouds">
         {wishes.map((w, i) => (
           <button key={w.id} className="wt-cloud" style={{ animationDelay: `${-i * 0.8}s` }} aria-label={`Wish ${i + 1}`} onClick={() => onPick(w)}>
-            <span aria-hidden>{w.emoji}</span>
+            <img src={wordPicture(w.id, true)} alt="" />
           </button>
         ))}
       </div>
@@ -50,7 +51,7 @@ export function WishSheet({ wishes, onPick, onHear, onClose }: { wishes: WordEnt
   );
 }
 
-export function ToyboxSheet({ toys, onPick, onClose }: { toys: TownThing[]; onPick: (t: TownThing) => void; onClose: () => void }) {
+export function ToyboxSheet({ toys, hidden, onPick, onClose }: { toys: TownThing[]; hidden: Set<string>; onPick: (t: TownThing) => void; onClose: () => void }) {
   return (
     <Sheet label="Toybox" title="🧸 Toybox" actions={<Close onClose={onClose} />}>
       {toys.length === 0 ? (
@@ -59,7 +60,7 @@ export function ToyboxSheet({ toys, onPick, onClose }: { toys: TownThing[]; onPi
         <div className="wt-toys">
           {toys.map((t) => (
             <button key={t.uid} className="wt-toy" aria-label={wordFor(t.id)} onClick={() => onPick(t)}>
-              <span aria-hidden>{lookFor(t.id).emoji}</span>
+              <img src={wordPicture(t.id, hidden.has(t.id))} alt="" />
             </button>
           ))}
         </div>

@@ -1,954 +1,15 @@
 import type { WordEntry } from '../types';
 import { FRIENDS, type FriendId } from './friends';
+import { letterBoxes, MYSTERY } from './models/letters';
+import { SET_1 } from './models/set1';
+import { SET_2 } from './models/set2';
+import { SET_3 } from './models/set3';
+import { SET_4 } from './models/set4';
+import { SET_5 } from './models/set5';
 import { WORDS_BY_ID } from './words';
+import { WHITE, INK, RED, YELLOW, GOLD, GREEN, DARKGREEN, BLUE, SKY, PINK, BROWN, DARKBROWN, TAN, CREAM, GREY, DARKGREY, LIGHT, box, pair, eyes, legs, ball, cyl, oval, type Box, type Kind, type Model } from './models/kit';
 
-/**
- * What every word becomes in Word Town. Our own little cube models, made from lists of coloured boxes.
- * Units are tenths of a tile: a box is [x, y, z, width, height, depth, colour, glows?] where x/z are its
- * centre (0 = middle of the tile), y is its bottom, and +z is the front.
- */
-export type Box = [x: number, y: number, z: number, w: number, h: number, d: number, color: string, glow?: 1];
-
-/** How a thing moves. */
-export type Kind = 'animal' | 'flyer' | 'vehicle' | 'plant' | 'still';
-
-export interface Model {
-  kind: Kind;
-  boxes: Box[];
-  emoji: string;
-  /** Resting turn in radians, so side shapes are seen nicely from the start view */
-  yaw?: number;
-}
-
-const WHITE = '#ffffff';
-const INK = '#1d2433';
-const RED = '#f2545b';
-const DARKRED = '#c23a41';
-const ORANGE = '#ff9f43';
-const YELLOW = '#ffd23f';
-const GOLD = '#ffb700';
-const GREEN = '#4fc264';
-const DARKGREEN = '#2e9148';
-const LIME = '#a7e35a';
-const BLUE = '#4aa8f0';
-const DARKBLUE = '#2f62b8';
-const SKY = '#bfe6ff';
-const PINK = '#ff8fc3';
-const PURPLE = '#9b7bf0';
-const BROWN = '#9a6436';
-const DARKBROWN = '#6b4224';
-const TAN = '#d9a86c';
-const CREAM = '#fff0d2';
-const GREY = '#aab4c3';
-const DARKGREY = '#69748a';
-const LIGHT = '#ffe57a';
-
-export const box = (x: number, y: number, z: number, w: number, h: number, d: number, color: string, glow?: 1): Box => [x, y, z, w, h, d, color, glow];
-/** The same box on the left and the right. */
-export const pair = (x: number, y: number, z: number, w: number, h: number, d: number, color: string): Box[] => [
-  box(-x, y, z, w, h, d, color),
-  box(x, y, z, w, h, d, color),
-];
-/** Two friendly eyes on a face whose front is at z. */
-export const eyes = (x: number, y: number, z: number, spread = 1.1, size = 1.1): Box[] => [
-  ...pair(spread, y, z, size + 0.5, size + 0.5, 0.4, WHITE).map((b): Box => [b[0] + x, b[1], b[2], b[3], b[4], b[5], b[6]]),
-  ...pair(spread, y + 0.1, z + 0.25, size * 0.7, size * 0.9, 0.3, INK).map((b): Box => [b[0] + x, b[1], b[2], b[3], b[4], b[5], b[6]]),
-];
-export const legs = (x: number, z: number, h: number, color: string, w = 1.3): Box[] => [
-  ...pair(x, 0, z, w, h, w, color),
-  ...pair(x, 0, -z, w, h, w, color),
-];
-/** A wheel on the front and back face of a side-on vehicle. */
-const wheel = (x: number, z: number, r: number): Box[] => [box(x, 0, z, r, r, 1.2, INK), box(x, r * 0.3, z, r * 0.4, r * 0.4, 1.5, GREY)];
-/** Windows that light up at night. */
-const windows = (xs: number[], y: number, z: number, w = 1.6, h = 1.6): Box[] => xs.map((x) => box(x, y, z, w, h, 0.4, LIGHT, 1));
-
-const bird = (body: string, wing: string, belly = CREAM): Box[] => [
-  ...pair(1.1, 0, 0.5, 0.6, 2, 0.6, ORANGE),
-  box(0, 1.6, 0, 5, 4, 5.4, body),
-  box(0, 1.8, 2.8, 3.4, 2.4, 0.4, belly),
-  box(0, 5.2, 1, 3.8, 3.4, 3.8, body),
-  ...eyes(0, 6.8, 3, 1),
-  box(0, 5.8, 3.6, 1.4, 1, 1.6, ORANGE),
-  ...pair(3, 2.4, -0.2, 1.2, 2.6, 3.8, wing),
-  box(0, 3.4, -3.4, 2.6, 1.2, 2, wing),
-];
-
-export const MODELS: Record<string, Model> = {
-  /* ---------- flyers ---------- */
-  bird: { kind: 'flyer', emoji: '🐦', yaw: 0.4, boxes: bird(BLUE, DARKBLUE) },
-  blackbird: { kind: 'flyer', emoji: '🐦‍⬛', yaw: 0.4, boxes: bird('#39415a', INK, '#56607c') },
-  owl: {
-    kind: 'flyer',
-    emoji: '🦉',
-    boxes: [
-      ...pair(1.3, 0, 1, 1.3, 1, 1.6, ORANGE),
-      box(0, 1, 0, 6, 7.6, 5, BROWN),
-      box(0, 1.2, 2.6, 4, 3.6, 0.4, TAN),
-      ...pair(1.5, 5.4, 2.7, 2.6, 2.6, 0.4, CREAM),
-      ...pair(1.5, 6, 3, 1.3, 1.4, 0.4, INK),
-      box(0, 4.8, 3.2, 1, 1.2, 0.8, ORANGE),
-      ...pair(2.3, 8.6, 0, 1.4, 1.6, 2, DARKBROWN),
-      ...pair(3.5, 2, 0, 1, 4.6, 3.6, DARKBROWN),
-    ],
-  },
-  butterfly: {
-    kind: 'flyer',
-    emoji: '🦋',
-    boxes: [
-      box(0, 3, 0, 1.3, 6, 1.3, INK),
-      box(0, 8.6, 0.2, 2, 2, 2, INK),
-      ...eyes(0, 9.4, 1.3, 0.6, 0.7),
-      ...pair(0.9, 10.4, 0, 0.3, 2, 0.3, INK),
-      ...pair(1.2, 12.2, 0, 0.8, 0.8, 0.8, PINK),
-      ...pair(2.9, 6, -0.2, 4.6, 4.4, 0.8, ORANGE),
-      ...pair(2.4, 2.4, -0.2, 3.4, 3.4, 0.8, PINK),
-      ...pair(3.1, 7.3, 0.3, 1.8, 1.8, 0.3, YELLOW),
-      ...pair(2.4, 3.3, 0.3, 1.2, 1.2, 0.3, WHITE),
-    ],
-  },
-  wasp: {
-    kind: 'flyer',
-    emoji: '🐝',
-    yaw: 0.9,
-    boxes: [
-      box(0, 3, -2.6, 3.8, 3.4, 1.4, YELLOW),
-      box(0, 3, -1.2, 3.8, 3.4, 1.4, INK),
-      box(0, 3, 0.2, 3.8, 3.4, 1.4, YELLOW),
-      box(0, 3, 1.5, 3.4, 3, 1.2, INK),
-      box(0, 2.8, 3, 3.6, 3.6, 2, YELLOW),
-      ...eyes(0, 4.4, 4.1, 0.9),
-      box(0, 4, -3.8, 0.8, 0.8, 1.4, INK),
-      ...pair(2.6, 6.6, -0.4, 3.4, 0.5, 2.6, SKY),
-      ...pair(0.9, 6.4, 3.4, 0.4, 1.8, 0.4, INK),
-    ],
-  },
-
-  /* ---------- animals ---------- */
-  swan: {
-    kind: 'animal',
-    emoji: '🦢',
-    yaw: -0.7,
-    boxes: [
-      box(0, 0, 0, 9, 0.8, 7, BLUE),
-      box(-1, 0.8, 0, 6, 2.8, 4.6, WHITE),
-      box(-3.8, 2.6, 0, 1.6, 2.6, 2.4, WHITE),
-      box(-1.2, 1.6, 2.4, 4, 1.8, 0.8, '#e8eefb'),
-      box(2.2, 2.6, 0, 1.6, 6, 1.8, WHITE),
-      box(2.8, 7.8, 0, 3, 2.2, 2.2, WHITE),
-      box(4.6, 7.8, 0, 1.4, 1, 1.4, ORANGE),
-      box(3.2, 8.8, 1.2, 0.7, 0.7, 0.3, INK),
-      box(3.9, 8.4, 0, 0.5, 1, 2.3, INK),
-    ],
-  },
-  cow: {
-    kind: 'animal',
-    emoji: '🐄',
-    yaw: 0.6,
-    boxes: [
-      ...legs(1.8, 2.4, 2.4, WHITE, 1.4),
-      box(0, 2.4, -0.4, 5.6, 4, 7, WHITE),
-      box(-2.9, 3.4, -1.6, 0.3, 2.4, 2.6, INK),
-      box(2.9, 2.8, 0, 0.3, 2.2, 2.2, INK),
-      box(0.6, 6.5, -2, 2.6, 0.3, 2.4, INK),
-      box(0, 5, 3.4, 4.2, 4, 3, WHITE),
-      box(0, 5, 5.2, 4.4, 1.8, 0.8, PINK),
-      ...pair(0.9, 5.6, 5.7, 0.6, 0.6, 0.3, DARKBROWN),
-      ...eyes(0, 7.3, 5, 1.1),
-      ...pair(2.7, 7.6, 3.2, 1.4, 1, 1, INK),
-      ...pair(1.3, 9, 3.2, 0.8, 1.4, 0.8, TAN),
-      box(0, 1.6, -0.8, 2.2, 1, 2.2, PINK),
-      box(0, 2.6, -4.2, 0.6, 3.4, 0.6, INK),
-    ],
-  },
-  horse: {
-    kind: 'animal',
-    emoji: '🐴',
-    yaw: -0.8,
-    boxes: [
-      ...[-2.8, 2.2].flatMap((x) => [box(x, 0, -1.4, 1.2, 3.4, 1.2, DARKBROWN), box(x, 0, 1.4, 1.2, 3.4, 1.2, DARKBROWN)]),
-      box(-0.4, 3.4, 0, 7, 3.4, 4, BROWN),
-      box(2.6, 5.4, 0, 2.2, 4.4, 2.6, BROWN),
-      box(3.8, 8.4, 0, 3.8, 2.4, 2.8, BROWN),
-      box(5.4, 8.4, 0, 1, 1.6, 2.6, TAN),
-      box(4, 9.6, 1.5, 0.8, 0.8, 0.3, INK),
-      box(2.8, 10.8, -0.8, 0.8, 1.6, 0.8, BROWN),
-      box(2.8, 10.8, 0.8, 0.8, 1.6, 0.8, BROWN),
-      box(1.4, 6.4, 0, 1, 5, 1.2, INK),
-      box(-4.4, 3, 0, 1, 3.6, 1.6, INK),
-    ],
-  },
-  donkey: {
-    kind: 'animal',
-    emoji: '🫏',
-    yaw: 0.6,
-    boxes: [
-      ...legs(1.6, 2.2, 2.6, DARKGREY, 1.3),
-      box(0, 2.6, -0.4, 4.8, 3.6, 6.6, GREY),
-      box(0, 5, 3.2, 4, 3.8, 3, GREY),
-      box(0, 4.8, 4.9, 3, 2, 1, CREAM),
-      ...pair(0.7, 5.6, 5.5, 0.5, 0.5, 0.3, INK),
-      ...eyes(0, 7.1, 4.8, 1),
-      ...pair(1.4, 8.8, 2.8, 1.2, 4.2, 0.9, GREY),
-      ...pair(1.4, 9.4, 3.3, 0.6, 3, 0.2, PINK),
-      box(0, 6.2, -0.4, 1, 0.8, 5, INK),
-      box(0, 2.4, -4, 0.6, 3.6, 0.6, DARKGREY),
-      box(0, 1.6, -4, 1.2, 1.2, 1.2, INK),
-    ],
-  },
-  snake: {
-    kind: 'animal',
-    emoji: '🐍',
-    boxes: [
-      box(0, 0, 0, 8.6, 1.8, 6.6, GREEN),
-      box(0, 0.2, 0, 5, 1.9, 3.2, DARKGREEN),
-      box(0, 1.8, -0.4, 6.4, 1.8, 4.8, LIME),
-      box(0, 3.4, -0.8, 4.4, 1.6, 3.4, GREEN),
-      box(0, 4.6, 0.2, 2, 3.4, 2, GREEN),
-      box(0, 7.6, 1.2, 3.8, 2.8, 3.6, GREEN),
-      ...eyes(0, 9, 3.1, 1),
-      box(0, 7.8, 3.9, 0.7, 0.4, 2, RED),
-      ...pair(0.7, 7.8, 5.1, 0.5, 0.4, 0.8, RED),
-    ],
-  },
-  mouse: {
-    kind: 'animal',
-    emoji: '🐁',
-    yaw: 0.5,
-    boxes: [
-      ...legs(1.4, 1.4, 0.8, PINK, 1),
-      box(0, 0.8, -0.4, 4.4, 3.4, 4.8, GREY),
-      box(0, 2, 2.6, 3.8, 3.4, 2.4, GREY),
-      ...pair(2.2, 4.8, 2.2, 2.6, 2.6, 0.8, GREY),
-      ...pair(2.2, 5.3, 2.7, 1.6, 1.6, 0.3, PINK),
-      ...eyes(0, 4, 3.9, 0.9, 0.9),
-      box(0, 2.6, 4.2, 1, 0.9, 0.8, PINK),
-      ...pair(1.9, 2.8, 4, 2, 0.2, 0.2, INK),
-      box(0, 1.4, -4, 0.5, 0.5, 2.6, PINK),
-      box(0, 1.9, -5.2, 0.5, 1.8, 0.5, PINK),
-    ],
-  },
-  turtle: {
-    kind: 'animal',
-    emoji: '🐢',
-    yaw: 0.8,
-    boxes: [
-      ...legs(3, 2.2, 1.6, LIME, 1.8),
-      box(0, 1.2, 0, 7, 1.2, 6.6, TAN),
-      box(0, 2.4, 0, 6.4, 2, 6, DARKGREEN),
-      box(0, 4.4, 0, 4.6, 1.4, 4.4, GREEN),
-      box(0, 5.8, 0, 2.2, 0.5, 2.2, LIME),
-      box(0, 2, 4.4, 3, 2.8, 2.6, LIME),
-      ...eyes(0, 3.4, 5.8, 0.8, 0.8),
-      box(0, 1.4, -3.8, 1, 0.8, 1.4, LIME),
-    ],
-  },
-  monkey: {
-    kind: 'animal',
-    emoji: '🐵',
-    boxes: [
-      ...pair(1.4, 0, 0.6, 1.6, 2, 2.2, DARKBROWN),
-      box(0, 2, 0, 4.4, 3.8, 3.2, BROWN),
-      box(0, 2.4, 1.7, 2.6, 2.6, 0.4, TAN),
-      ...pair(2.9, 2.4, 0.4, 1.2, 3.6, 1.2, BROWN),
-      box(0, 5.8, 0.2, 5.6, 4.6, 4, BROWN),
-      box(0, 6, 2.3, 4, 3.4, 0.4, TAN),
-      ...eyes(0, 7.8, 2.6, 1),
-      box(0, 6.4, 2.7, 2.2, 0.5, 0.3, DARKBROWN),
-      ...pair(3.5, 7, 0.2, 1.6, 2.4, 1, TAN),
-      box(0, 2.4, -2.4, 0.8, 0.8, 2, BROWN),
-      box(0, 2.4, -3.6, 0.8, 4.6, 0.8, BROWN),
-      box(0.9, 6.2, -3.6, 1.8, 0.8, 0.8, BROWN),
-    ],
-  },
-  dog: {
-    kind: 'animal',
-    emoji: '🐶',
-    yaw: 0.6,
-    boxes: [
-      ...legs(1.5, 1.8, 2, TAN),
-      box(0, 2, -0.4, 4.4, 3, 5.6, TAN),
-      box(0, 4, 2.6, 4.4, 4, 3.2, TAN),
-      box(0, 4, 4.5, 2.6, 1.8, 1, CREAM),
-      box(0, 5.2, 5.1, 1.1, 0.8, 0.4, INK),
-      ...eyes(0, 6.3, 4.3, 1.1),
-      ...pair(2.7, 4.8, 2.4, 1.1, 3.4, 2, DARKBROWN),
-      box(0, 4, -3.4, 0.9, 2.8, 0.9, DARKBROWN),
-    ],
-  },
-  worm: {
-    kind: 'animal',
-    emoji: '🪱',
-    boxes: [
-      box(-3.4, 0, -1, 2.4, 2.2, 2.4, PINK),
-      box(-1.6, 0, 0.2, 2.4, 2.8, 2.4, '#ff7fb0'),
-      box(0.4, 0, -0.4, 2.4, 3.6, 2.4, PINK),
-      box(2.2, 0, 0.6, 2.4, 3, 2.4, '#ff7fb0'),
-      box(2.8, 2.6, 1, 3.4, 3.6, 3.4, PINK),
-      ...eyes(2.8, 4.6, 2.9, 0.8),
-      box(2.8, 3.4, 2.8, 1.4, 0.4, 0.2, DARKRED),
-    ],
-  },
-  bookworm: {
-    kind: 'animal',
-    emoji: '🐛',
-    boxes: [
-      box(0, 0, 0, 8.6, 1.6, 6.4, RED),
-      box(0, 1.6, 0, 8, 1.2, 6, CREAM),
-      box(-2.2, 2.8, -0.4, 2.6, 2.4, 2.6, LIME),
-      box(0, 2.8, 0, 2.6, 3, 2.6, GREEN),
-      box(2, 4.4, 0.6, 3.6, 3.6, 3.4, LIME),
-      ...eyes(2, 6.4, 2.5, 0.9),
-      ...pair(1.2, 6.6, 2.8, 2.2, 0.4, 0.2, INK).map((b): Box => [b[0] + 2, b[1], b[2], b[3], b[4], b[5], b[6]]),
-      ...pair(1, 8, 0.4, 0.4, 1.4, 0.4, INK).map((b): Box => [b[0] + 2, b[1], b[2], b[3], b[4], b[5], b[6]]),
-    ],
-  },
-  goldfish: {
-    kind: 'animal',
-    emoji: '🐠',
-    yaw: 0.3,
-    boxes: [
-      box(0, 0, 0, 9, 1.4, 6.6, BLUE),
-      box(0.8, 2.4, 0, 5.4, 4.4, 3, ORANGE),
-      box(3.8, 3.2, 0, 1, 2.6, 2.4, ORANGE),
-      box(-2.6, 3.4, 0, 1.6, 2.4, 1, GOLD),
-      box(-3.9, 2.4, 0, 1.4, 4.4, 1, GOLD),
-      box(0.4, 6.8, 0, 2.6, 1.4, 1, GOLD),
-      box(0.4, 1.6, 0, 1.6, 1, 1, GOLD),
-      ...eyes(2.4, 4.8, 1.6, 0.1, 1.3),
-      box(4.4, 3.8, 0.8, 0.3, 0.5, 1, DARKRED),
-      box(-3, 8, 0, 1, 1, 1, SKY),
-      box(-1.8, 9.6, 0, 0.7, 0.7, 0.7, SKY),
-    ],
-  },
-  mermaid: {
-    kind: 'animal',
-    emoji: '🧜',
-    boxes: [
-      box(0, 0, 0, 7.6, 1.2, 6.2, GREY),
-      box(1.4, 1.2, 1, 5, 1.6, 2.2, '#2ec4b6'),
-      box(3.6, 2.4, 1, 1.4, 2.6, 3.6, '#57e0d2'),
-      box(-0.6, 1.2, 0.4, 3, 3, 2.8, '#2ec4b6'),
-      box(-0.6, 4.2, 0, 3, 3.2, 2.2, '#f4c7a1'),
-      ...pair(0.8, 5.6, 1.2, 1.2, 1, 0.4, PURPLE).map((b): Box => [b[0] - 0.6, b[1], b[2], b[3], b[4], b[5], b[6]]),
-      box(-0.6, 7.4, 0, 3.6, 3.2, 3, '#f4c7a1'),
-      ...eyes(-0.6, 8.6, 1.6, 0.8, 0.8),
-      box(-0.6, 10.4, -0.2, 4.2, 1.4, 3.6, ORANGE),
-      box(-0.6, 5, -1.7, 4.2, 6, 0.8, ORANGE),
-    ],
-  },
-
-  /* ---------- places ---------- */
-  house: {
-    kind: 'still',
-    emoji: '🏠',
-    yaw: 0.35,
-    boxes: [
-      box(0, 0, 0, 7.6, 5.4, 6.6, CREAM),
-      box(0, 5.4, 0, 9.2, 1.6, 8, RED),
-      box(0, 7, 0, 6.6, 1.6, 8, RED),
-      box(0, 8.6, 0, 4, 1.6, 8, RED),
-      box(0, 10.2, 0, 1.6, 1.2, 8, DARKRED),
-      box(2.4, 8, -1.4, 1.4, 4, 1.4, DARKBROWN),
-      box(-1.6, 0, 3.4, 2.2, 3.6, 0.4, BROWN),
-      box(-1, 1.6, 3.7, 0.4, 0.4, 0.2, GOLD),
-      ...windows([1.8], 2, 3.4, 2.2, 2),
-    ],
-  },
-  church: {
-    kind: 'still',
-    emoji: '⛪',
-    yaw: 0.35,
-    boxes: [
-      box(1.4, 0, 0, 5.6, 4.6, 6.4, CREAM),
-      box(1.4, 4.6, 0, 6, 1.4, 7, DARKGREY),
-      box(1.4, 6, 0, 3.6, 1.4, 7, DARKGREY),
-      box(-2.8, 0, 1.2, 3.4, 9, 3.6, CREAM),
-      box(-2.8, 9, 1.2, 4, 1.4, 4.2, DARKBLUE),
-      box(-2.8, 10.4, 1.2, 2.4, 1.6, 2.6, DARKBLUE),
-      box(-2.8, 12, 1.2, 0.5, 2.6, 0.5, GOLD),
-      box(-2.8, 13.2, 1.2, 1.8, 0.5, 0.5, GOLD),
-      box(-2.8, 0, 3.1, 1.8, 3, 0.4, BROWN),
-      box(-2.8, 6, 3.1, 1.4, 1.8, 0.4, LIGHT, 1),
-      ...windows([0.4, 2.8], 1.6, 3.3, 1.2, 2.2),
-    ],
-  },
-  school: {
-    kind: 'still',
-    emoji: '🏫',
-    yaw: 0.25,
-    boxes: [
-      box(0, 0, 0, 9.4, 5.6, 5.6, '#e4785c'),
-      box(0, 5.6, 0, 9.8, 0.9, 6, DARKBROWN),
-      box(0, 6.5, 0.6, 3.6, 2.8, 3.6, '#e4785c'),
-      box(0, 9.3, 0.6, 4.2, 1, 4.2, DARKBROWN),
-      box(0, 7, 2.5, 2, 2, 0.3, WHITE),
-      box(0, 7.8, 2.8, 0.3, 1, 0.2, INK),
-      box(0.4, 7.8, 2.8, 0.9, 0.3, 0.2, INK),
-      box(0, 0, 2.9, 2.4, 3.4, 0.4, DARKBLUE),
-      ...windows([-3.2, 3.2], 2.6, 2.9, 1.8, 1.8),
-      box(0, 10.3, 0.6, 0.4, 3, 0.4, GREY),
-      box(1.1, 12, 0.6, 1.8, 1.2, 0.2, YELLOW),
-    ],
-  },
-  lighthouse: {
-    kind: 'still',
-    emoji: '🗼',
-    boxes: [
-      box(0, 0, 0, 8, 1.4, 8, GREY),
-      box(0, 1.4, 0, 5, 2.4, 5, RED),
-      box(0, 3.8, 0, 4.4, 2.4, 4.4, WHITE),
-      box(0, 6.2, 0, 3.8, 2.4, 3.8, RED),
-      box(0, 8.6, 0, 3.2, 2.4, 3.2, WHITE),
-      box(0, 11, 0, 4.6, 0.6, 4.6, INK),
-      box(0, 11.6, 0, 2.6, 2.4, 2.6, LIGHT, 1),
-      box(0, 14, 0, 3.6, 1, 3.6, RED),
-      box(0, 15, 0, 1.4, 0.8, 1.4, RED),
-      box(0, 1.4, 2.6, 1.4, 1.8, 0.3, DARKBROWN),
-    ],
-  },
-  station: {
-    kind: 'still',
-    emoji: '🚉',
-    boxes: [
-      box(0, 0, 1.4, 9.6, 1.2, 5, GREY),
-      box(0, 1.2, -0.4, 7.4, 4.4, 2.6, '#e8c07a'),
-      ...pair(4, 1.2, 3, 0.6, 5, 0.6, DARKGREEN),
-      box(0, 6.2, 1, 9.8, 1, 6, DARKGREEN),
-      box(0, 7.2, 1, 7, 0.8, 4, GREEN),
-      box(0, 4.4, 4, 3.6, 1.8, 0.4, WHITE),
-      box(0, 5, 4.3, 2.4, 0.5, 0.2, RED),
-      ...windows([-2.2, 2.2], 2.8, 1, 1.6, 1.8),
-      box(0, 1.2, 1, 1.6, 3, 0.3, DARKBROWN),
-      box(0, 0, 4.7, 9.6, 1.3, 0.6, YELLOW),
-    ],
-  },
-  farm: {
-    kind: 'still',
-    emoji: '🚜',
-    yaw: 0.3,
-    boxes: [
-      box(-1.2, 0, -0.4, 6.4, 5, 6, RED),
-      box(-1.2, 5, -0.4, 7, 1.4, 6.6, DARKGREY),
-      box(-1.2, 6.4, -0.4, 5, 1.4, 6.6, DARKGREY),
-      box(-1.2, 7.8, -0.4, 2.4, 1, 6.6, DARKGREY),
-      box(-1.2, 0, 2.7, 3, 3.4, 0.3, WHITE),
-      box(-1.2, 0, 2.9, 2.2, 3, 0.2, DARKRED),
-      box(-1.2, 4.8, 2.7, 1.6, 1.4, 0.3, LIGHT, 1),
-      box(3.4, 0, -0.6, 2.8, 7.4, 2.8, GREY),
-      box(3.4, 7.4, -0.6, 3.2, 1.2, 3.2, BLUE),
-      box(2.8, 0, 3.2, 2.8, 1.8, 2, YELLOW),
-    ],
-  },
-  igloo: {
-    kind: 'still',
-    emoji: '🧊',
-    boxes: [
-      box(0, 0, -0.4, 9, 2.4, 7.6, WHITE),
-      box(0, 2.4, -0.4, 7.8, 2, 6.4, '#e6f4ff'),
-      box(0, 4.4, -0.4, 6, 1.8, 4.8, WHITE),
-      box(0, 6.2, -0.4, 3.4, 1.2, 2.8, '#e6f4ff'),
-      box(0, 0, 3.8, 4.2, 3.8, 2.6, '#d3ebff'),
-      box(0, 0, 5.2, 2.2, 2.8, 0.3, DARKBLUE),
-      box(0, 2.3, 3.5, 8, 0.2, 0.2, SKY),
-    ],
-  },
-  mansion: {
-    kind: 'still',
-    emoji: '🏰',
-    boxes: [
-      box(0, 0, -0.4, 5.6, 7, 5, PURPLE),
-      ...pair(3.8, 0, 0.4, 2.4, 8.4, 3.4, '#b49bf7'),
-      ...pair(3.8, 8.4, 0.4, 3, 1.2, 4, DARKBLUE),
-      ...pair(3.8, 9.6, 0.4, 1.6, 1.2, 2.4, DARKBLUE),
-      box(0, 7, -0.4, 6, 1.2, 5.6, DARKBLUE),
-      box(0, 8.2, -0.4, 3.6, 1.2, 4, DARKBLUE),
-      box(0, 0, 2.2, 2.2, 3.4, 0.4, BROWN),
-      ...windows([-1.6, 1.6], 4.4, 2.2, 1.4, 1.8),
-      ...windows([-3.8, 3.8], 5.4, 2.2, 1.2, 1.6),
-      ...windows([-3.8, 3.8], 2, 2.2, 1.2, 1.6),
-    ],
-  },
-  gate: {
-    kind: 'still',
-    emoji: '🚪',
-    boxes: [
-      ...pair(4, 0, 0, 1.8, 7.4, 1.8, GREY),
-      ...pair(4, 7.4, 0, 2.2, 0.8, 2.2, DARKGREY),
-      ...pair(4, 8.2, 0, 1.2, 1.2, 1.2, GOLD),
-      ...[-2.4, -0.8, 0.8, 2.4].map((x) => box(x, 0.6, 0, 0.7, 5.6, 0.6, DARKBROWN)),
-      box(0, 1.6, 0, 6.2, 0.8, 0.8, BROWN),
-      box(0, 4.6, 0, 6.2, 0.8, 0.8, BROWN),
-      box(1.8, 3, 0.6, 0.8, 0.8, 0.4, GOLD),
-    ],
-  },
-  wall: {
-    kind: 'still',
-    emoji: '🧱',
-    boxes: [0, 1, 2, 3].flatMap((row) =>
-      (row % 2 ? [-3.6, -1.2, 2.2] : [-2.4, 0.8, 3.6]).map((x, i) =>
-        box(row % 2 && i === 2 ? 2.4 : x, row * 1.8, 0, row % 2 ? (i === 2 ? 4.2 : 2.2) : i === 2 ? 2 : 3, 1.6, 2.6, (row + i) % 2 ? '#e4785c' : '#cf5f47'),
-      ),
-    ),
-  },
-
-  /* ---------- vehicles ---------- */
-  car: {
-    kind: 'vehicle',
-    emoji: '🚗',
-    yaw: 0.45,
-    boxes: [
-      box(0, 1.2, 0, 9, 2.6, 5, RED),
-      box(-0.6, 3.8, 0, 5, 2.6, 4.6, RED),
-      box(-1.8, 4.2, 0, 1.8, 1.8, 4.9, SKY),
-      box(0.6, 4.2, 0, 1.8, 1.8, 4.9, SKY),
-      box(4.6, 2.2, 1.4, 0.3, 1, 1, LIGHT, 1),
-      box(4.6, 2.2, -1.4, 0.3, 1, 1, LIGHT, 1),
-      ...wheel(-2.8, 2.6, 2.4),
-      ...wheel(2.8, 2.6, 2.4),
-      ...wheel(-2.8, -2.6, 2.4),
-      ...wheel(2.8, -2.6, 2.4),
-    ],
-  },
-  bike: {
-    kind: 'vehicle',
-    emoji: '🚲',
-    yaw: 0.15,
-    boxes: [
-      ...[-3, 3].flatMap((x) => [
-        box(x, 0, 0, 2.6, 0.8, 1, INK),
-        box(x, 3.6, 0, 2.6, 0.8, 1, INK),
-        box(x - 1.6, 0.8, 0, 0.8, 2.8, 1, INK),
-        box(x + 1.6, 0.8, 0, 0.8, 2.8, 1, INK),
-        box(x, 1.8, 0, 0.8, 0.8, 1.2, GREY),
-      ]),
-      box(0, 2, 0, 6, 0.7, 0.7, BLUE),
-      box(-1.2, 2.4, 0, 0.7, 3.4, 0.7, BLUE),
-      box(0.4, 4.4, 0, 3.6, 0.7, 0.7, BLUE),
-      box(2.4, 2.4, 0, 0.7, 4.2, 0.7, BLUE),
-      box(-1.4, 5.8, 0, 2.2, 0.8, 1.2, INK),
-      box(2.6, 6.6, 0, 0.8, 0.8, 3.2, RED),
-    ],
-  },
-  rocket: {
-    kind: 'vehicle',
-    emoji: '🚀',
-    boxes: [
-      box(0, 0, 0, 2.2, 1, 2.2, ORANGE, 1),
-      box(0, 1, 0, 3, 1.2, 3, DARKGREY),
-      box(0, 2.2, 0, 4.2, 7.2, 4.2, WHITE),
-      box(0, 9.4, 0, 3.4, 1.6, 3.4, RED),
-      box(0, 11, 0, 2.2, 1.4, 2.2, RED),
-      box(0, 12.4, 0, 1, 1.2, 1, RED),
-      box(0, 6, 2.2, 2.4, 2.4, 0.4, DARKBLUE),
-      box(0, 6.4, 2.5, 1.6, 1.6, 0.2, SKY),
-      ...pair(3, 1.2, 0, 1.8, 4, 1, RED),
-      box(0, 1.2, 2.6, 1, 3.2, 1.2, RED),
-    ],
-  },
-  train: {
-    kind: 'vehicle',
-    emoji: '🚂',
-    yaw: 0.45,
-    boxes: [
-      box(0, 1.4, 0, 9.4, 1, 4.6, INK),
-      box(1.2, 2.4, 0, 5.4, 3.4, 3.8, GREEN),
-      box(-2.8, 2.4, 0, 3.4, 5.4, 4.4, RED),
-      box(-2.8, 7.8, 0, 4, 0.8, 5, YELLOW),
-      box(-2.8, 5.2, 2.3, 2, 1.8, 0.3, SKY),
-      box(3, 5.8, 0, 1.4, 2.2, 1.4, INK),
-      box(3, 8, 0, 2, 0.8, 2, INK),
-      box(4.1, 3.2, 0, 0.4, 1.6, 1.6, LIGHT, 1),
-      box(3, 9.6, 0, 1.6, 1.4, 1.6, WHITE),
-      ...[-2.8, 0.4, 3.2].flatMap((x) => [...wheel(x, 2.4, 2.2), ...wheel(x, -2.4, 2.2)]),
-    ],
-  },
-  boat: {
-    kind: 'vehicle',
-    emoji: '🚢',
-    yaw: 0.35,
-    boxes: [
-      box(0, 0, 0, 9.8, 0.8, 7, BLUE),
-      box(0, 0.8, 0, 7, 1.2, 3.6, DARKRED),
-      box(0, 2, 0, 9, 1.4, 4.4, RED),
-      box(-1.4, 3.4, 0, 3.6, 2.6, 3, WHITE),
-      box(-1.4, 6, 0, 1.4, 1.8, 1.4, INK),
-      ...windows([-2.3, -0.6], 4, 1.6, 1, 1),
-      box(2.4, 3.4, 0, 1.4, 2, 1.4, DARKBLUE),
-      box(2.4, 5.4, 0, 1.5, 1.5, 1.5, '#f4c7a1'),
-      box(2.4, 6.9, 0, 1.8, 0.6, 1.8, WHITE),
-      ...eyes(2.4, 5.9, 0.8, 0.35, 0.3),
-    ],
-  },
-
-  /* ---------- plants and weather ---------- */
-  cloud: {
-    kind: 'flyer',
-    emoji: '☁️',
-    boxes: [
-      box(0, 7, 0, 8.6, 2.8, 4.6, WHITE),
-      box(-1.6, 9.6, 0, 3.8, 2.2, 3.8, WHITE),
-      box(1.8, 9.4, 0, 3.2, 1.8, 3.4, '#eef6ff'),
-      box(0, 6.4, 0, 6, 0.8, 3.4, '#dcecfb'),
-      box(4.4, 7.6, 0, 1.2, 1.8, 3, '#eef6ff'),
-      box(-4.4, 7.6, 0, 1.2, 1.8, 3, '#eef6ff'),
-      ...eyes(0, 8.4, 2.4, 1.2),
-      box(0, 7.4, 2.4, 1.4, 0.4, 0.2, PINK),
-    ],
-  },
-  storm: {
-    kind: 'flyer',
-    emoji: '🌩️',
-    boxes: [
-      box(0, 8, 0, 8.6, 2.8, 4.6, DARKGREY),
-      box(-1.4, 10.6, 0, 4, 2, 3.8, DARKGREY),
-      box(2, 10.4, 0, 2.8, 1.6, 3.4, GREY),
-      ...eyes(0, 9.4, 2.4, 1.2),
-      box(0.6, 6, 0, 1.6, 2.2, 1, YELLOW, 1),
-      box(-0.4, 4.6, 0, 2, 1.6, 1, YELLOW, 1),
-      box(-1, 2.6, 0, 1.2, 2.2, 1, YELLOW, 1),
-      ...[-3, 3].map((x) => box(x, 4.4, 0, 0.6, 1.6, 0.6, BLUE)),
-      box(2.4, 2, 1, 0.6, 1.6, 0.6, BLUE),
-      box(-2.8, 1.2, -1, 0.6, 1.6, 0.6, BLUE),
-    ],
-  },
-  flower: {
-    kind: 'plant',
-    emoji: '🌼',
-    boxes: [
-      box(0, 0, 0, 5, 1, 5, BROWN),
-      box(0, 1, 0, 1, 6, 1, DARKGREEN),
-      ...pair(1.6, 3, 0, 2.6, 0.8, 1.6, GREEN),
-      box(0, 7, 0, 3, 3, 1.6, YELLOW),
-      box(0, 10, 0, 2.6, 2.6, 1.4, PINK),
-      box(0, 4.4, 0, 2.6, 2.6, 1.4, PINK),
-      ...pair(2.8, 7.2, 0, 2.6, 2.6, 1.4, PINK),
-      ...eyes(0, 8.4, 0.9, 0.7, 0.7),
-      box(0, 7.6, 0.9, 1.4, 0.4, 0.2, DARKRED),
-    ],
-  },
-  fern: {
-    kind: 'plant',
-    emoji: '🌿',
-    boxes: [
-      box(0, 0, 0, 3.6, 2.4, 3.6, '#d9774a'),
-      box(0, 2.4, 0, 4.2, 0.6, 4.2, '#c4623a'),
-      box(0, 3, 0, 0.8, 7, 0.8, DARKGREEN),
-      ...[3.6, 5.2, 6.8, 8.4].flatMap((y, i) => [
-        ...pair(2.6 - i * 0.45, y, 0, 4.2 - i * 0.8, 0.8, 1.6, i % 2 ? LIME : GREEN),
-        box(0, y + 0.6, (i % 2 ? 1 : -1) * 1.6, 1.4, 0.7, 2.6 - i * 0.4, GREEN),
-      ]),
-      box(0, 9.8, 0, 1.4, 1.4, 1.4, LIME),
-    ],
-  },
-  corn: {
-    kind: 'plant',
-    emoji: '🌽',
-    boxes: [
-      box(0, 0, 0, 6, 0.8, 6, BROWN),
-      box(0, 0.8, 0, 3.4, 8, 3.4, YELLOW),
-      box(0, 8.8, 0, 2.4, 1.4, 2.4, YELLOW),
-      ...[2, 4, 6, 8].map((y) => box(0, y, 1.75, 3.2, 0.3, 0.2, GOLD)),
-      box(0, 2, 1.8, 0.3, 7, 0.2, GOLD),
-      ...pair(2.2, 0.8, 0.4, 1.2, 5.4, 2.6, GREEN),
-      box(0, 0.8, -1.9, 3.6, 6, 0.8, DARKGREEN),
-      ...eyes(0, 6.4, 1.9, 0.8, 0.9),
-    ],
-  },
-  garden: {
-    kind: 'plant',
-    emoji: '🌻',
-    boxes: [
-      box(0, 0, 0, 9.4, 1.4, 8, BROWN),
-      ...pair(4.6, 0, 0, 0.6, 2.2, 8.4, TAN),
-      box(0, 0, 4.1, 9.4, 2.2, 0.6, TAN),
-      ...(
-        [
-          [-3, -2, 5, RED],
-          [0, -2.4, 6.4, YELLOW],
-          [3, -1.8, 4.6, PINK],
-          [-1.6, 1.4, 3.6, PURPLE],
-          [2, 1.6, 3.2, ORANGE],
-        ] as const
-      ).flatMap(([x, z, h, c]) => [box(x, 1.4, z, 0.6, h - 1.4, 0.6, DARKGREEN), box(x, h, z, 2.2, 1.6, 2.2, c), box(x, h + 1.6, z, 0.9, 0.5, 0.9, CREAM)]),
-    ],
-  },
-  field: {
-    kind: 'plant',
-    emoji: '🌾',
-    boxes: [
-      box(0, 0, 0, 9.4, 0.8, 9.4, TAN),
-      ...[-3.2, 0, 3.2].flatMap((z, r) =>
-        [-3.4, -1.1, 1.1, 3.4].flatMap((x, i) => [
-          box(x, 0.8, z, 0.5, 3 + ((i + r) % 2), 0.5, GOLD),
-          box(x, 3.8 + ((i + r) % 2), z, 1.2, 2, 1.2, YELLOW),
-        ]),
-      ),
-    ],
-  },
-
-  /* ---------- food ---------- */
-  cake: {
-    kind: 'still',
-    emoji: '🎂',
-    boxes: [
-      box(0, 0, 0, 9, 0.6, 9, GREY),
-      box(0, 0.6, 0, 7.6, 3, 7.6, TAN),
-      box(0, 3.6, 0, 8, 1, 8, PINK),
-      ...[-2.8, 0, 2.8].map((x) => box(x, 2.4, 3.9, 1.2, 1.2, 0.3, PINK)),
-      box(0, 4.6, 0, 5, 2.2, 5, CREAM),
-      box(0, 6.8, 0, 5.4, 0.8, 5.4, PINK),
-      ...pair(1.4, 7.6, 0, 0.6, 2.2, 0.6, BLUE),
-      box(0, 7.6, 1, 0.6, 2.2, 0.6, YELLOW),
-      ...pair(1.4, 9.8, 0, 0.8, 1, 0.8, ORANGE),
-      box(0, 9.8, 1, 0.8, 1, 0.8, ORANGE, 1),
-    ],
-  },
-  bread: {
-    kind: 'still',
-    emoji: '🍞',
-    yaw: 0.5,
-    boxes: [
-      box(0, 0, 0, 8.4, 0.6, 6, DARKBROWN),
-      box(-0.8, 0.6, 0, 6.2, 3.4, 4.6, TAN),
-      box(-0.8, 4, 0, 6.6, 1.8, 5, '#c98a46'),
-      ...[-2.6, -0.8, 1].map((x) => box(x, 5.8, 0, 0.7, 0.3, 3.6, CREAM)),
-      box(3.4, 0.6, 0.4, 1, 3.6, 4.4, CREAM),
-      box(3.4, 4.2, 0.4, 1.1, 0.9, 4.8, '#c98a46'),
-      ...eyes(-0.8, 2.6, 2.5, 1.1),
-      box(-0.8, 1.6, 2.4, 1.4, 0.4, 0.2, DARKRED),
-    ],
-  },
-  popcorn: {
-    kind: 'still',
-    emoji: '🍿',
-    boxes: [
-      ...[-2.1, -0.7, 0.7, 2.1].flatMap((x, i) => [box(x, 0, 0, 1.4, 6, 5.6, i % 2 ? WHITE : RED)]),
-      ...(
-        [
-          [-2, 6, 1.4],
-          [0, 6.4, 1],
-          [2, 6, 1.6],
-          [-1.2, 6, -1.4],
-          [1.4, 6.2, -1.2],
-          [-0.8, 7.8, 0],
-          [1.2, 7.6, 0.4],
-          [0.2, 9.2, -0.2],
-        ] as const
-      ).map(([x, y, z], i) => box(x, y, z, 2.2, 2, 2.2, i % 2 ? CREAM : '#fff8c9')),
-      ...eyes(0, 3, 2.9, 1.1),
-    ],
-  },
-  strawberry: {
-    kind: 'still',
-    emoji: '🍓',
-    boxes: [
-      box(0, 0, 0, 2.2, 1.6, 2.2, RED),
-      box(0, 1.6, 0, 4.6, 2, 4.6, RED),
-      box(0, 3.6, 0, 6.6, 3.6, 6.2, RED),
-      box(0, 7.2, 0, 5.8, 1, 5.4, RED),
-      box(0, 8.2, 0, 7, 0.8, 2, GREEN),
-      box(0, 8.2, 0, 2, 0.8, 6.4, GREEN),
-      box(0, 9, 0, 0.8, 1.8, 0.8, DARKGREEN),
-      ...eyes(0, 5.6, 3.2, 1.2),
-      ...(
-        [
-          [-2.4, 4.4],
-          [0, 4],
-          [2.4, 4.6],
-          [-1.2, 2.4],
-          [1.2, 2.2],
-        ] as const
-      ).map(([x, y]) => box(x, y, y > 3 ? 3.15 : 2.35, 0.5, 0.5, 0.2, YELLOW)),
-    ],
-  },
-  straw: {
-    kind: 'still',
-    emoji: '🥤',
-    boxes: [
-      box(0, 0, 0, 4.4, 2.6, 4.4, PINK),
-      box(0, 2.6, 0, 5, 3.6, 5, PINK),
-      box(0, 6.2, 0, 5.6, 0.8, 5.6, WHITE),
-      box(0.6, 7, 0, 1, 3, 1, RED),
-      box(0.6, 8, 0, 1.05, 0.8, 1.05, WHITE),
-      box(1.2, 10, 0, 2.2, 1, 1, RED),
-      box(0, 3, 2.6, 2.4, 2, 0.2, WHITE),
-      ...eyes(0, 4.2, 2.6, 0.7, 0.7),
-    ],
-  },
-
-  /* ---------- things ---------- */
-  ball: {
-    kind: 'still',
-    emoji: '⚽',
-    boxes: [
-      box(0, 0, 0, 4, 1, 4, RED),
-      box(0, 1, 0, 6, 1.2, 6, RED),
-      box(0, 2.2, 0, 7, 3, 7, WHITE),
-      box(0, 5.2, 0, 6, 1.2, 6, BLUE),
-      box(0, 6.4, 0, 4, 1, 4, BLUE),
-      ...eyes(0, 3.8, 3.6, 1.2),
-      box(0, 2.8, 3.6, 2, 0.5, 0.2, DARKRED),
-    ],
-  },
-  bell: {
-    kind: 'still',
-    emoji: '🔔',
-    boxes: [
-      box(0, 0.6, 0, 1.6, 1.4, 1.6, DARKBROWN),
-      box(0, 1.8, 0, 7.6, 1.2, 7.6, GOLD),
-      box(0, 3, 0, 5.8, 1.2, 5.8, YELLOW),
-      box(0, 4.2, 0, 4.8, 3.6, 4.8, YELLOW),
-      box(0, 7.8, 0, 3.4, 1, 3.4, GOLD),
-      box(0, 8.8, 0, 1.2, 1.6, 1.2, DARKBROWN),
-      ...eyes(0, 6, 2.5, 0.9),
-    ],
-  },
-  broom: {
-    kind: 'still',
-    emoji: '🧹',
-    boxes: [
-      box(0, 0, 0, 6, 2, 2.4, YELLOW),
-      box(0, 2, 0, 5, 1.6, 2.2, GOLD),
-      ...[-2, -0.6, 0.8, 2.2].map((x) => box(x, 0, 1.25, 0.3, 2.8, 0.2, BROWN)),
-      box(0, 3.6, 0, 3.4, 0.9, 2.4, RED),
-      box(0, 4.5, 0, 1.2, 8, 1.2, BROWN),
-      box(0, 12.5, 0, 1.6, 0.9, 1.6, DARKBROWN),
-    ],
-  },
-  stool: {
-    kind: 'still',
-    emoji: '🪑',
-    boxes: [...legs(2.4, 2.4, 4.6, BROWN), box(0, 2, 0, 5.4, 0.6, 0.6, DARKBROWN), box(0, 4.6, 0, 7, 1.2, 7, TAN), box(0, 5.8, 0, 5.4, 0.8, 5.4, RED)],
-  },
-  trombone: {
-    kind: 'still',
-    emoji: '🎺',
-    yaw: 0.2,
-    boxes: [
-      box(0, 0, 0, 3, 0.6, 3, DARKGREY),
-      box(0, 0.6, 0, 0.8, 2.6, 0.8, DARKGREY),
-      box(-0.6, 3.2, 0, 7.4, 0.8, 0.8, GOLD),
-      box(-0.6, 6, 0, 7.4, 0.8, 0.8, GOLD),
-      box(-4.4, 3.2, 0, 0.8, 3.6, 0.8, GOLD),
-      box(3, 6, 0, 1, 1, 1, GOLD),
-      box(3.8, 5.3, 0, 1, 2.4, 2.4, YELLOW),
-      box(4.8, 4.6, 0, 1, 3.8, 3.8, YELLOW),
-      box(5.4, 5.1, 0, 0.2, 2.8, 2.8, DARKBROWN),
-      box(-1.6, 4, 0, 0.6, 2, 0.6, GOLD),
-    ],
-  },
-  mailbox: {
-    kind: 'still',
-    emoji: '📮',
-    boxes: [
-      box(0, 0, 0, 1.4, 3, 1.4, DARKGREY),
-      box(0, 3, 0, 5.6, 5.4, 5, RED),
-      box(0, 8.4, 0, 6.2, 0.9, 5.6, DARKRED),
-      box(0, 9.3, 0, 3.6, 0.8, 3.6, DARKRED),
-      box(0, 6.6, 2.55, 3.4, 0.6, 0.2, INK),
-      box(0, 4.2, 2.55, 2.6, 1.8, 0.3, WHITE),
-      box(0, 5.2, 2.75, 1.2, 0.3, 0.2, RED),
-    ],
-  },
-  trophy: {
-    kind: 'still',
-    emoji: '🏆',
-    boxes: [
-      box(0, 0, 0, 5, 1.6, 4, DARKBROWN),
-      box(0, 1.6, 0, 1.6, 2.4, 1.6, GOLD),
-      box(0, 4, 0, 4, 1.2, 3.6, GOLD),
-      box(0, 5.2, 0, 6, 4.4, 4.4, YELLOW),
-      box(0, 9.6, 0, 6.6, 0.8, 5, GOLD),
-      ...pair(3.9, 8, 0, 2, 0.8, 1, GOLD),
-      ...pair(4.5, 6, 0, 0.8, 2, 1, GOLD),
-      ...pair(3.6, 5.6, 0, 1.2, 0.8, 1, GOLD),
-      ...eyes(0, 7.4, 2.3, 1.1),
-      box(0, 6, 2.3, 1.8, 0.5, 0.2, DARKBROWN),
-    ],
-  },
-  gold: {
-    kind: 'still',
-    emoji: '🥇',
-    boxes: [
-      ...[-2.6, 0, 2.6].map((x) => box(x, 0, 0.6, 2.4, 2, 4, GOLD)),
-      ...[-1.3, 1.3].map((x) => box(x, 2, 0.4, 2.4, 2, 3.8, YELLOW)),
-      box(0, 4, 0.2, 2.4, 2, 3.6, GOLD),
-      box(-1.6, 3.8, 2.3, 0.5, 1.6, 0.2, WHITE, 1),
-      box(-1.6, 4.35, 2.3, 1.6, 0.5, 0.2, WHITE, 1),
-      box(2.6, 2.6, 2, 0.4, 1.2, 0.2, WHITE, 1),
-      box(2.6, 3, 2, 1.2, 0.4, 0.2, WHITE, 1),
-    ],
-  },
-  key: {
-    kind: 'still',
-    emoji: '🔑',
-    boxes: [
-      box(0, 0, 0, 4, 0.8, 3, GREY),
-      box(0, 0.8, 0, 1.2, 6.4, 1, GOLD),
-      box(1.4, 1.2, 0, 1.8, 1, 1, GOLD),
-      box(1.2, 3, 0, 1.4, 1, 1, GOLD),
-      box(0, 6.8, 0, 5.4, 1.4, 1.2, YELLOW),
-      box(0, 11, 0, 5.4, 1.4, 1.2, YELLOW),
-      ...pair(2, 8.2, 0, 1.4, 2.8, 1.2, YELLOW),
-    ],
-  },
-  cube: {
-    kind: 'still',
-    emoji: '🧊',
-    yaw: 0.5,
-    boxes: [
-      box(0, 0, 0, 7, 7, 7, PURPLE),
-      box(0, 7, 0, 5, 0.4, 5, PINK),
-      ...eyes(0, 4.2, 3.6, 1.4, 1.3),
-      box(0, 2, 3.6, 2.6, 0.7, 0.2, INK),
-      box(3.6, 2.4, 0, 0.3, 2.4, 2.4, YELLOW),
-      box(-3.6, 2.4, 0, 0.3, 2.4, 2.4, BLUE),
-    ],
-  },
-  bone: {
-    kind: 'still',
-    emoji: '🦴',
-    boxes: [
-      box(0, 1.2, 0, 6.6, 1.8, 1.8, CREAM),
-      ...pair(3.8, 0, 0, 2.2, 2.2, 2.2, CREAM),
-      ...pair(3.8, 2.2, 0, 2.2, 2.2, 2.2, WHITE),
-    ],
-  },
-  astronaut: {
-    kind: 'animal',
-    emoji: '👩‍🚀',
-    boxes: [
-      ...pair(1.3, 0, 0.3, 1.8, 2.4, 2.2, DARKGREY),
-      box(0, 2.4, 0, 4.6, 3.8, 3.2, WHITE),
-      box(0, 3.4, 1.7, 2.4, 1.6, 0.4, BLUE),
-      box(-0.6, 3.8, 2, 0.6, 0.6, 0.2, RED),
-      ...pair(3, 2.6, 0, 1.4, 3.4, 1.6, WHITE),
-      box(0, 6.2, 0, 5.6, 4.8, 4.6, WHITE),
-      box(0, 6.8, 2.4, 4.4, 3.4, 0.4, DARKBLUE),
-      ...eyes(0, 8, 2.8, 0.9, 0.9),
-      box(0, 3, -2.2, 3.4, 3.6, 1.4, GREY),
-      box(2, 11, 0, 0.4, 1.6, 0.4, GREY),
-      box(2, 12.6, 0, 1, 1, 1, RED, 1),
-    ],
-  },
-  chalk: {
-    kind: 'still',
-    emoji: '🖍️',
-    boxes: [
-      box(0, 0, 0, 8.6, 0.8, 6, DARKBROWN),
-      box(-2.4, 0.8, 0, 2.6, 8, 2.6, PINK),
-      box(-2.4, 8.8, 0, 1.8, 1, 1.8, PINK),
-      box(0.6, 0.8, -0.6, 2.6, 10.4, 2.6, WHITE),
-      box(0.6, 11.2, -0.6, 1.8, 1, 1.8, WHITE),
-      box(3, 0.8, 0.8, 2.4, 6, 2.4, SKY),
-      box(3, 6.8, 0.8, 1.6, 1, 1.6, SKY),
-      ...eyes(0.6, 8, 0.8, 0.6, 0.8),
-    ],
-  },
-};
-
-/* ---------- builder pieces: for presents, and for words with no picture of their own ---------- */
+/* ---------- builder pieces, for presents ---------- */
 
 export const PIECES: Record<string, Model> = {
   road: {
@@ -983,40 +44,44 @@ export const PIECES: Record<string, Model> = {
     kind: 'plant',
     emoji: '🌳',
     boxes: [
-      box(0, 0, 0, 2.2, 5, 2.2, BROWN),
-      box(0, 4.6, 0, 7.6, 4, 7, GREEN),
-      box(0, 8.6, 0, 5.2, 2.6, 5, DARKGREEN),
-      box(0, 11.2, 0, 2.8, 1.6, 2.8, GREEN),
-      box(2.4, 6, 3.55, 1.2, 1.2, 0.5, RED),
-      box(-1.8, 7, 3.55, 1.2, 1.2, 0.5, RED),
-      box(1, 9.4, 2.55, 1.2, 1.2, 0.5, RED),
+      cyl(0, 0, 0, 2.4, 5.5, BROWN, 1.6, 12),
+      ball(-1.7, 4, 0, 5, DARKGREEN, 16),
+      ball(1.7, 4.2, 0.3, 4.8, GREEN, 16),
+      ball(0, 6.2, 0, 5.6, GREEN, 16),
+      ...(
+        [
+          [-2.2, 5.6, 2.35],
+          [2, 5.4, 2.55],
+          [0.6, 8.4, 2.55],
+        ] as const
+      ).map(([x, y, z]) => ball(x, y, z, 1.15, RED, 8)),
     ],
   },
   bush: {
     kind: 'plant',
     emoji: '🌿',
     boxes: [
-      box(0, 0, 0, 7.6, 3.4, 6, DARKGREEN),
-      box(-1.6, 3.4, 0, 4, 2, 4.4, GREEN),
-      box(2, 3.2, 0.4, 3.2, 1.6, 3.6, GREEN),
+      ball(-2.1, 0, 0, 4.4, DARKGREEN, 16),
+      ball(2.1, 0, 0.2, 4.2, DARKGREEN, 16),
+      ball(0, 0, 0, 5.6, GREEN, 16),
       ...(
         [
-          [-2.4, 2],
-          [0.6, 1],
-          [2.6, 2.4],
+          [-2.6, 2.2, 1.85],
+          [0.4, 3, 2.45],
+          [2.6, 1.6, 1.95],
         ] as const
-      ).map(([x, y]) => box(x, y, 3.1, 0.9, 0.9, 0.3, PINK)),
+      ).flatMap(([x, y, z]) => [ball(x, y, z, 1.1, PINK, 8), ball(x, y + 0.35, z + 0.45, 0.45, YELLOW, 8)]),
     ],
   },
   lamp: {
     kind: 'still',
     emoji: '💡',
     boxes: [
-      box(0, 0, 0, 2.8, 0.8, 2.8, INK),
-      box(0, 0.8, 0, 1, 9, 1, DARKGREY),
-      box(0, 9.8, 0, 3.6, 0.5, 3.6, INK),
-      box(0, 10.3, 0, 2.6, 2.6, 2.6, LIGHT, 1),
-      box(0, 12.9, 0, 3.6, 0.8, 3.6, INK),
+      cyl(0, 0, 0, 3, 0.9, INK, 2.2, 16),
+      cyl(0, 0.8, 0, 0.9, 9, DARKGREY, 0.7, 12),
+      cyl(0, 9.6, 0, 1.6, 0.6, INK, 2.8, 16),
+      box(0, 10.2, 0, 2.3, 2.5, 2.3, LIGHT, 1),
+      cyl(0, 12.6, 0, 3.8, 1.2, INK, 0.8, 16),
     ],
   },
   bench: {
@@ -1028,15 +93,14 @@ export const PIECES: Record<string, Model> = {
     kind: 'still',
     emoji: '💧',
     boxes: [
-      box(0, 0, 0, 9, 0.5, 7, BLUE),
-      box(0, 0, 0, 7, 0.5, 9, BLUE),
-      box(-1.6, 0.5, 1.4, 2.6, 0.2, 2.4, GREEN),
-      box(-1.6, 0.7, 1.4, 0.9, 0.9, 0.9, PINK),
-      box(2.2, 0.5, -2, 2, 0.2, 2, GREEN),
-      box(1.6, 0.5, 1, 2.2, 0.1, 0.4, SKY),
-      box(-2.2, 0.5, -1.6, 2.2, 0.1, 0.4, SKY),
-      ...pair(4.6, 0, 2.6, 0.9, 0.9, 1.4, GREY),
-      box(0, 0, -4.6, 1.8, 0.9, 0.9, GREY),
+      oval(0, 0, 0, 9.8, 0.7, 8.6, TAN, 24),
+      oval(0, 0.1, 0, 9, 0.75, 7.8, BLUE, 24),
+      oval(-1.8, 0.62, 1.4, 2.6, 0.3, 2.2, GREEN, 12),
+      ball(-1.8, 0.8, 1.4, 1, PINK, 10),
+      oval(2.2, 0.62, -1.6, 2, 0.3, 1.8, GREEN, 12),
+      oval(1.8, 0.72, 1.2, 2.2, 0.14, 0.4, SKY, 8),
+      oval(-1.8, 0.72, -1.6, 2.2, 0.14, 0.4, SKY, 8),
+      ...pair(4.2, 0, 1.6, 1.2, 1, 1.5, GREY),
     ],
   },
   bridge: {
@@ -1086,7 +150,8 @@ export function friendBoxes(id: FriendId): Box[] {
 
 /* ---------- which word becomes what ---------- */
 
-const ALIAS: Record<string, string> = {
+/** What a word also counts as for the secret pairs. (These words used to share one model.) */
+const COUNTS_AS: Record<string, string> = {
   crew: 'boat',
   cruise: 'boat',
   songbird: 'bird',
@@ -1107,51 +172,62 @@ const ALIAS: Record<string, string> = {
   home: 'house',
 };
 
-/** Words with no picture of their own: each one is built as a town piece. */
-const NO_PICTURE = new Set(
-  (
-    'join point spoil noise moist joy head spread breath health small walk talk new few true group smooth kind find mind was work ' +
-    'could would should third stir first hurt turn learn her perch high fight tight piece found count sound down claw paw draw haunt ' +
-    'who why when where what how there their they were come very many into under black strong pal ready instead behind kindness ' +
-    'helpless handful allow awful august because friend coming together cheerful pleasant forward backward expected quizzed ' +
-    'revision wounded outside annoy enjoy destroy action question fiction nature asleep believes scared wrote filled toy'
-  ).split(' '),
+/** Words nobody can draw. They become the word itself, in cube letters. */
+const LETTER_WORDS = new Set(
+  'could would should was were very who why when where what how there their they into come because instead her'.split(' '),
 );
 
-const PIECE_IDS = Object.keys(PIECES);
+const OWN: Record<string, Model> = { ...SET_1, ...SET_2, ...SET_3, ...SET_4, ...SET_5 };
+const spelled = new Map<string, Model>();
+
+function letterModel(id: string, word: string): Model {
+  let m = spelled.get(id);
+  if (!m) {
+    const e: WordEntry | undefined = WORDS_BY_ID[id];
+    spelled.set(id, (m = { kind: 'still', emoji: '🔤', boxes: letterBoxes(e?.teachChunks ?? [word], e?.heartChunks ?? []) }));
+  }
+  return m;
+}
+
+const PRESENT: Model = { kind: 'still', emoji: '🎁', yaw: 0.4, boxes: MYSTERY };
 
 export function wordFor(id: string): string {
   return id.startsWith('piece:') ? id.slice(6) : (WORDS_BY_ID[id]?.word ?? id.split('#')[0]);
 }
 
-function hash(s: string): number {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return h;
-}
-
 export interface Look {
-  /** Model key ("cow", "piece:tree") or "toy:🍍" for a picture toy */
+  /** Model key: "cow", "piece:tree", "letters:was" or "present" */
   key: string;
+  /** What it is in the secret pairs */
+  role: string;
   kind: Kind;
+  /** Only for lists without pictures */
   emoji: string;
-  model: Model | null;
+  model: Model;
 }
 
-/** How a saved thing looks. Stable: the same id always looks the same. */
-export function lookFor(id: string): Look {
-  const piece = (name: string): Look => ({ key: `piece:${name}`, kind: PIECES[name].kind, emoji: PIECES[name].emoji, model: PIECES[name] });
-  if (id.startsWith('piece:')) return piece(PIECES[id.slice(6)] ? id.slice(6) : 'tree');
+/** True for words that are shown as cube letters. */
+export function isLetters(id: string): boolean {
+  if (id.startsWith('piece:')) return false;
   const word = wordFor(id);
-  const key = ALIAS[word] ?? word;
-  if (Object.hasOwn(MODELS, key)) return { key, kind: MODELS[key].kind, emoji: MODELS[key].emoji, model: MODELS[key] };
-  if (Object.hasOwn(PIECES, key)) return piece(key);
-  const entry: WordEntry | undefined = WORDS_BY_ID[id];
-  if (!entry || NO_PICTURE.has(word)) return piece(PIECE_IDS[hash(word) % PIECE_IDS.length]);
-  return { key: `toy:${entry.emoji}`, kind: 'animal', emoji: entry.emoji, model: null };
+  return LETTER_WORDS.has(word) || !Object.hasOwn(OWN, word.toLowerCase());
 }
 
-export const hasModel = (id: string): boolean => lookFor(id).model !== null && !lookFor(id).key.startsWith('piece:');
+/** How a saved thing looks. `hidden`: cube letters wait in a present, so they do not give the spelling away. */
+export function lookFor(id: string, hidden = false): Look {
+  if (id.startsWith('piece:')) {
+    const name = PIECES[id.slice(6)] ? id.slice(6) : 'tree';
+    const model = PIECES[name];
+    return { key: `piece:${name}`, role: `piece:${name}`, kind: model.kind, emoji: model.emoji, model };
+  }
+  const word = wordFor(id).toLowerCase();
+  if (isLetters(id)) {
+    const model = hidden ? PRESENT : letterModel(id, word);
+    return { key: hidden ? 'present' : `letters:${id}`, role: word, kind: model.kind, emoji: model.emoji, model };
+  }
+  const model = OWN[word];
+  return { key: word, role: COUNTS_AS[word] ?? word, kind: model.kind, emoji: model.emoji, model };
+}
 
 /* ---------- secret friends: two things side by side set off a surprise ---------- */
 

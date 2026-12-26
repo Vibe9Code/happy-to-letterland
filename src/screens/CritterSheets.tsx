@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { BLOCK_BY_CH } from '../data/blocks';
 import { CRITTER_BY_ID, CRITTERS, HOME_BLOCKS, MAX_HEARTS } from '../data/critters';
+import { wordPicture } from '../data/models/picture';
 import { PATTERNS } from '../data/patterns';
-import { WORDS_BY_ID } from '../data/words';
 import { homeProgress } from '../engine/critters';
 import type { Ask, Resident, TownState } from '../engine/townState';
 import { blockIcon } from '../three/blockArt';
@@ -39,7 +39,7 @@ export function AskSheet({ ask, onYes, onHear, onClose }: { ask: Ask; onYes: () 
         <div className="wt-ask">
           <img className="wt-critter" src={critterPicture(ask.critter)} alt="" />
           <button className="wt-bubble" onClick={onHear} aria-label="Hear it again">
-            {spell && <span className="wt-ask-picture">{WORDS_BY_ID[ask.word]?.emoji ?? '✏️'}</span>}
+            {spell && <img className="wt-ask-picture" src={wordPicture(ask.word, true)} alt="" />}
             {ask.kind === 'build' && (
               <span className="wt-ask-blocks">
                 {ask.n} × <img src={blockIcon(ask.block)} alt={BLOCK_BY_CH[ask.block].name} />
@@ -128,7 +128,7 @@ export function CritterBook(props: {
             <div className="wt-needs">
               {c.needs.map((id, i) => (
                 <button key={id} className={`wt-need${home.things[i] ? ' have' : ''}`} onClick={() => props.onThing(c.id, id, home.things[i])} aria-label={home.things[i] ? 'You have it. Move it' : 'Spell it'}>
-                  <span aria-hidden>{WORDS_BY_ID[id].emoji}</span>
+                  <img src={wordPicture(id, true)} alt="" />
                   <small>{home.things[i] ? '✅' : '✏️'}</small>
                 </button>
               ))}

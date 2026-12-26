@@ -4,6 +4,7 @@ import { TopBar } from '../components/TopBar';
 import { BLOCK_BY_CH, BLUEPRINT_BY_ID, STARTER_BLOCKS } from '../data/blocks';
 import { CRITTER_BY_ID } from '../data/critters';
 import { SECRETS, wordFor } from '../data/town';
+import { critterPicture } from '../three/critterArt';
 import { sfx, speak, stopSpeech } from '../engine/audio';
 import { LIFTED_LEVELS, planMissing, putProblem, standAt, topOf, type Cell, type PutProblem } from '../engine/blocks';
 import { resolveWord } from '../engine/chunker';
@@ -19,6 +20,7 @@ import {
   critterNamed,
   endPlan,
   foundSecret,
+  hiddenLetters,
   moveIn,
   openGift,
   placeThing,
@@ -30,6 +32,7 @@ import {
   syncGold,
   turnThing,
   undoTo,
+  upgraded,
   welcomed,
   type BuildStep,
   type Earned,
@@ -113,6 +116,7 @@ export function WordTown({ onExit }: { onExit: () => void }) {
     () => new Set([...town.items, ...town.toybox].map((t) => t.id).filter((id) => town.gold.includes(id) || isMastered(state.words[id]))),
     [town.items, town.toybox, town.gold, state.words],
   );
+  const hidden = useMemo(() => hiddenLetters(state, learned), [state, learned]);
   const ghost = useMemo(() => (town.plan?.land === land ? planMissing(town, town.plan) : []), [town, land]);
   const homework = entries.map((e) => e.id).join(' ');
   const shiny = useMemo(() => shinyThings(state, land, homework.split(' ')), [state, land, homework]);
@@ -151,6 +155,16 @@ export function WordTown({ onExit }: { onExit: () => void }) {
         speak(line);
         say(`🧱 ${line}`, 7000);
         return;
+      }
+      if (!now.upgraded) {
+        upgraded();
+        if ([...now.items, ...now.toybox].some((i) => !i.id.startsWith('piece:'))) {
+          sfx('win');
+          const line = 'Surprise! Your things have a brand-new look!';
+          speak(line);
+          say(`✨ ${line}`, 7000);
+          return;
+        }
       }
       const here = now.items.filter((i) => i.land === 0);
       const hit = [...neighbours(here), ...critterSecrets(now.critters, here)].find((h) => !played.current.has(h.secret.id));
@@ -602,6 +616,7 @@ export function WordTown({ onExit }: { onExit: () => void }) {
     grid,
     lifted,
     learned,
+    hidden,
     shiny: shinyUids,
     night: settings.galaxy || asleep,
     critters,
@@ -821,7 +836,7 @@ export function WordTown({ onExit }: { onExit: () => void }) {
             }}
           />
         )}
-        {mode === 'toybox' && <ToyboxSheet toys={town.toybox} onPick={(t) => startPlacing(t.uid, `${wordFor(t.id)}! Tap a glowing spot!`)} onClose={closeSheet} />}
+        {mode === 'toybox' && <ToyboxSheet toys={town.toybox} hidden={hidden} onPick={(t) => startPlacing(t.uid, `${wordFor(t.id)}! Tap a glowing spot!`)} onClose={closeSheet} />}
         {mode === 'plans' && (
           <PlanSheet
             active={town.plan !== null}
@@ -851,7 +866,7 @@ export function WordTown({ onExit }: { onExit: () => void }) {
         )}
         {mode === 'ask' && ask && <AskSheet ask={ask} onYes={doAsk} onHear={() => speak(askLine(ask))} onClose={closeSheet} />}
         {mode === 'arrival' && guest && <ArrivalSheet guest={guest} onClose={guestSettled} />}
-        {mode === 'spell' && wish && <WishSpell key={wish.entry.id} entry={wish.entry} gold={!!wish.uid} title={wish.critter ? 'Spell my name!' : undefined} onDone={wishDone} onBack={closeSheet} />}
+        {mode === 'spell' && wish && <WishSpell key={wish.entry.id} entry={wish.entry} gold={!!wish.uid} title={wish.critter ? 'Spell my name!' : undefined} picture={wish.critter && critterPicture(wish.critter)} onDone={wishDone} onBack={closeSheet} />}
       </div>
     </div>
   );

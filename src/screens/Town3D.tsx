@@ -32,6 +32,8 @@ interface Rec extends Thing {
   /** A tween is moving it: leave the idle motion alone */
   busy: number;
   learned: boolean;
+  /** Its cube letters wait in a present */
+  hidden: boolean;
 }
 
 /** Somebody who walks about: Biscuit, or a critter who stays near its home. */
@@ -72,7 +74,7 @@ export function Town3D(props: TownViewProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const world = useRef<World | null>(null);
   const latest = useRef(props);
-  const { ref, land, size, night, items, grid, lifted, placing, building, ghost, selected, learned, shiny, bridge, critters, asking, tracks, dusk, asleep } = props;
+  const { ref, land, size, night, items, grid, lifted, placing, building, ghost, selected, learned, hidden, shiny, bridge, critters, asking, tracks, dusk, asleep } = props;
 
   useEffect(() => {
     latest.current = props;
@@ -167,7 +169,7 @@ export function Town3D(props: TownViewProps) {
 
   useEffect(() => {
     world.current?.sync();
-  }, [items, grid, lifted, placing, building, ghost, selected, learned, shiny, bridge, critters, asking, tracks, dusk, asleep]);
+  }, [items, grid, lifted, placing, building, ghost, selected, learned, hidden, shiny, bridge, critters, asking, tracks, dusk, asleep]);
 
   useImperativeHandle(
     ref,
@@ -288,7 +290,8 @@ function sync(w: World, p: TownViewProps): void {
   }
 
   for (const [uid, r] of things) {
-    if (wanted.has(uid) && r.learned === p.learned.has(wanted.get(uid)!.id)) continue;
+    const id = wanted.get(uid)?.id;
+    if (id && r.learned === p.learned.has(id) && r.hidden === p.hidden.has(id)) continue;
     r.group.removeFromParent();
     things.delete(uid);
   }
@@ -298,7 +301,8 @@ function sync(w: World, p: TownViewProps): void {
     let r = things.get(uid);
     if (!r) {
       const learned = p.learned.has(want.id);
-      r = { ...kit.make(want.id, learned), uid, learned, phase: Math.random() * 10, cell: want.cell, busy: 0, shine: null };
+      const hidden = p.hidden.has(want.id);
+      r = { ...kit.make(want.id, learned, hidden), uid, learned, hidden, phase: Math.random() * 10, cell: want.cell, busy: 0, shine: null };
       r.group.userData.pick = uid;
       stage.root.add(r.group);
       things.set(uid, r);

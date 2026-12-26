@@ -1,5 +1,5 @@
 import type { PatternId } from '../types';
-import { box, eyes, legs, pair, type Box, type Kind } from './town';
+import { box, eyes, legs, pair, type Box, type Kind } from './models/kit';
 
 /**
  * The critters who move into Word Town: our own cube creatures. Each belongs to one sound family and is

@@ -161,7 +161,7 @@ export function critterSecrets(critters: Resident[], items: PlacedThing[]): Secr
   return critters.flatMap((c) =>
     items.flatMap((i) => {
       if (i.land !== c.land || !near(c, i)) return [];
-      const secret = SECRETS.find((s) => s.a === `critter:${c.id}` && s.b === lookFor(i.id).key);
+      const secret = SECRETS.find((s) => s.a === `critter:${c.id}` && s.b === lookFor(i.id).role);
       return secret ? [{ secret, a: `critter:${c.id}`, b: i.uid }] : [];
     }),
   );

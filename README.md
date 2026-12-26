@@ -23,7 +23,7 @@ Design notes and reasoning live in [PLAN.md](PLAN.md) and [PLAN_REVIEW.md](PLAN_
   - **🎬 Story Director:** 3 mini-movies. Put 3 comic panels in order (Beginning → Middle → End, or Morning → Afternoon → Evening for weather diaries), pick the title that fits, spell one star word from memory on the a–z pad (counts like Feed Chompy), then 🎬 ACTION! plays the strip.
 - **🏙️ Word Town:** whatever she spells comes alive in her own cube town.
   - **Make a wish:** three clouds, each a picture and a spoken word (never written). She spells it from memory; after a miss she gets a tip and a peek, and after 3 misses she copies it, so she always gets her thing. A first try counts towards learning the word, like Feed Chompy. Every 3 words earn stars.
-  - **What appears:** a hand-made cube model (animals, buildings, vehicles, food and more), a googly-eyed picture toy for other picture words, or a town piece (road, tree, pond, bridge…) for words like *who* or *because*. Learned words stand on a gold base.
+  - **What appears:** a cube model of the word itself (coin → a big gold coin, head → a cube head with a hat). The picture she sees before she spells is drawn from the same model, so it always matches and looks the same on every device. Words nobody can draw (*was, their, because…*) come as a present; when she spells one right, the word stands there in cube letters with the heart letters in gold. The letters hide in the present again until the word is learned, so they never give the spelling away. Learned words stand on a gold base.
   - **Play with it:** tap for a trick, then Move, Turn or Put away (into the 🧸 toybox; nothing is ever lost). The land grows at 15 and 40 things. Some pairs placed side by side set off a silly secret.
   - **🎁 Presents:** every finished game, anywhere in the app, leaves a present with a surprise town piece (up to 20 waiting) and 10 blocks.
   - **🧱 Build:** stack blocks up to 6 high into houses, towers and bridges, or fill in one of 5 see-through shapes. Blocks come only from spelling (10 for a word right first time, 6 after a mistake) and finished games. Taking blocks back, undo and moving things are free. 👁 lifts the roof to look inside.
@@ -72,6 +72,16 @@ Needs [Bun](https://bun.sh).
 bun install
 bun run dev     # local dev server
 bun run build   # type-check + production build into dist/
+```
+
+## Word Town models
+
+Every word in the bank that can be pictured has a model in `src/data/models/set1.ts` to `set5.ts`, built from simple soft parts (`src/data/models/kit.ts`). Read `tools/STYLE.md` before making one; the design of each word is in `tools/designs/`.
+
+```sh
+bun tools/model-sheet.ts out.png coin head child   # draw models as she sees them
+bun tools/model-sheet.ts out.png set1 0 24         # draw part of a set
+bun tools/check-models.ts                          # check every word
 ```
 
 ## Deploying
