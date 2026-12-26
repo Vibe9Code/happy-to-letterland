@@ -30,6 +30,7 @@ Ten units span the tile. +x goes right, +y up, +z toward the child. Stay within 
 ~~~ts
 box(0,0,0,6,3,4,TEAL)                       // small automatic bevel
 soft(0,0,0,6,5,4,PINK,1)                   // explicit bevel radius, 0 for square
+plush(0,0,0,6,5,5,PINK,1.35)               // rounder edges, for the friends' big heads (108 triangles)
 ...pair(2,0,0,1,3,1,TAN)                    // identical boxes at ±x
 ball(0,0,0,4,RED,16)                         // diameter, optional segments
 oval(0,0,0,6,4,5,CREAM)                      // ellipsoid, optional segments last
