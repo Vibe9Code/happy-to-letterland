@@ -67,7 +67,7 @@ export function TopBar({ title, color, onHome }: Props) {
   const { stars, settings } = useProgress();
   return (
     <header className="top-bar" style={color ? ({ '--game-color': color } as CSSProperties) : undefined}>
-      {onHome && (
+      {onHome ? (
         <button
           className="icon-button home-button"
           aria-label="Back to all games"
@@ -79,6 +79,11 @@ export function TopBar({ title, color, onHome }: Props) {
         >
           <HomeIcon />
         </button>
+      ) : (
+        <a className="icon-button home-button playtime-link" href="https://vibe9code.github.io/" aria-label="Back to Playtime">
+          <HomeIcon />
+          <span>Playtime</span>
+        </a>
       )}
       <h1 className="screen-title">{title ?? ''}</h1>
       <div className="top-actions">
