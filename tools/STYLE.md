@@ -53,7 +53,6 @@ leaf(1,3,0,3,-.6,GREEN)                      // length, tilt, colour
 ...wheel(2,2,2.4)                            // x,z,diameter at ground
 ...windows([-2,2],3,2.5,1.4,2)              // xs, bottom, front, width, height
 ...legs(1.5,2,2,BROWN,1.2)                   // four legs at ±x, ±z
-...bird(BLUE,DARKBLUE,CREAM)                 // classic town bird
 ...eyes(0,4,2,1,.8)                          // midpoint x, bottom, face front, half spacing, size
 ...face(0,4,2,1,'happy')                     // eye line, front, scale, mood
 ...head({skin:COCOA,hair:INK,cut:'bun'})    // chin at 0, front at 2

@@ -76,7 +76,7 @@ bun run build   # type-check + production build into dist/
 
 ## Word Town models
 
-Every word in the bank has a model: a list of coloured boxes in `src/data/models/set1.ts` to `set5.ts` or `src/data/town.ts`. The units, colours and helpers are in `src/data/models/kit.ts`.
+Every word in the bank that can be pictured has a model in `src/data/models/set1.ts` to `set5.ts`, built from simple soft parts (`src/data/models/kit.ts`). Read `tools/STYLE.md` before making one; the design of each word is in `tools/designs/`.
 
 ```sh
 bun tools/model-sheet.ts out.png coin head child   # draw models as she sees them

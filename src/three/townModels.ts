@@ -1,6 +1,7 @@
 import { triangles } from '../data/models/mesh';
 import { CRITTER_BY_ID } from '../data/critters';
-import { friendBoxes, lookFor, type Box, type Look } from '../data/town';
+import type { Box } from '../data/models/kit';
+import { friendBoxes, lookFor, type Look } from '../data/town';
 import type { FriendId } from '../data/friends';
 import { THREE } from './stage';
 

@@ -9,7 +9,7 @@ import { drawModel } from '../src/data/models/draw';
 import { strokes } from '../src/data/models/letters';
 import { triangles } from '../src/data/models/mesh';
 import { CRITTER_BY_ID } from '../src/data/critters';
-import { lookFor, MODELS, PIECES, friendBoxes } from '../src/data/town';
+import { lookFor, PIECES, friendBoxes } from '../src/data/town';
 
 import { FRIENDS, type FriendId } from '../src/data/friends';
 const [out, first, ...more] = process.argv.slice(2);
@@ -20,7 +20,7 @@ if (/^set\d$/.test(first)) {
 }
 if (first === 'critters') ids = Object.keys(CRITTER_BY_ID);
 if (first === 'older')
-  ids = [...Object.keys(MODELS), ...Object.keys(PIECES).map((id) => 'piece:' + id), ...Object.keys(FRIENDS).map((id) => 'pup:' + id)];
+  ids = [...Object.keys(PIECES).map((id) => 'piece:' + id), ...Object.keys(FRIENDS).map((id) => 'pup:' + id)];
 const CELL = 190;
 const PIC = 160;
 const cols = Math.min(ids.length === 25 ? 5 : 6, ids.length);

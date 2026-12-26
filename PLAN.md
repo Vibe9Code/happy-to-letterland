@@ -161,11 +161,13 @@ A small house needs about 40 blocks: 4–6 words.
 
 **Why:** only 71 of the 360 words had their own model. 191 were a box with an emoji on it, and 98 became a town piece that had nothing to do with the word (*new* → road, *head* → fence).
 
-- Every word that can be pictured has its own cube model, in five sets by theme.
+- All 340 words that can be pictured have a new model in one soft toy style, in five sets by theme. The 71 older models were replaced too. The look, the parts and a design for every word are in `tools/STYLE.md` and `tools/designs/`.
 - The pictures in Word Town (wishes, spelling, toybox, requests, critter book, flat view) are drawn from the models, not emoji.
 - 20 words nobody can draw become cube letters. They wait in a present whenever she still has to remember them.
 - Her older things change too: same place, same gold. She hears about it once.
 - Secret pairs still work with every word that worked before (*cupcake* still counts as a cake).
+- The models load only with Word Town. A full land (400 blocks, 60 things, 12 critters) needs at most 207 draw calls per frame.
+- **Not checked:** speed on a real iPhone or iPad.
 
 ---
 

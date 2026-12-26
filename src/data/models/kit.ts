@@ -166,17 +166,6 @@ export const legs = (x: number, z: number, h: number, color: string, w = 1.3): B
 /** Windows that light up at night. */
 export const windows = (xs: number[], y: number, z: number, w = 1.6, h = 1.6): Box[] => xs.map((x) => box(x, y, z, w, h, 0.4, LIGHT, 1));
 
-export const bird = (body: string, wing: string, belly = CREAM): Box[] => [
-  ...pair(1.1, 0, 0.5, 0.6, 2, 0.6, ORANGE),
-  box(0, 1.6, 0, 5, 4, 5.4, body),
-  box(0, 1.8, 2.8, 3.4, 2.4, 0.4, belly),
-  box(0, 5.2, 1, 3.8, 3.4, 3.8, body),
-  ...eyes(0, 6.8, 3, 1),
-  box(0, 5.8, 3.6, 1.4, 1, 1.6, ORANGE),
-  ...pair(3, 2.4, -0.2, 1.2, 2.6, 3.8, wing),
-  box(0, 3.4, -3.4, 2.6, 1.2, 2, wing),
-];
-
 export interface PersonLook {
   skin?: string;
   hair?: string;
