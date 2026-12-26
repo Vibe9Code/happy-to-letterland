@@ -35,6 +35,28 @@ function cushion([w, h, d]: V, r: number, emit: Emit) {
         }
 }
 
+/** A box with round edges: each face carries its half of the bend, so the light runs over it smoothly. */
+function cushionRound(size: V, r: number, emit: Emit) {
+  const point = (i: number, a: number, u: number, v: number): Vertex => {
+    // Steps 0 and 3 lie halfway round the edge, 1 and 2 where the flat part ends.
+    const s = [a, u < 2 ? -1 : 1, v < 2 ? -1 : 1];
+    const bend = [1, u % 3 ? 0 : 1, v % 3 ? 0 : 1];
+    const n: V = [0, 0, 0],
+      core: V = [0, 0, 0];
+    for (let k = 0; k < 3; k++) {
+      const j = (i + k) % 3;
+      n[j] = s[k] * bend[k];
+      core[j] = s[k] * (size[j] / 2 - r);
+    }
+    const dir = unit(n);
+    return { p: add(core, mul(dir, r)), n: dir };
+  };
+  for (let i = 0; i < 3; i++)
+    for (const a of signs)
+      for (let u = 0; u < 3; u++)
+        for (let v = 0; v < 3; v++) emit(point(i, a, u, v), point(i, a, u + 1, v), point(i, a, u + 1, v + 1), point(i, a, u, v + 1));
+}
+
 function sweep(rows: Vertex[][], emit: Emit) {
   for (let i = 1; i < rows.length; i++) {
     const a = rows[i - 1],
@@ -54,6 +76,10 @@ function surface(b: Box, emit: Emit) {
   const [, , , w, h, d, , , , shape] = b;
   if (!shape || typeof shape === 'number') {
     cushion([w, h, d], Math.min(w, h, d, typeof shape === 'number' ? 2 * shape : 0.42, Math.min(w, h, d) * 0.76) * 0.5, emit);
+    return;
+  }
+  if (shape.type === 'plush') {
+    cushionRound([w, h, d], Math.min(shape.r, w * 0.48, h * 0.48, d * 0.48), emit);
     return;
   }
   const count = shape.steps;

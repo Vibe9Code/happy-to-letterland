@@ -166,7 +166,8 @@ A small house needs about 40 blocks: 4–6 words.
 - 20 words nobody can draw become cube letters. They wait in a present whenever she still has to remember them.
 - Her older things change too: same place, same gold. She hears about it once.
 - Secret pairs still work with every word that worked before (*cupcake* still counts as a cake).
-- The models load only with Word Town. A full land (400 blocks, 60 things, 12 critters) needs at most 207 draw calls per frame.
+- The 4 puppies, the 12 critters and the road, path, fence, bench, bridge and flag got the same look the same day: same friends, softer shapes (`tools/designs/friends.md`). Each is one model in `src/data/models/` (`pups`, `critters1`, `critters2`, `pieces`).
+- The models load only with Word Town. A full land (400 blocks, 60 things, 12 critters) needs about 200 draw calls and 250,000 triangles per frame.
 - **Not checked:** speed on a real iPhone or iPad.
 
 ---

@@ -2,6 +2,7 @@ export type V = [number, number, number];
 type Shape =
   | number
   | { type: 'ball'; steps: number }
+  | { type: 'plush'; r: number }
   | { type: 'cyl'; top: number; steps: number }
   | { type: 'tube'; points: V[]; steps: number }
   | { type: 'panel'; points: [number, number][]; steps: number };
@@ -72,6 +73,10 @@ export function rot(b: Box, x = 0, y = 0, z = 0): Box {
 export function soft(x: number, y: number, z: number, w: number, h: number, d: number, c: string, r = 0.7): Box {
   return [x, y, z, w, h, d, c, undefined, undefined, r];
 }
+/** Like soft, with rounder edges and corners (108 triangles). For the big heads of the friends. */
+export function plush(x: number, y: number, z: number, w: number, h: number, d: number, c: string, r = 1.35): Box {
+  return [x, y, z, w, h, d, c, undefined, undefined, { type: 'plush', r }];
+}
 export function oval(x: number, y: number, z: number, w: number, h: number, d: number, c: string, steps = 12): Box {
   return [x, y, z, w, h, d, c, undefined, undefined, { type: 'ball', steps }];
 }
@@ -132,6 +137,7 @@ export const shift = (bs: Box[], dx: number, dy: number, dz: number) => bs.map((
 export function scale(bs: Box[], k: number) {
   return bs.map(([x, y, z, w, h, d, c, g, r, s]): Box => {
     if (typeof s === 'number') s *= k;
+    else if (s?.type === 'plush') s = { ...s, r: s.r * k };
     else if (s?.type === 'tube') s = { ...s, points: s.points.map((p) => p.map((a) => a * k) as V) };
     else if (s?.type === 'panel') s = { ...s, points: s.points.map(([a, b]) => [a * k, b * k]) };
     return [x * k, y * k, z * k, w * k, h * k, d * k, c, g, r, s];

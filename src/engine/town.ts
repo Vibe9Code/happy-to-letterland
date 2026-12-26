@@ -1,4 +1,5 @@
-import { isLetters, PIECES } from '../data/town';
+import { PIECES } from '../data/models/pieces';
+import { isLetters } from '../data/town';
 import { CRITTER_BY_ID, MAX_HEARTS } from '../data/critters';
 import { WORD_BANK } from '../data/words';
 import type { Level, WordEntry } from '../types';
