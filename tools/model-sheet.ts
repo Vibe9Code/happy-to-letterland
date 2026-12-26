@@ -5,6 +5,7 @@
  *   bun tools/model-sheet.ts out.png set1 24 48          only models 24 to 47 of a set
  *   bun tools/model-sheet.ts out.png critters            the critters; also: pups, pieces
  *   bun tools/model-sheet.ts out.png critter:dew pup:pip piece:road cow   any mix, side by side
+ *   bun tools/model-sheet.ts out.png pup:pip pup:pip@1.6 pup:pip@3.1   the same, turned: side and back
  */
 import { deflateSync } from 'node:zlib';
 import { drawModel } from '../src/data/models/draw';
@@ -36,7 +37,8 @@ const dot = (x: number, y: number, c: number[], a = 1) => {
   const i = (y * W + x) * 4;
   for (let k = 0; k < 3; k++) px[i + k] = px[i + k] * (1 - a) + c[k] * a;
 };
-ids.forEach((id, n) => {
+ids.forEach((name, n) => {
+  const [id, turned] = name.split('@');
   const x0 = (n % cols) * CELL;
   const y0 = Math.floor(n / cols) * (CELL + 14);
   for (let y = 0; y < CELL + 10; y++) for (let x = 0; x < CELL - 4; x++) dot(x0 + x, y0 + y, [244, 244, 235]);
@@ -47,7 +49,7 @@ ids.forEach((id, n) => {
         ? { boxes: pupBoxes(id.slice(4) as FriendId), yaw: 0.26 }
         : lookFor(id).model;
   console.log(id, triangles(model.boxes).colors.length);
-  const pic = drawModel(model.boxes, model.yaw ?? 0, PIC);
+  const pic = drawModel(model.boxes, turned ? Number(turned) : (model.yaw ?? 0), PIC);
   for (let y = 0; y < PIC; y++)
     for (let x = 0; x < PIC; x++)
       dot(x0 + x + 13, y0 + y + 6, [...pic.slice((y * PIC + x) * 4, (y * PIC + x) * 4 + 3)], pic[(y * PIC + x) * 4 + 3] / 255);
