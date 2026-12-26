@@ -43,6 +43,8 @@ export interface TownViewProps {
   lifted: boolean;
   /** Ids of words she has learned */
   learned: Set<string>;
+  /** Words whose cube letters wait in a present, so they do not give the spelling away */
+  hidden: Set<string>;
   /** Things ready to be spelled again (uids) */
   shiny: Set<string>;
   night: boolean;

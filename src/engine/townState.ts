@@ -84,6 +84,8 @@ export interface TownState {
   gold: string[];
   /** The first blocks were shown to her */
   welcomed: boolean;
+  /** She was told that every word has its own model now */
+  upgraded: boolean;
   days: TownDay[];
   critters: Resident[];
   asks: AskDay;
@@ -114,6 +116,7 @@ export function emptyTown(): TownState {
     plan: null,
     gold: [],
     welcomed: false,
+    upgraded: false,
     days: [],
     critters: [],
     asks: { date: '', made: 0, open: [] },
@@ -235,6 +238,7 @@ export function normalizeTown(raw: unknown, known: (id: string) => boolean): Tow
     plan: normalizePlan(r.plan),
     gold: strings(r.gold),
     welcomed: r.welcomed === true,
+    upgraded: r.upgraded === true,
     days: (Array.isArray(r.days) ? r.days : [])
       .filter((d) => d && typeof d.date === 'string')
       .map((d) => ({ date: d.date, words: whole(d.words), gold: whole(d.gold), sec: whole(d.sec) }))

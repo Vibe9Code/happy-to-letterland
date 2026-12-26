@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useState } from 'react';
 import { BLOCK_BY_CH } from '../data/blocks';
-import { lookFor, wordFor } from '../data/town';
+import { wordPicture } from '../data/models/picture';
+import { wordFor } from '../data/town';
 import { blockAt, HEIGHT, LIFTED_LEVELS, standAt } from '../engine/blocks';
 import { landBounds } from '../engine/townState';
 import { blockIcon } from '../three/blockArt';
@@ -9,7 +10,7 @@ import type { TownViewProps } from './townView';
 
 /** The town without WebGL: a flat grid seen from above, with the same rules. */
 export function TownFlat(props: TownViewProps) {
-  const { ref, land, size, items, grid, lifted, learned, shiny, placing, building, ghost, selected, bridge, critters, asking, tracks, asleep } = props;
+  const { ref, land, size, items, grid, lifted, learned, hidden, shiny, placing, building, ghost, selected, bridge, critters, asking, tracks, asleep } = props;
   const [jumping, setJumping] = useState<string[]>([]);
 
   useEffect(() => {
@@ -95,7 +96,7 @@ export function TownFlat(props: TownViewProps) {
         style={ch && !free ? { backgroundImage: `url(${blockIcon(ch)})` } : undefined}
         onClick={tap}
       >
-        {item && <span className={jumping.includes(item.uid) ? 'wt-cell-thing jump' : 'wt-cell-thing'}>{lookFor(item.id).emoji}</span>}
+        {item && <img className={jumping.includes(item.uid) ? 'wt-cell-critter jump' : 'wt-cell-critter'} src={wordPicture(item.id, hidden.has(item.id))} alt="" />}
         {item && shiny.has(item.uid) && <i className="wt-cell-shine">✨</i>}
         {critter && <img className={jumping.includes(`critter:${critter}`) ? 'wt-cell-critter jump' : 'wt-cell-critter'} src={critterPicture(critter)} alt="" />}
         {critter && (asleep || asking.has(critter)) && <i className="wt-cell-shine">{asleep ? '💤' : '💬'}</i>}
@@ -108,7 +109,7 @@ export function TownFlat(props: TownViewProps) {
     <div className="wt-flat">
       {placing && (
         <div className="wt-flat-hover anim-bounce" aria-hidden>
-          {lookFor(placing.id).emoji}
+          <img src={wordPicture(placing.id, hidden.has(placing.id))} alt="" />
         </div>
       )}
       <div className="wt-grid" style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}>

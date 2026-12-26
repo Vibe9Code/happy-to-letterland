@@ -3,6 +3,7 @@ import { HeartWord } from '../components/HeartWord';
 import { LetterPad } from '../components/LetterPad';
 import { sayWord, sfx, speak } from '../engine/audio';
 import { localDate, recordResult } from '../engine/progress';
+import { wordPicture } from '../data/models/picture';
 import { usePeek } from '../games/peek';
 import { coachFor, letters, useSequencer } from '../games/shared';
 import type { WordEntry } from '../types';
@@ -21,7 +22,7 @@ type Phase = 'typing' | 'oops' | 'look' | 'copy' | 'done';
  * Spell a wish from memory. The word's length is never shown. First submission = the recall attempt;
  * after a miss a peek card and another go; after 3 misses she copies it. She always gets her thing.
  */
-export function WishSpell({ entry, gold = false, title, onDone, onBack }: { entry: WordEntry; gold?: boolean; title?: string; onDone: (firstTry: boolean) => void; onBack: () => void }) {
+export function WishSpell({ entry, gold = false, title, picture, onDone, onBack }: { entry: WordEntry; gold?: boolean; title?: string; picture?: string; onDone: (firstTry: boolean) => void; onBack: () => void }) {
   const [typed, setTyped] = useState('');
   const [phase, setPhase] = useState<Phase>('typing');
   const [line, setLine] = useState(title ?? (gold ? '✨ Spell it to make it gold! ✨' : 'Spell your wish!'));
@@ -123,8 +124,8 @@ export function WishSpell({ entry, gold = false, title, onDone, onBack }: { entr
         <button className="wt-round" onClick={onBack} aria-label="Back to my town" disabled={phase === 'done'}>
           ✕
         </button>
-        <div className="wt-spell-picture" aria-hidden>
-          {entry.emoji}
+        <div className="wt-spell-picture">
+          <img src={picture ?? wordPicture(entry.id, phase !== 'done')} alt="" />
         </div>
         <button className="wt-round" onClick={() => sayWord(entry.word, entry.sentence)} aria-label="Hear it again">
           🔊

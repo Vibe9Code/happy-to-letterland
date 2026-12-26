@@ -1,4 +1,4 @@
-import { PIECES } from '../data/town';
+import { isLetters, PIECES } from '../data/town';
 import { CRITTER_BY_ID, MAX_HEARTS } from '../data/critters';
 import { WORD_BANK } from '../data/words';
 import type { Level, WordEntry } from '../types';
@@ -83,6 +83,16 @@ export function shinyThings(s: AppState, land: number, homework: string[], limit
   return new Map(ready.slice(0, limit).map((r) => [r.uid, r.entry]));
 }
 
+/**
+ * Cube letters would show her the spelling, so they wait in a present until she has learned the word.
+ * On a day she already practised it, they stand open.
+ */
+export function hiddenLetters(s: AppState, learned: Set<string>): Set<string> {
+  const today = localDate();
+  const ids = [...s.town.items, ...s.town.toybox].map((t) => t.id);
+  return new Set(ids.filter((id) => isLetters(id) && !learned.has(id) && localDate(s.words[id]?.lastSeenAt ?? 0) !== today));
+}
+
 /** Open a present: a surprise builder piece (the kinds she has fewest of come first). */
 export function openGift(): { uid: string; id: string } | null {
   const t = getState().town;
@@ -124,6 +134,11 @@ export function putAway(uid: string): void {
 
 export function foundSecret(id: string): void {
   change((t) => (t.secrets.includes(id) ? t : { ...t, secrets: [...t.secrets, id] }));
+}
+
+/** She heard that her things have a new look. */
+export function upgraded(): void {
+  change((t) => (t.upgraded ? t : { ...t, upgraded: true }));
 }
 
 export function welcomed(): void {

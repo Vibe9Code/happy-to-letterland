@@ -157,6 +157,18 @@ A small house needs about 40 blocks: 4–6 words.
 
 ---
 
+## After v7: a model for every word (26 December 2026)
+
+**Why:** only 71 of the 360 words had their own model. 191 were a box with an emoji on it, and 98 became a town piece that had nothing to do with the word (*new* → road, *head* → fence).
+
+- Every word that can be pictured has its own cube model, in five sets by theme.
+- The pictures in Word Town (wishes, spelling, toybox, requests, critter book, flat view) are drawn from the models, not emoji.
+- 20 words nobody can draw become cube letters. They wait in a present whenever she still has to remember them.
+- Her older things change too: same place, same gold. She hears about it once.
+- Secret pairs still work with every word that worked before (*cupcake* still counts as a cake).
+
+---
+
 ## Not in this goal (v8 ideas)
 Decide after about a week with the play diary.
 - **Walk around inside the town** as one of the pups, with the camera behind.

@@ -121,9 +121,21 @@ export function person(p: PersonLook = {}): Box[] {
   if (cut === 'bunches') out.push(...pair(2.8, neck + 0.6, -0.4, 1.2, 2.6, 1.3, hair));
   const hand = (x: number, y: number, z: number, w: number, h: number, d: number) => out.push(...pair(x, y, z, w, h, d, skin));
   const sleeve = (x: number, y: number, z: number, w: number, h: number, d: number) => out.push(...pair(x, y, z, w, h, d, top));
-  if (arms === 'down') sleeve(2.3, hip + 0.7, 0, 1, b - 0.7, 1.4), hand(2.3, hip, 0, 0.9, 0.7, 1.2);
-  if (arms === 'up') sleeve(2.7, neck - 1, 0, 1, 3, 1.3), hand(2.7, neck + 2, 0, 1, 1, 1.2);
-  if (arms === 'out') sleeve(2.9, neck - 1.2, 0, 2.2, 1, 1.3), hand(4.3, neck - 1.2, 0, 0.8, 1, 1.2);
-  if (arms === 'front') sleeve(2.2, neck - 1.3, 1, 1, 1, 2.6), hand(2.2, neck - 1.3, 2.6, 1, 1, 0.8);
+  if (arms === 'down') {
+    sleeve(2.3, hip + 0.7, 0, 1, b - 0.7, 1.4);
+    hand(2.3, hip, 0, 0.9, 0.7, 1.2);
+  }
+  if (arms === 'up') {
+    sleeve(2.7, neck - 1, 0, 1, 3, 1.3);
+    hand(2.7, neck + 2, 0, 1, 1, 1.2);
+  }
+  if (arms === 'out') {
+    sleeve(2.9, neck - 1.2, 0, 2.2, 1, 1.3);
+    hand(4.3, neck - 1.2, 0, 0.8, 1, 1.2);
+  }
+  if (arms === 'front') {
+    sleeve(2.2, neck - 1.3, 1, 1, 1, 2.6);
+    hand(2.2, neck - 1.3, 2.6, 1, 1, 0.8);
+  }
   return shift(out, p.x ?? 0, p.y ?? 0, p.z ?? 0);
 }
